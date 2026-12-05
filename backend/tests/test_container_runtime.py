@@ -9,13 +9,20 @@ against a fake ``importlib.metadata.version``.
 import importlib.metadata
 import re
 import shlex
+import tomllib
 from pathlib import Path
 
 import pytest
 
-DOCKERFILE = Path(__file__).resolve().parents[2] / "Dockerfile"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DOCKERFILE = REPO_ROOT / "Dockerfile"
+PYPROJECT = REPO_ROOT / "backend" / "pyproject.toml"
+CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 DENO_COPY = "COPY --from=denoland/deno:bin-2.9.8 /deno /usr/local/bin/deno"
-YTDLP_INSTALL = 'pip install --no-cache-dir "yt-dlp[default]==2026.11.23"'
+UV_COPY = "COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv"
+LOCK_COPY = "COPY backend/pyproject.toml backend/uv.lock backend/alembic.ini ./"
+UV_SYNC = "RUN uv sync --locked --no-dev --extra container --no-editable"
+YTDLP_REQUIREMENT = "yt-dlp[default]==2026.11.23"
 
 
 def _stages(text: str) -> dict[str, str]:
@@ -56,9 +63,42 @@ def test_runtime_copies_pinned_official_deno_binary_onto_path(
     assert "remote-components" not in runtime_stage
 
 
-def test_runtime_installs_ytdlp_default_extra_quoted(runtime_stage: str) -> None:
-    assert YTDLP_INSTALL in runtime_stage
-    assert not re.search(r"pip install --no-cache-dir yt-dlp(\s|$)", runtime_stage)
+def test_runtime_installs_from_pinned_uv_with_locked_sync(runtime_stage: str) -> None:
+    lines = runtime_stage.splitlines()
+    assert UV_COPY in lines
+    assert LOCK_COPY in lines
+    assert UV_SYNC in lines
+    # uv and the lock inputs are present before the sync; app source too (non-editable build).
+    sync_at = runtime_stage.index(UV_SYNC)
+    assert runtime_stage.index(UV_COPY) < sync_at
+    assert runtime_stage.index(LOCK_COPY) < sync_at
+    assert runtime_stage.index("COPY backend/app ./app") < sync_at
+    # No unlocked or dev installs.
+    assert "pip install" not in runtime_stage
+    assert "--extra dev" not in runtime_stage
+    assert "--frozen" not in runtime_stage
+
+
+def test_runtime_uses_project_venv_on_path(runtime_stage: str) -> None:
+    assert 'ENV PATH="/app/.venv/bin:${PATH}"' in runtime_stage.splitlines()
+    assert runtime_stage.index(UV_SYNC) < runtime_stage.index("ENV PATH=")
+    assert 'CMD ["sh", "-c", "alembic upgrade head' in runtime_stage
+
+
+def test_container_extra_pins_ytdlp_default_in_pyproject() -> None:
+    data = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    extras = data["project"]["optional-dependencies"]
+    assert extras["container"] == [YTDLP_REQUIREMENT]
+    # The Docker-only pin must not leak into the shared runtime or dev sets.
+    assert not any(d.lower().startswith("yt-dlp") for d in data["project"]["dependencies"])
+    assert not any(d.lower().startswith("yt-dlp") for d in extras["dev"])
+
+
+def test_ci_backend_uses_pinned_uv_and_locked_sync() -> None:
+    ci = CI_WORKFLOW.read_text(encoding="utf-8")
+    assert 'pip install "uv==0.13.13"' in ci
+    assert "uv sync --locked --extra dev" in ci
+    assert 'pip install ".[dev]"' not in ci
 
 
 def test_runtime_keeps_existing_ffmpeg_and_cmd(runtime_stage: str) -> None:
@@ -82,9 +122,10 @@ def test_build_runs_version_checks_fail_fast(runtime_stage: str) -> None:
     assert run.lstrip().startswith("RUN deno --version")
     assert "&& yt-dlp --version" in run
     assert "&& python -c" in run
-    # The checks run after both the Deno copy and the pip install.
+    # The checks run after the Deno copy, the locked sync and the venv PATH.
     assert runtime_stage.index(DENO_COPY) < runtime_stage.index(run)
-    assert runtime_stage.index(YTDLP_INSTALL) < runtime_stage.index(run)
+    assert runtime_stage.index(UV_SYNC) < runtime_stage.index(run)
+    assert runtime_stage.index("ENV PATH=") < runtime_stage.index(run)
 
 
 def _metadata_snippet(runtime_stage: str) -> str:

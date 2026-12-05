@@ -13,7 +13,9 @@ RUN npm run build
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_LINK_MODE=copy
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
@@ -21,7 +23,10 @@ RUN apt-get update \
 
 WORKDIR /app
 
-COPY backend/pyproject.toml backend/alembic.ini ./
+# Pinned official uv binary; dependencies come only from the committed lock.
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /usr/local/bin/uv
+
+COPY backend/pyproject.toml backend/uv.lock backend/alembic.ini ./
 COPY backend/app ./app
 COPY backend/migrations ./migrations
 
@@ -31,7 +36,12 @@ COPY backend/migrations ./migrations
 # https://github.com/yt-dlp/yt-dlp/wiki/EJS
 COPY --from=denoland/deno:bin-2.9.8 /deno /usr/local/bin/deno
 
-RUN pip install --no-cache-dir . && pip install --no-cache-dir "yt-dlp[default]==2026.11.23"
+# `--locked` fails the build if uv.lock is missing or stale versus pyproject.toml.
+# The dev extra is not installed; the `container` extra carries yt-dlp[default].
+RUN uv sync --locked --no-dev --extra container --no-editable
+
+# Use the project virtualenv for alembic, uvicorn, yt-dlp and python.
+ENV PATH="/app/.venv/bin:${PATH}"
 
 # Fail the build early if a runtime piece is missing.
 RUN deno --version \
