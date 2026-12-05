@@ -6,15 +6,15 @@
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
 - Bekleyen toplu Compose smoke (Subtract marka işleri): Masaüstü/dar ekranda üst logo oranı ve menü/durum taşması; sekme ikonu ve başlığı, API docs başlığı ve Plex uyarısında Subtract adı.
 ## Sıradaki iş
+- **OPS-DEP-AUDIT — sıradaki:** Kilitli Python ve npm bağımlılıklarını `pip-audit` / `npm audit` ile tara. İlk tur yalnız rapor: çalışma zamanı ve geliştirme bulgularını ayır; otomatik düzeltme veya sürüm yükseltme yok.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
-- **OPS-HTTP500 kapandı:** 2026-12-04 Fedora ve 2026-12-05 izole homelab Compose smoke PASS. `main` üzerindeki GitHub Actions CI #8 Docker image health PASS (imaj derlendi, sağlık uç noktası HTTP 200 kontrolü geçti).
-- **OPS-YTDLP-PIN kapandı:** Compose imajı derlendi ve başladı; `yt-dlp` 2026.11.23 doğrulandı. Kullanıcı gerçek kaynaktan tek parça indirme denemesini PASS bildirdi.
 - **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı. Should-fix: rehberde tek paket ve toplu yükseltme örneklerini ayır.
-- **Operasyon ve ölçüm:** M7/S1 (non-root UID/GID) `wip/m7-s1-non-root-compose` dalında, `main`'e alınmadı. Kod incelemesi temiz; 2026-12-05 izole macOS Compose denemesi PASS (eksik/root kimliği reddi, non-root indirme, restart ve yükseltme sonrası History/Library). Tam yedekten geri yükleme ve Fedora/SELinux doğrulaması bekliyor. Diğer planlar: `pip-audit`/`npm audit`, test kapsamı ve en yavaş testler, imaj boyutu, boşta RAM ve log büyümesi; Starlette httpx→httpx2 deprecation uyarısı bağımlılık bakımında ele alınacak.
+- **Operasyon ve ölçüm:** M7/S1 (non-root UID/GID) `wip/m7-s1-non-root-compose` dalında, `main`'e alınmadı. Kod incelemesi temiz; 2026-12-05 izole macOS Compose denemesi PASS (eksik/root kimliği reddi, non-root indirme, restart ve yükseltme sonrası History/Library). Tam yedekten geri yükleme ve Fedora/SELinux doğrulaması bekliyor. Diğer planlar: test kapsamı ve en yavaş testler, imaj boyutu, boşta RAM ve log büyümesi; Starlette httpx→httpx2 deprecation uyarısı bağımlılık bakımında ele alınacak.
 - **Yedek ve yükseltme (planlandı, başlanmadı):** Gerçek homelab yedeği ve geri dönüş, yükseltme provası ve geri alma planı. OPS-RESTORE: 2026-12-03 örnek veriyle aynı v0.1.0 imajında iki izole Compose ortamında geçmiş, katalog ve dosya PASS; canlı yedek/Plex, sürümler arası dönüş ve kesilmiş işler denenmedi.
 - **RETRO-V01 (planlandı, henüz başlanmadı):** v0.1 ajan sürecini değerlendir: review'da gerçek hatalar ve gürültü, en çok kota tüketen milestone'lar, Opus seçiminin nerede gerekli olduğu.
 - **Library → Dosyayı indir (v0.2, onaysız; M8'den ayrı):** App Library/Plex'ten tarayıcıya tek parça; dönüşüm, sunucuda ek kopya ve albüm ZIP'i ilk kapsama dahil değil. v0.2 kapsamı için kullanımda takılınan yerler not edilir.
 ## Açık kararlar
+- **Dış Claude devri (sonraya, tasarım):** Lead, elle prompt taşıma yerine yalnız işe özel açık kullanıcı onayı ve dar `ask` izniyle Claude'u başlatabilsin. Aday kapsam: sınırlı komutlar veya OpenCode ayar bakımı. İzin reddini dolanma ya da genel yetki yok; henüz etkin değil.
 - M6.6 güvenilir albüm grubu/ön hazırlık ve çoklu album_artists klasör değeri; M6.7 cover.jpg seçimi açık.
 - M6.9 yalnız seçim ekranından kullanıcı isterse; MB/CAA aday, hak/API/embed koşulları o işte netleşecek.
 - Mutagen lisansı kişisel kullanıma engel değil; dağıtım uyumu notu sürer. M9 kalite/boyut bekler.
