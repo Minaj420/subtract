@@ -6,7 +6,7 @@
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
 - Bekleyen toplu Compose smoke (Subtract marka işleri): Masaüstü/dar ekranda üst logo oranı ve menü/durum taşması; sekme ikonu ve başlığı, API docs başlığı ve Plex uyarısında Subtract adı.
 ## Sıradaki iş
-- **OPS-DEP-AUDIT — sıradaki:** Kilitli Python ve npm bağımlılıklarını `pip-audit` / `npm audit` ile tara. İlk tur yalnız rapor: çalışma zamanı ve geliştirme bulgularını ayır; otomatik düzeltme veya sürüm yükseltme yok.
+- **OPS-DEP-AUDIT — dış rapor alındı:** Kullanıcının aktardığı rapora göre taranan Python paketlerinde bilinen açık bulunmadı; npm’de iki React Router uyarısı ve geliştirme araçlarında ayrı bulgular var. Lead taraması izin engeli nedeniyle çalışmadı; sonuçlar bağımsız doğrulanmadı. Bağımlılıklar değiştirilmedi; yama kapsamı açık.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
 - **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı. Should-fix: rehberde tek paket ve toplu yükseltme örneklerini ayır.
 - **Operasyon ve ölçüm:** M7/S1 (non-root UID/GID) `wip/m7-s1-non-root-compose` dalında, `main`'e alınmadı. Kod incelemesi temiz; 2026-12-05 izole macOS Compose denemesi PASS (eksik/root kimliği reddi, non-root indirme, restart ve yükseltme sonrası History/Library). Tam yedekten geri yükleme ve Fedora/SELinux doğrulaması bekliyor. Diğer planlar: test kapsamı ve en yavaş testler, imaj boyutu, boşta RAM ve log büyümesi; Starlette httpx→httpx2 deprecation uyarısı bağımlılık bakımında ele alınacak.
