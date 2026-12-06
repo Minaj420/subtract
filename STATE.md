@@ -4,7 +4,7 @@
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
-- Subtract toplu görsel kontrolü sürüm sonrası UI işine ertelendi: masaüstü/dar ekran, sekme, API docs ve Plex uyarısı.
+- Subtract toplu görsel kontrolü UI yenilemesine ertelendi: masaüstü/dar ekran, sekme, sürüm göstergesi, API docs sürümü ve Plex uyarısı. Sonraki yayın ertelendi.
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
@@ -51,7 +51,7 @@
 - Lead Git: betik ve izin modeli hedefli testte geçti; OpenCode yeniden başlatıldıktan sonra canlı izin davranışı doğrulanacak. PR metni tek tırnakla geçirilmeli; origin URL yönlendirmeleri ve mirror ayarı bu kurulumda kullanılmıyor.
 - Canlı slash yüklenmesi ve tüm ask/deny/yol dışı izin sınırları doğrulanmış değil.
 ## Son gate
-- **v0.2.0 adayı — etiket/yayın onayı bekliyor.** 2026-12-06 macOS otomatik 8/8 PASS: backend 4164 geçti/45 atlandı/5 uyarı; frontend 493 test, kontrast 20/20. İzole homelab Compose 4/4 PASS: kullanıcı imaj girdilerinin adayla eşdeğer olduğunu bildirdi; geri alma yükseltme öncesi yedeğin ayrı kopyasında, yeni indirme/restart aynı test imajıyla boş veride denendi.
+- **v0.2.0 — etiket kullanıcı tarafından bildirildi; bu klonda doğrulanmadı.** Sürüm gösterimi düzeltmesinden önce 2026-12-06 macOS otomatik 8/8 PASS: backend 4164 geçti/45 atlandı/5 uyarı; frontend 493 test, kontrast 20/20. İzole homelab Compose 4/4 PASS: kullanıcı imaj girdilerinin adayla eşdeğer olduğunu bildirdi; geri alma yükseltme öncesi yedeğin ayrı kopyasında, yeni indirme/restart aynı test imajıyla boş veride denendi.
 ## Bilinen riskler
 - M6-Q20: tavan dışı yedek seçim otomatik testte geçti; canlı doğrulama için uygun kaynak bulunmadı.
 - Q3 Compose kullanıcı denemesinde düğme geometrisi ve oynatma denenmedi; PlexDownload homelab denemesi Plex taramasını kapsamıyordu.

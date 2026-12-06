@@ -1,6 +1,6 @@
 [project]
 name = "downloader-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "Downloader backend — FastAPI + SQLAlchemy 2 + SQLite"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.12"

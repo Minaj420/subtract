@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
+
 ## [0.2.0]
 
 > **Upgrade warning:** Docker Compose now requires numeric, non-zero `DOWNLOADER_UID` and `DOWNLOADER_GID` values, and the state, staging and Library host folders must be prepared for that user before the first start. Follow [Non-root runtime](README.md#non-root-runtime) for upgrading and rolling back.

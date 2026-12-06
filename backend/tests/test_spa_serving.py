@@ -61,7 +61,7 @@ def test_openapi_reports_subtract_title_and_version(spa_client: TestClient) -> N
     assert response.status_code == 200
     info = response.json()["info"]
     assert info["title"] == "Subtract"
-    assert info["version"] == "0.1.0"
+    assert info["version"] == "0.2.0"
 
 
 def test_destination_unavailable_message_uses_subtract() -> None:
