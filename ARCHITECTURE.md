@@ -1141,6 +1141,8 @@ Plex mounts require write permission for Downloader.
 
 The application must fail clearly if a configured destination is not writable.
 
+**Runtime identity (approved; M7-S1).** The container runs as a required numeric non-root `DOWNLOADER_UID:DOWNLOADER_GID` set by Compose `user:`; the same two values are passed as environment for verification. The image has no `USER`/`ENTRYPOINT`; its CMD is a POSIX `sh` wrapper that, before `alembic upgrade head`, refuses an effective UID or GID 0 and IDs that are empty, non-numeric, zero-prefixed or different from the effective IDs, and checks that the state directory exists with read/write/search access and that any existing `downloader.db`, `-wal` and `-shm` are regular files with read/write access. It then execs uvicorn. It never creates the state directory, falls back to another path, repairs, `chown`s or `chmod`s mounted data; host folders are prepared by the operator. HOME and cache live under `/tmp/downloader-home`. Plex mounts must be writable by that UID or by an optional numeric `group_add` group. The §47 startup write probe scope is unchanged.
+
 ---
 
 # 27. Display Paths
@@ -2358,7 +2360,7 @@ Non-blocking findings recorded at 18 close (open; no implementation, no fix clai
 3. A queued child under an interrupted parent needs a truthful label (M6.5 UI); no DB queued enum or auto-run policy change.
 4. A separate Interrupted badge (19): PRESENTATION ONLY evaluation, decision pending; no new backend status enum is approved.
 5. Expected SSE cancel at shutdown prints a huge traceback (19 diagnostics): evaluate a narrow known-shutdown-cancellation concise one-line log; real exceptions must not be hidden, no global filter or new runner, and no fix claim without evidence.
-6. Container data files are root-owned (user report, corroborated: Dockerfile has no `USER`). This is known deployment technical debt, not an approved long-term design. Link to the M7/S1 writable-check (§47 startup probe) as a separate bounded Opus task: a non-root UID/GID plan compatible with existing files; no chown/migration implementation and no invented user values.
+6. Container data files are root-owned (user report, corroborated: Dockerfile has no `USER`). This is known deployment technical debt, not an approved long-term design. Link to the M7/S1 writable-check (§47 startup probe) as a separate bounded Opus task: a non-root UID/GID plan compatible with existing files; no chown/migration implementation and no invented user values. Runtime identity now: §26.
 
 Coverage closure question: full v0.1 coverage was not re-audited; previously recorded audit gaps remain assigned, no new scope is claimed, and this bounded record leaves no newly orphaned gap.
 

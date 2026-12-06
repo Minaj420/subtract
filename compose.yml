@@ -4,6 +4,13 @@ services:
     image: downloader:latest
     container_name: downloader
     restart: unless-stopped
+    # Required numeric non-root host IDs (for example from `id -u` / `id -g`),
+    # set in `.env` or the shell. The image refuses root and mismatched IDs and
+    # does not change ownership of mounted folders.
+    user: "${DOWNLOADER_UID:?set DOWNLOADER_UID to a numeric non-root host UID}:${DOWNLOADER_GID:?set DOWNLOADER_GID to a numeric non-root host GID}"
+    # Optional: add a numeric host group that can write the Plex folders.
+    # group_add:
+    #   - "1001"
     # Outer stop budget, larger than the 5 s HTTP graceful wait in the image CMD
     # so queue drain/settlement has room. Not a guarantee: an overrun is
     # force-killed and startup recovery applies.
@@ -13,6 +20,9 @@ services:
       # For Tailscale/homelab access, override DOWNLOADER_BIND_ADDRESS (see README).
       - "${DOWNLOADER_BIND_ADDRESS:-127.0.0.1}:${DOWNLOADER_PORT:-8080}:8080"
     environment:
+      # Must equal the `user:` IDs above; the startup check compares them.
+      DOWNLOADER_UID: "${DOWNLOADER_UID:?set DOWNLOADER_UID to a numeric non-root host UID}"
+      DOWNLOADER_GID: "${DOWNLOADER_GID:?set DOWNLOADER_GID to a numeric non-root host GID}"
       DOWNLOADER_STATE_DIR: /data/state
       DOWNLOADER_STAGING_DIR: /data/staging
       DOWNLOADER_LIBRARY_DIR: /data/library
