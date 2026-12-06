@@ -120,6 +120,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # The image runs as the numeric non-root runner user. Bind sources are
+      # created by that user so the container can write them; GITHUB_ENV passes
+      # the IDs to every later Compose step (including logs and cleanup).
+      - name: Prepare mounts and non-root IDs
+        run: |
+          mkdir -p data/state data/staging data/library
+          echo "DOWNLOADER_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "DOWNLOADER_GID=$(id -g)" >> "$GITHUB_ENV"
+
       # Builds the real image and waits for the container to start and, when the
       # Dockerfile defines a HEALTHCHECK, to become healthy. No external media
       # sources are used.
@@ -135,6 +144,15 @@ jobs:
             --write-out '%{http_code}' http://localhost:8080/api/v1/health)
           echo "GET /api/v1/health -> HTTP ${status}"
           test "${status}" = "200"
+
+      # PID 1 (the exec'd uvicorn) must run with the non-root runner IDs.
+      - name: Check container runs as non-root runner IDs
+        run: |
+          owner=$(docker compose exec -T downloader stat -c '%u:%g' /proc/1)
+          echo "PID 1 runs as ${owner}"
+          test "${DOWNLOADER_UID}" != "0"
+          test "${DOWNLOADER_GID}" != "0"
+          test "${owner}" = "${DOWNLOADER_UID}:${DOWNLOADER_GID}"
 
       - name: Show compose logs on failure
         if: failure()

@@ -3,7 +3,8 @@
 Uvicorn's HTTP graceful wait is unbounded by default, and the SSE stream never
 completes on its own, so lifespan shutdown (``queue_manager.stop()`` and then
 ``engine.dispose()``) would never start while a browser stays connected. The
-image CMD bounds that wait; the app lifecycle itself is unchanged.
+image start wrapper's final uvicorn exec bounds that wait; the app lifecycle
+itself is unchanged.
 
 The config tests guard the deployment files (no Docker is run here). The
 process tests start a real local uvicorn subprocess on loopback with temporary
@@ -13,7 +14,6 @@ alive until the client disconnects.
 """
 
 import http.client
-import json
 import os
 import re
 import shlex
@@ -27,6 +27,8 @@ from pathlib import Path
 from typing import IO
 
 import pytest
+
+from tests.test_container_runtime import runtime_cmd, start_script_lines
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = BACKEND_DIR.parent
@@ -62,32 +64,14 @@ posix_signals = pytest.mark.skipif(
 # ---------------------------------------------------------------------------
 
 
-def _runtime_stage_lines() -> list[str]:
-    lines = DOCKERFILE.read_text(encoding="utf-8").splitlines()
-    from_indexes = [
-        i for i, line in enumerate(lines) if line.strip().upper().startswith("FROM ")
-    ]
-    assert from_indexes, "Dockerfile has no FROM stage"
-    return lines[from_indexes[-1]:]
-
-
-def _runtime_cmd() -> list[str]:
-    cmd_lines = [
-        line.strip() for line in _runtime_stage_lines() if line.strip().upper().startswith("CMD ")
-    ]
-    assert cmd_lines, "runtime stage has no CMD"
-    # Docker uses the last CMD of the final stage.
-    raw = cmd_lines[-1][len("CMD "):].strip()
-    parsed = json.loads(raw)  # Exec (JSON) form only; shell form would fail here.
-    assert isinstance(parsed, list) and all(isinstance(part, str) for part in parsed)
-    return parsed
-
-
 def _uvicorn_args() -> list[str]:
-    cmd = _runtime_cmd()
-    assert cmd[:2] == ["sh", "-c"] and len(cmd) == 3, cmd
-    tokens = shlex.split(cmd[2])
-    prefix = ["alembic", "upgrade", "head", "&&", "exec", "uvicorn"]
+    # The image CMD runs the `downloader-start` wrapper (Dockerfile heredoc);
+    # its last two lines migrate and then exec uvicorn.
+    assert runtime_cmd() == ["downloader-start"]
+    lines = start_script_lines()
+    assert lines[-2] == "alembic upgrade head", lines[-2:]
+    tokens = shlex.split(lines[-1])
+    prefix = ["exec", "uvicorn"]
     assert tokens[: len(prefix)] == prefix, tokens
     args = tokens[len(prefix):]
     # A single exec'd uvicorn: nothing may run after it or wrap it.

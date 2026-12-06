@@ -25,7 +25,11 @@ configuration. Disable Plex destinations: omit the Plex bind mounts and
 destination environment variables. Use three distinct, empty, throwaway host
 bind sources for state, staging, and Library, mounted respectively at
 `/data/state`, `/data/staging`, and `/data/library`; verify all three effective
-sources are different, empty, and correct before startup. For development, set
+sources are different, empty, and correct before startup. Create them as the
+numeric non-root host user that will run the container, and set
+`DOWNLOADER_UID`/`DOWNLOADER_GID` to that user's `id -u`/`id -g` for the smoke
+Compose project (its own `.env` or the shell; with `sudo`, shell variables are
+not passed, so use the `.env`). Both are required and must not be `0`. For development, set
 `DOWNLOADER_STATE_DIR`, `DOWNLOADER_STAGING_DIR`, and
 `DOWNLOADER_LIBRARY_DIR` to separate empty throwaway directories before
 migrations or application startup.
@@ -139,7 +143,9 @@ actually passed are listed. Exit codes: `0` PASS, `1` FAIL, `2` BLOCKED, and
 
 Host `yt-dlp` or Deno checks do not verify the container's binaries. The
 following fixed-container commands are for the repository's default Compose
-configuration only (service/container `downloader`, default host port 8080):
+configuration only (service/container `downloader`, default host port 8080),
+with `DOWNLOADER_UID`/`DOWNLOADER_GID` already set in the project `.env` and the
+`./data/...` folders prepared for that user (README, Non-root runtime):
 
 ```bash
 sudo docker compose build
