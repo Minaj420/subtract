@@ -296,6 +296,13 @@ The `Select platform` step is removed by the implemented v0.1 dropdown removal (
 
 **Remember last format selection switch (approved user decision; v0.2; planned, not implemented).** A browser-local Settings switch `Remember last format selection`, ON by default. ON keeps the remember-last-selection behaviour above; OFF starts each new analysis with the normal defaults. It is not a server-side setting. v0.1 keeps the current behaviour with no switch.
 
+**Combined New Download screen (approved user decision; planned, not implemented; layout and style: UI_DIRECTION §4a).** The New Download screen also contains the Download Queue and Recent Downloads sections below the download flow above. This adds no product behaviour beyond what is listed here; the Queue behaviour of §17 and the Activity behaviour of §18 are unchanged.
+
+- **Download Queue.** Activity opens from the associated job row (§18). The existing Cancel and Retry behaviour (§17) is unchanged. The dedicated Queue page retains its existing History section and its exact `History` label (§17); this decision does not show the full History or Clear History on the combined screen. There is no `Add more`, and there is no single or bulk Pause / Resume.
+- **Recent Downloads.** It has the filters `All`, `Video`, `Audio` and `Playlists`. The latest jobs matching the selected filter are shown, up to the Recent Downloads count (§23): the filter is applied first and the count limit after it. `Open Library` only navigates to the existing Library route (§20); it carries no filter and no item. There is no folder button, no Play and no overflow menu for now.
+- **Computer download.** A future, unapproved `Download to my computer` action for Library and Recent Downloads would copy an existing server file to the user's device through the browser. It is not a new `Save to` destination and is separate from M8. It is not approved for implementation, and this record changes no API field, database, metadata field, runtime or code.
+- This decision defines no data source, no classification edge-case policy, no order tie-break, no breakpoint, no API change and no persistence implementation.
+
 ---
 
 # 7. URL Analysis
@@ -1004,6 +1011,7 @@ Current status (observed; user-transferred spec audit): the Settings page is an 
 - At startup the application test-writes and deletes a small file in each configured target and staging folder. Success is silent; a failure shows a persistent banner. The result reflects permissions at that moment only and does not guarantee future writes.
 - Editable, saved settings (S2) are post-v0.1 (§33). Until then settings are changed through Compose/environment, and in-app defaults are fixed.
 - v0.2 adds a browser-local `Remember last format selection` switch (§6); it is stored in the browser, not a server setting and not S2.
+- **Recent Downloads count (approved user decision; planned, not implemented).** A browser-local setting for the number of Recent Downloads shown on New Download (§6). The options are exactly `3`, `5` and `10`; the default is `3`. It is stored in the browser only: no server-editable setting, no S2, no API change.
 - An optional welcome screen is post-v0.1.
 
 ---

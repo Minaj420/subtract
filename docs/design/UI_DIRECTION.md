@@ -176,6 +176,24 @@ closed on a missing or non-hex token.
 - **In-page tabs** (e.g. video/audio format groups) may use tab styling but
   must follow real tab semantics when implemented as such.
 
+### 4a. Combined New Download layout (approved; planned, not implemented)
+
+Layout based on Reference III, across desktop. Product behaviour (Download
+Queue, Recent Downloads, filters, count, `Open Library`, exclusions) is defined
+only in PRODUCT_SPEC §6 and §23; this section records placement and style only.
+
+Top to bottom:
+
+1. URL field and Analyze, above everything else.
+2. Beneath it, the analysis preview on the left and the output options on the
+   right.
+3. Download Queue.
+4. Recent Downloads.
+
+The responsive and accessibility rules of §6 apply unchanged. The reference
+image stays a style source only (see the style-source rule above): features
+shown in it that PRODUCT_SPEC does not approve are not added by this layout.
+
 ---
 
 ## 5. Buttons, inputs, status, progress
@@ -185,7 +203,7 @@ Buttons (single visual family, small radius `--radius-control`):
 - `primary` — orange fill, dark text/ink contrast, for the one main action
   per view (Analyze, Download).
 - `secondary` — cool-blue tinted/outline fill for supporting actions
-  (Use detected platform, Play-style affordances later).
+  (Use detected platform, Open Library).
 - `quiet` — transparent/ghost for toggles like Activity disclosure.
 - `danger` — red system, reserved for destructive flows (Cancel is
   conservative; Delete File is destructive).
@@ -246,7 +264,7 @@ Progress:
 Activity (PRODUCT_SPEC §18):
 
 - Per-job collapsible disclosure, **collapsed by default** — never a global,
-  always-open log sidebar like the reference.
+  always-open global log sidebar (not approved; PRODUCT_SPEC §18).
 - Structured `HH:MM:SS message` rows in mono font, tabular timestamps.
 - Clean human-readable events only; no raw `yt-dlp` terminal output.
 - Loading / empty / error states with retry, as implemented today.

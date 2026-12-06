@@ -4,7 +4,7 @@
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
-- Subtract toplu görsel kontrolü UI yenilemesine ertelendi: masaüstü/dar ekran, sekme, sürüm göstergesi, API docs sürümü ve Plex uyarısı. Sonraki yayın ertelendi.
+- **UI Overhaul:** Birleşik ekran kararı SPEC §6/§23 ve UI_DIRECTION §4a’da; sıradaki iş ilk yerleşim dilimini sınırlandırmak. Toplu smoke bekliyor: masaüstü/dar ekran, sekme, sürümler (UI/API docs), Plex uyarısı. Yayın ertelendi.
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
