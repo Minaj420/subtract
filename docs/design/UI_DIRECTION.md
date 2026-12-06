@@ -2,7 +2,9 @@
 
 **Status:** Authoritative implementation guide for frontend visual work.
 
-**Visual reference:** `docs/design/references/downloader-main-reference.png`
+**Current visual reference (III):** [Reference III](references/downloader%20reference%20III.png)
+
+**Original starting point (I):** [Reference I](references/downloader%20reference%20I.png)
 
 **Style-source rule:** The reference image is a **style source, not a product
 specification**. Visual language (colour, typography, panel grammar, density)
