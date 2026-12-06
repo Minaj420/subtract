@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## [0.2.0]
+
+> **Upgrade warning:** Docker Compose now requires numeric, non-zero `DOWNLOADER_UID` and `DOWNLOADER_GID` values, and the state, staging and Library host folders must be prepared for that user before the first start. Follow [Non-root runtime](README.md#non-root-runtime) for upgrading and rolling back.
+>
+> - Make a verified backup before upgrading, and use a separate working copy of it if you need to roll back.
+> - Do not start the old image against upgraded data. Changes made after the upgrade will not appear after you restore the old backup.
+> - Plex subfolders that were previously created as root may need targeted access for the new user.
+
 - The app now shows Subtract branding: header logo, browser tab favicon and title, and the user-facing product name. Existing installation settings and data are preserved.
 - Backend Python dependencies, including transitive ones, are now pinned in `backend/uv.lock`, and Docker images install from that lock. yt-dlp now lives in the image's project virtualenv, so if you manually set `DOWNLOADER_YT_DLP_BINARY=/usr/local/bin/yt-dlp` (the previous image path), remove that override to use the default `yt-dlp` name; normal installs are unaffected.
 - Docker installs now pin yt-dlp 2026.11.23, so image builds use a consistent yt-dlp version.

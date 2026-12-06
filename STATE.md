@@ -4,12 +4,12 @@
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
-- Bekleyen toplu Compose smoke (Subtract marka işleri): Masaüstü/dar ekranda üst logo oranı ve menü/durum taşması; sekme ikonu ve başlığı, API docs başlığı ve Plex uyarısında Subtract adı.
+- Subtract toplu görsel kontrolü sürüm sonrası UI işine ertelendi: masaüstü/dar ekran, sekme, API docs ve Plex uyarısı.
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
 - **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı. Should-fix: rehberde tek paket ve toplu yükseltme örneklerini ayır.
-- **M7/S1:** 2026-12-06 birleşik Ubuntu Compose smoke 4/4 PASS; `integration/m7-s1-non-root` yerel aday, `main`'e alınmadı. Kullanıcı onaylı tek ek tur: README rollback duruş kontrolü; inceleme temiz. Önceki izole geçiş/geri alma ve test Plex taraması PASS; canlı geçiş, Fedora/SELinux ve eski Plex alt klasörlerinde yazma doğrulanmadı. Diğer planlar: test kapsamı ve en yavaş testler, imaj boyutu, boşta RAM ve log büyümesi; Starlette httpx→httpx2 uyarısı bağımlılık bakımında.
+- **M7/S1:** PR #4 `main`'de; izole yükseltme ve geri alma doğrulandı. Canlı geçiş, canlı Plex ve Fedora/SELinux denenmedi; eski root sahipli Plex alt klasörleri yazma izni gerektirebilir. Diğer planlar: test kapsamı ve en yavaş testler, imaj boyutu, boşta RAM ve log büyümesi; Starlette httpx→httpx2 uyarısı bağımlılık bakımında.
 - **OPS-RESTORE:** Gerçek Ubuntu homelab yedeğinden izole uygulama verisi geri yükleme PASS; kaynak sürüm eşleşmesi şema düzeyinde, Plex medyası ve kesilmiş işler denenmedi. Sonraki yedeklerde imaj kimliği ve tutarlı yedek yöntemi gerekli. **OPS-MAINT-STRATEGY — Bakım stratejisi (sonraya):** Ayrı prosedür oluştur; Undici, ESLint zinciri, Zod ve Source Map JS kaynaklı 13 npm geliştirme paketi bulgusunu yeniden değerlendir.
 - **RETRO-V01 (planlandı, henüz başlanmadı):** v0.1 ajan sürecini değerlendir: review'da gerçek hatalar ve gürültü, en çok kota tüketen milestone'lar, Opus seçiminin nerede gerekli olduğu.
 - **Library → Dosyayı indir (v0.2, onaysız; M8'den ayrı):** App Library/Plex'ten tarayıcıya tek parça; dönüşüm, sunucuda ek kopya ve albüm ZIP'i ilk kapsama dahil değil. v0.2 kapsamı için kullanımda takılınan yerler not edilir.
@@ -51,7 +51,7 @@
 - Lead Git: betik ve izin modeli hedefli testte geçti; OpenCode yeniden başlatıldıktan sonra canlı izin davranışı doğrulanacak. PR metni tek tırnakla geçirilmeli; origin URL yönlendirmeleri ve mirror ayarı bu kurulumda kullanılmıyor.
 - Canlı slash yüklenmesi ve tüm ask/deny/yol dışı izin sınırları doğrulanmış değil.
 ## Son gate
-- 2026-12-03 v0.1 son gate 8/8 PASS, yerel Linux: backend pytest 4006 geçti/3 atlandı/5 uyarı; frontend 492 test, kontrast 20/20. Compose kabulü ayrı.
+- **v0.2.0 adayı — etiket/yayın onayı bekliyor.** 2026-12-06 macOS otomatik 8/8 PASS: backend 4164 geçti/45 atlandı/5 uyarı; frontend 493 test, kontrast 20/20. İzole homelab Compose 4/4 PASS: kullanıcı imaj girdilerinin adayla eşdeğer olduğunu bildirdi; geri alma yükseltme öncesi yedeğin ayrı kopyasında, yeni indirme/restart aynı test imajıyla boş veride denendi.
 ## Bilinen riskler
 - M6-Q20: tavan dışı yedek seçim otomatik testte geçti; canlı doğrulama için uygun kaynak bulunmadı.
 - Q3 Compose kullanıcı denemesinde düğme geometrisi ve oynatma denenmedi; PlexDownload homelab denemesi Plex taramasını kapsamıyordu.
@@ -71,7 +71,7 @@
   Kaynak etiketi doğrulanmaz; timeout 3600 sn. Bozuk profil DTO/SSE'yi bozabilir; sessiz Original fallback yok.
 - Gerçek ağ/container kurtarma denendi; collection remux ve dönüşüm iptali kullanıcı smoke'unda denenmedi.
 - M6.2 containment planlama anında; nested yazmadan önce writer kök/parent doğrulamalı;
-  root içi symlink davranışı TOCTOU koruması değil. Container root; hard link gerekli.
+  root içi symlink davranışı TOCTOU koruması değil; hard link gerekli.
 - Claude izinleri OS sandbox değil; built-in plugin'ler kalır, log kaynak metni içerebilir;
   izleyiciyi kapatmak işi durdurmaz, ana çağrı açık kalmalı.
 - Accepted: Delete File stat/unlink penceresi, bazı terminal parent retryable alanları,
