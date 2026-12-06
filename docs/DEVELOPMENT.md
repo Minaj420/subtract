@@ -53,16 +53,41 @@ downloader/
 
 ### Backend
 
-Requires Python 3.12+.
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/) 0.13.13 (the version pinned in
+CI and the Docker image), for example `python3 -m pip install "uv==0.13.13"`.
+Dependencies, including transitive ones, are locked in `backend/uv.lock`.
 
 ```bash
 cd backend
-python3 -m venv .venv
+uv sync --locked --extra dev
 source .venv/bin/activate
-pip install -e ".[dev]"
 alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
+
+`uv sync` creates `backend/.venv`; activate an existing one the same way. `--locked`
+fails if `uv.lock` is missing or does not match `pyproject.toml`.
+
+The lock pins the runtime and `dev` packages, including transitive ones. The isolated
+build backend (`setuptools`, from `[build-system]`) is not pinned by this lock.
+
+Refreshing the lock is a deliberate change. Run these from the repository root:
+
+```bash
+# After editing dependencies in backend/pyproject.toml (re-resolves the manifest)
+uv lock --project backend
+
+# Deliberate upgrades: one package, or everything
+uv lock --project backend --upgrade-package <package>
+uv lock --project backend --upgrade
+
+# Then confirm the lock is current
+uv lock --check --project backend
+```
+
+Commit `backend/uv.lock` together with any `pyproject.toml` change. A commit that
+changes only `backend/uv.lock` (a deliberate upgrade) is also valid; describe which
+packages were upgraded.
 
 - Health endpoint: <http://127.0.0.1:8000/api/v1/health>
 - Interactive API docs: <http://127.0.0.1:8000/docs>
@@ -107,6 +132,7 @@ npm run check:contrast
 
 - The container runs `alembic upgrade head` on startup, then serves the API and built frontend on port 8080.
 - The image includes `yt-dlp` and `ffmpeg`.
+- Python packages are installed with the pinned official uv image (`ghcr.io/astral-sh/uv:0.13.13`) via `uv sync --locked --no-dev --extra container --no-editable` from `backend/uv.lock`. The `container` extra (Docker only) adds `yt-dlp[default]==2026.11.23`; the `dev` extra is not installed. The build fails if the lock is missing or stale. `alembic`, `uvicorn`, `yt-dlp` and `python` run from the project virtualenv (`/app/.venv/bin` on `PATH`).
 - YouTube extraction also uses a pinned official Deno binary (`denoland/deno:bin-2.9.8`, Deno >= 2.3.0 auto-detected by yt-dlp) and the `yt-dlp-ejs` companion installed through `yt-dlp[default]`. The build checks `deno --version`, `yt-dlp --version`, and package metadata. No remote components are downloaded. Sources: [yt-dlp EJS](https://github.com/yt-dlp/yt-dlp/wiki/EJS) and [deno_docker](https://github.com/denoland/deno_docker).
 - Optional Plex mounts and destinations are shown as commented examples in `compose.yml`.
 

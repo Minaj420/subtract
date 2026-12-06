@@ -7,9 +7,41 @@ on:
 permissions:
   contents: read
 
+# Trigger decision (OPS-CI-TRIGGERS): the light `changes` job runs
+# .github/scripts/ci_changes.py instead of workflow path filters, which silently
+# skip real code on very large diffs. Docs-only diffs (STATE.md, root *.md,
+# docs/**/*.md) start no test job on main/default pushes, PRs and work branches.
+# Any other change on main/default pushes and PRs runs all three jobs; on other
+# branch pushes: backend/tests/** -> backend; other backend/** -> backend+docker;
+# frontend/** -> frontend+docker; Dockerfile, compose.yml, .dockerignore ->
+# backend+docker; .github/** and unknown paths -> all. Tags and a missing, empty
+# or failing diff select all jobs. If the selector job fails or any output is not
+# exactly true/false, every job runs (unless cancelled); only valid outputs with
+# a false value skip a job.
 jobs:
+  changes:
+    name: Select jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.select.outputs.backend }}
+      frontend: ${{ steps.select.outputs.frontend }}
+      docker: ${{ steps.select.outputs.docker }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select jobs from changed files
+        id: select
+        run: python3 .github/scripts/ci_changes.py
+
   backend:
     name: Backend (Python 3.12)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.backend == 'true' || !contains(fromJSON('["true","false"]'), needs.changes.outputs.backend) || !contains(fromJSON('["true","false"]'), needs.changes.outputs.frontend) || !contains(fromJSON('["true","false"]'), needs.changes.outputs.docker)) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -32,20 +64,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg
 
+      # Pinned uv; `--locked` fails on a missing or stale backend/uv.lock.
+      - name: Install uv
+        run: python -m pip install "uv==0.13.13"
+
       - name: Install backend dependencies
-        run: python -m pip install ".[dev]"
+        run: uv sync --locked --extra dev
 
       - name: Ruff
-        run: ruff check .
+        run: uv run --no-sync ruff check .
 
       - name: Mypy
-        run: mypy app tests
+        run: uv run --no-sync mypy app tests
 
       - name: Pytest
-        run: pytest
+        run: uv run --no-sync pytest
 
   frontend:
     name: Frontend (Node 24)
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.frontend == 'true' || !contains(fromJSON('["true","false"]'), needs.changes.outputs.backend) || !contains(fromJSON('["true","false"]'), needs.changes.outputs.frontend) || !contains(fromJSON('["true","false"]'), needs.changes.outputs.docker)) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,6 +110,8 @@ jobs:
 
   docker-smoke:
     name: Docker image health
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.docker == 'true' || !contains(fromJSON('["true","false"]'), needs.changes.outputs.backend) || !contains(fromJSON('["true","false"]'), needs.changes.outputs.frontend) || !contains(fromJSON('["true","false"]'), needs.changes.outputs.docker)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
