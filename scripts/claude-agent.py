@@ -1,10 +1,14 @@
 """Thin subscription CLI adapter; orchestration and review policy belong to the lead."""
 
 import argparse
+import contextlib
 import json
 import os
+import re
+import stat
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -52,9 +56,173 @@ MAINTENANCE_INSTRUCTION = (
 )
 
 
-def check_maintenance(role, resume, maintain_commands):
+# Opt-in npm update: the adapter itself applies each exact, user-approved package version in
+# the fixed ROOT/frontend target before Claude starts; Claude gets no extra permission.
+NPM_SPEC = re.compile(
+    r"((?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*)@([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)"
+)
+NPM_FILES = ("frontend/package.json", "frontend/package-lock.json")
+NPM_STOP_TIMEOUT = 10  # Seconds to wait for npm after each of terminate and kill.
+
+
+class NpmExitUnconfirmed(ValueError):
+    """npm may still write manifest/lock: no rollback, Claude must not start."""
+
+
+def stop_npm(child):
+    """After an interruption stop only our own npm child; True once its exit is confirmed."""
+    for signal_child in (child.terminate, child.kill):
+        try:
+            signal_child()
+            child.wait(timeout=NPM_STOP_TIMEOUT)
+            return True
+        except subprocess.TimeoutExpired:
+            continue
+        except BaseException:  # Another interruption/OSError: exit is not confirmed.
+            return False
+    return False
+
+
+def run_npm(argv, frontend):
+    unconfirmed = NpmExitUnconfirmed(
+        "--npm-update interrupted and npm exit not confirmed; not rolled back, may remain "
+        f"changed: {', '.join(NPM_FILES)}"
+    )
+    try:
+        child = subprocess.Popen(argv, cwd=frontend, stdout=sys.stderr)
+    except OSError:
+        raise  # Not started: nothing written, normal rollback check is a no-op.
+    except BaseException as exc:  # Interrupted while starting: ownership unknown.
+        raise unconfirmed from exc
+    try:
+        returncode = child.wait()
+    except BaseException as exc:
+        if not stop_npm(child):
+            raise unconfirmed from exc
+        raise  # Exit confirmed: the caller's rollback may run.
+    if returncode:
+        raise subprocess.CalledProcessError(returncode, argv)
+
+
+def check_maintenance(role, resume, maintain_commands, npm_updates=()):
     if maintain_commands and (role != "implement" or resume is not None):
         raise ValueError("--maintain-commands requires implement without --resume")
+    if npm_updates and (role != "implement" or resume is not None or maintain_commands):
+        raise ValueError("--npm-update requires implement without --resume/--maintain-commands")
+    npm_specs(npm_updates)
+
+
+def npm_specs(npm_updates):
+    """The single validated parse: [(name, version)] or ValueError."""
+    specs = []
+    for spec in npm_updates:
+        match = NPM_SPEC.fullmatch(spec)
+        if match is None:
+            raise ValueError(f"--npm-update needs an exact name@x.y.z: {spec!r}")
+        specs.append((match.group(1), match.group(2)))
+    return specs
+
+
+def git_changes():
+    result = subprocess.run(
+        ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True,
+    )
+    return {entry for entry in result.stdout.split("\0") if entry}
+
+
+def npm_target():
+    """Validate the fixed target before anything is written; return the frontend dir."""
+    frontend = ROOT / "frontend"
+    if frontend.is_symlink() or not frontend.is_dir():
+        raise ValueError("--npm-update target ROOT/frontend is missing or a symlink")
+    for name in NPM_FILES:
+        path = ROOT / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"--npm-update target {name} is missing or not a regular file")
+    return frontend
+
+
+def restore_npm_files(snapshot):
+    """Put back only changed manifest/lock bytes+mode via same-dir temp + atomic replace.
+
+    Never touches other paths and never retries; returns the names that may remain changed.
+    """
+    failed = []
+    for name, (data, mode) in snapshot.items():
+        path = ROOT / name
+        with contextlib.suppress(OSError):
+            if (not path.is_symlink() and path.is_file() and path.read_bytes() == data
+                    and stat.S_IMODE(path.stat().st_mode) == mode):
+                continue  # Unchanged: do not rewrite.
+        tmp = None
+        try:
+            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".restore")
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(tmp, mode)
+            os.replace(tmp, path)
+            tmp = None
+        except OSError:
+            failed.append(name)
+        finally:
+            if tmp is not None:
+                with contextlib.suppress(OSError):
+                    os.unlink(tmp)
+    return failed
+
+
+def apply_npm_updates(npm_updates):
+    specs = npm_specs(npm_updates)
+    frontend = npm_target()
+    manifest = json.loads((ROOT / NPM_FILES[0]).read_text(encoding="utf-8"))
+    direct = {**manifest.get("dependencies", {}), **manifest.get("devDependencies", {})}
+    for name, _ in specs:
+        if name not in direct:
+            raise ValueError(f"--npm-update {name} is not a direct frontend dependency")
+    before = git_changes()
+    if any(entry[3:] in NPM_FILES for entry in before):
+        raise ValueError("--npm-update needs clean frontend package.json/package-lock.json")
+    # Verified clean start: keep exact bytes and modes for rollback.
+    snapshot = {name: ((ROOT / name).read_bytes(), stat.S_IMODE((ROOT / name).stat().st_mode))
+                for name in NPM_FILES}
+    try:
+        # Manifest + lock only: no node_modules, no install scripts; npm ci verifies separately.
+        run_npm(
+            ["npm", "install", "--prefix", str(frontend), "--package-lock-only",
+             "--ignore-scripts", "--no-audit", "--no-fund", *npm_updates],
+            frontend,
+        )
+        changed = {entry[3:] for entry in before ^ git_changes()}
+        if not changed <= set(NPM_FILES):
+            raise ValueError(f"--npm-update changed unexpected paths: {sorted(changed)}")
+        lock = json.loads((ROOT / NPM_FILES[1]).read_text(encoding="utf-8"))
+        for name, version in specs:
+            if lock.get("packages", {}).get(f"node_modules/{name}", {}).get("version") != version:
+                raise ValueError(f"--npm-update {name} is not {version} in package-lock.json")
+    except NpmExitUnconfirmed:
+        raise  # npm may still be writing: rolling back could be overwritten or race it.
+    except BaseException as exc:  # Includes interruption; a verified patch is never undone.
+        failed = restore_npm_files(snapshot)
+        if not failed:
+            raise
+        message = f"--npm-update rollback failed; may remain changed: {', '.join(failed)}"
+        if not isinstance(exc, Exception):
+            print(f"FAIL/INCOMPLETE: {message}; no retry", file=sys.stderr)
+            raise
+        raise ValueError(f"{exc}; {message}") from exc
+
+
+def npm_instruction(npm_updates):
+    return (
+        "npm güncelleme modu: adapter kullanıcının onayladığı " + ", ".join(npm_updates)
+        + " güncellemesini frontend/package.json ve frontend/package-lock.json içinde zaten "
+        "uyguladı. npm install/update/audit fix çalıştırma; manifest veya lock dosyasını elle "
+        "düzenleme. Lock'ta beklenmeyen paket değişikliği görürsen dur ve raporla. Raporda "
+        "değişen manifest/lock satırlarını ve hedefli kontrol sonuçlarını yaz. "
+    )
 
 
 def selected_model(role, model=None):
@@ -134,9 +302,12 @@ def git_context():
     return "\n".join(sections)
 
 
-def run(role, prompt, resume=None, log=None, model=None, *, maintain_commands=False):
-    check_maintenance(role, resume, maintain_commands)  # Before git_context/Popen.
+def run(role, prompt, resume=None, log=None, model=None, *, maintain_commands=False,
+        npm_updates=()):
+    check_maintenance(role, resume, maintain_commands, npm_updates)  # Before git_context/Popen.
     requested_model = selected_model(role, model)
+    if npm_updates:
+        apply_npm_updates(npm_updates)  # Fails before Claude starts.
     instruction = MAINTENANCE_INSTRUCTION if maintain_commands else (
         "Yalnız görevde izin verilen dosyaları düzenle. Önceden kararlaştırılmış hedefli "
         "test/lint komutlarını kendin çalıştır; sonuçları PASS/FAIL/NOT RUN olarak raporla. "
@@ -152,6 +323,8 @@ def run(role, prompt, resume=None, log=None, model=None, *, maintain_commands=Fa
         "must-fix/should-fix/accepted-risk/over-engineering sınıfla; dosya:satır ve somut "
         "düzeltme ver. Son satır: must-fix yok veya must-fix var (N). "
     )
+    if npm_updates:
+        instruction += npm_instruction(npm_updates)
     text = COMMON + instruction + "\nGörev:\n" + prompt + "\nGit snapshot:\n" + git_context()
     final = None
     model = session = None
@@ -220,11 +393,15 @@ def main():
     parser.add_argument("--maintain-commands", action="store_true",
                         help="implement only, no --resume: edit bodies of devam.md and "
                              "oturumabasla.md under .opencode/commands; no Bash/Write")
+    parser.add_argument("--npm-update", action="append", default=[], metavar="NAME@X.Y.Z",
+                        help="implement only, no --resume, user-approved per task: the "
+                             "adapter updates this direct frontend dependency (manifest + "
+                             "lock only, no scripts) before Claude starts; repeatable")
     args = parser.parse_args()
     if args.log and args.no_log:
         parser.error("--log and --no-log are mutually exclusive")
     try:
-        check_maintenance(args.role, args.resume, args.maintain_commands)
+        check_maintenance(args.role, args.resume, args.maintain_commands, args.npm_update)
     except ValueError as exc:
         parser.error(str(exc))
     if args.resume and args.role == "implement" and args.model is None:
@@ -239,7 +416,7 @@ def main():
     try:
         if args.no_log:
             return run(args.role, prompt, args.resume, model=model,
-                       maintain_commands=args.maintain_commands)
+                       maintain_commands=args.maintain_commands, npm_updates=args.npm_update)
         if LOGS.is_symlink() or (ROOT / "tmp").is_symlink():
             raise ValueError("Symlink log directories are not supported")
         LOGS.mkdir(parents=True, exist_ok=True)
@@ -248,7 +425,7 @@ def main():
         with path.open("x", encoding="utf-8") as log:
             print(f"WATCH: bash scripts/claude-watch.sh tmp/claude/{name}", flush=True)
             return run(args.role, prompt, args.resume, log, model=model,
-                       maintain_commands=args.maintain_commands)
+                       maintain_commands=args.maintain_commands, npm_updates=args.npm_update)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"FAIL/INCOMPLETE: {exc}; no retry/fallback", file=sys.stderr)
         return 1

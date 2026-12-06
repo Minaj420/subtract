@@ -44,6 +44,10 @@ permission:
     ".venv/bin/mypy*": allow
     "npm run *": allow
     "npm test*": allow
+    "npm ci": allow
+    "npm audit --package-lock-only --json": allow
+    "npm audit --package-lock-only --omit=dev --json": allow
+    "bash scripts/py-audit.sh": allow
     "git add -- *": allow
     "git commit -m *": allow
     "git remote -v": allow

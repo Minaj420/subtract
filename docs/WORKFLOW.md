@@ -322,6 +322,48 @@ wildcard parametresi yoktur; hedef yalnız mevcut `.opencode/commands/devam.md` 
 - Normal `implement`/`consult`/`review` argv, izin ve prompt'u değişmez. Bakım akışı yalnız
   fake testlerle sınanmıştır; canlı izin davranışı doğrulanmamıştır.
 
+**Bağımlılık denetimi ve yaması (KARAR).**
+- Lead salt-okunur denetimi kendisi yapar: `frontend` çalışma dizininde
+  `npm audit --package-lock-only --json` (tüm paketler) ve
+  `npm audit --package-lock-only --omit=dev --json` (yalnız çalışma zamanı); iki komut
+  kurulum yapmadan lock dosyasını okur. Repo kökünde
+  `bash scripts/py-audit.sh`. Script `backend/uv.lock`'u değiştirmez (`uv export --locked`).
+  Hedef Docker Compose çalışma zamanıdır: Dockerfile `FROM python:X.Y… AS runtime`
+  (Linux/CPython) ve `--no-dev --extra container` kümesi. Koşullu bağımlılıklar tarayan
+  makinenin Python'una göre değil bu hedefe göre değerlendirilir. Yalnız tüm hedef ailesinde
+  (her X.Y.z patch, x86_64 ve aarch64) değeri belli koşul biçimleri desteklenir: X.Y
+  sınırlı `python_version`/`python_full_version` (ör. `< '3.13'`) ve sabit
+  platform/implementation alanları. Patch eşitliği veya ara patch sınırı, mimariye göre
+  değişen, bilinmeyen alan (`platform_release`, `platform_version`, `extra`…) ya da
+  desteklenmeyen biçimde veya bulunamayan hedefte pip-audit başlamaz ve sonuç temiz
+  sayılmaz. Rapor hedefi ilk satırlarda yazar; dev extra ayrı bölümde (imajda yok) taranır.
+  Bu yerel kilit taramasıdır, gerçek imaj içi tarama değildir. `npm audit fix`,
+  `npm install` ve `uv lock` lead'de yoktur.
+- Temiz kurulum doğrulaması ayrıdır ve salt-okunur değildir: yalnız gerektiğinde, paket
+  yaması sonrası `frontend` çalışma dizininde `npm ci` çalışır; `node_modules` dizinini
+  yeniden hazırlar, manifest veya lock yazmaz.
+- Paket yaması normal uygulayıcıda kapalıdır. Kullanıcı o iş için npm paketini ve tam
+  sürümü onaylarsa lead `implement` çağrısına her paket için `--npm-update <ad>@x.y.z`
+  ekler (aralık, `latest`, ek argüman reddedilir; yalnız mevcut doğrudan frontend
+  bağımlılığı). Güncellemeyi Claude değil adapter, Claude başlamadan yapar: hedef repo
+  kökünden sabit `frontend/`; dizin/symlink/dosya doğrulanamazsa veya
+  `package.json`/`package-lock.json` zaten değişmişse hiçbir şey yazmadan durur.
+  `npm install --prefix frontend --package-lock-only --ignore-scripts` yalnız manifest ve
+  lock'u yazar; başka yol değişirse veya lock'taki sürüm onaylı sürüm değilse Claude
+  başlamadan hata verir. npm hatası/kesintisi veya sonraki doğrulama hatasında adapter
+  yalnız değişmiş manifest/lock dosyasını doğrulanmış başlangıç bayt ve moduna (aynı dizinde
+  geçici dosya + atomik replace, tek deneme) geri alır; diğer yollara dokunmaz. Geri alma
+  başarısızsa değişmiş kalabilecek dosyayı hata mesajında adlandırır. Kesintide (Ctrl+C)
+  geri alma yalnız adapter'ın kendi npm çocuğuna sınırlı süreli terminate, gerekirse kill
+  sonrası çıkışı doğrulandıktan sonra yapılır; çıkış doğrulanamaz veya kesinti süreç
+  başlarken gelirse geri alma yapılmaz, iki dosyanın da değişmiş olabileceği bildirilir ve
+  Claude başlamaz. Doğrulanmış yama,
+  sonraki Claude/provider hatasında geri alınmaz; çağrı yine başarısız sayılır. Claude'un izinleri normal implement ile aynıdır (`npm install`,
+  `npm audit fix` izni yok). `--resume` ve `--maintain-commands` ile birlikte kullanılmaz;
+  düzeltme turu normal resume'dur. `npm ci` ayrı doğrulama adımıdır. Python paket
+  güncellemesi bu yolda yoktur. Lock'taki beklenmeyen paket değişiklikleri review'da bulgu
+  sayılır. Bu davranış sahte testlerle sınanmıştır; canlı npm/Claude çağrısı doğrulanmadı.
+
 `--model` yalnız `sonnet|opus` kabul eder. `implement` varsayılanı Sonnet'tir;
 `consult`/`review` varsayılan ve sabit Opus'tur (`--model opus` kabul edilir,
 `--model sonnet` provider başlamadan anlaşılır CLI hatasıdır). Model seçimi tools,

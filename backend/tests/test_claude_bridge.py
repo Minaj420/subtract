@@ -5,11 +5,13 @@ import io
 import json
 import os
 import signal
+import stat
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -814,3 +816,434 @@ def test_watcher_requires_exactly_one_selection(tmp_path, args):
         assert observer.stderr is not None and "--follow-latest" in observer.stderr.read()
     finally:
         stop(observer)
+
+
+
+@pytest.fixture
+def npm_repo(bridge, monkeypatch, tmp_path):
+    """Fake repo at bridge.ROOT with a fake git status and a fake npm that records calls."""
+    frontend = tmp_path / "frontend"
+    frontend.mkdir()
+    (frontend / "package.json").write_text(json.dumps({
+        "dependencies": {"react-router-dom": "^7.18.5"}, "devDependencies": {"vite": "^7.3.1"},
+    }))
+    (frontend / "package-lock.json").write_text(json.dumps({"packages": {
+        "node_modules/react-router-dom": {"version": "7.18.5"},
+        "node_modules/vite": {"version": "7.3.1"},
+    }}))
+    for f in frontend.iterdir():
+        f.chmod(0o644)
+    # waits: scripted results of successive npm wait() calls (exit code, "timeout" or an
+    # exception instance); log: ordered npm process events (+ os.replace when spied).
+    state: dict[str, Any] = {"dirty": set(), "npm": [], "extra_write": None,
+                             "skip_version": False, "waits": [], "log": [],
+                             "spawn_interrupt": False}
+
+    def fake_run(argv, **kwargs):
+        assert argv[0] == "git" and kwargs["cwd"] == tmp_path
+        out = "".join(f" M {p}\0" for p in sorted(state["dirty"]))
+        return subprocess.CompletedProcess(argv, 0, out, "")
+
+    class FakeNpm:
+        def __init__(self, argv, **kwargs):
+            state["npm"].append((argv, kwargs))
+            state["log"].append("spawn")
+            self.argv, self.returncode = argv, None
+            lock = json.loads((frontend / "package-lock.json").read_text())
+            for spec in [a for a in argv if "@" in a[1:]]:
+                name, _, version = spec.rpartition("@")
+                # skip_version: npm resolved something other than the approved version.
+                lock["packages"][f"node_modules/{name}"] = {
+                    "version": "9.9.9" if state["skip_version"] else version}
+            # Only the lock is written; package.json stays byte-identical in this fake.
+            (frontend / "package-lock.json").write_text(json.dumps(lock))
+            state["dirty"].add("frontend/package-lock.json")
+            if state["extra_write"]:
+                (tmp_path / state["extra_write"]).write_text("user/npm data")
+                state["dirty"].add(state["extra_write"])
+            if state["spawn_interrupt"]:  # Started, but the handle never reached the adapter.
+                raise KeyboardInterrupt
+
+        def wait(self, timeout=None):
+            state["log"].append(f"wait({timeout})")
+            action = state["waits"].pop(0) if state["waits"] else 0
+            if isinstance(action, BaseException):
+                raise action
+            if action == "timeout":
+                raise subprocess.TimeoutExpired(self.argv, timeout)
+            self.returncode = action
+            state["log"].append(f"exit {action}")
+            return action
+
+        def terminate(self):
+            state["log"].append("terminate")
+
+        def kill(self):
+            state["log"].append("kill")
+
+    claude_popen = bridge.subprocess.Popen  # The bridge fixture's fake Claude child.
+
+    def popen(argv, **kwargs):
+        return FakeNpm(argv, **kwargs) if argv[0] == "npm" else claude_popen(argv, **kwargs)
+
+    monkeypatch.setattr(bridge.subprocess, "run", fake_run)
+    monkeypatch.setattr(bridge.subprocess, "Popen", popen)
+    return state
+
+
+def test_npm_update_runs_in_fixed_frontend_target_from_any_cwd(
+    bridge, npm_repo, monkeypatch, tmp_path
+):
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)  # A wrong working directory must not change the target.
+    bridge.events[0]["model"] = "claude-sonnet-fake"
+    assert bridge.run("implement", "Yama", npm_updates=["vite@7.3.2"]) == 0
+    (argv, kwargs), = npm_repo["npm"]
+    frontend = tmp_path / "frontend"
+    assert argv == ["npm", "install", "--prefix", str(frontend), "--package-lock-only",
+                    "--ignore-scripts", "--no-audit", "--no-fund", "vite@7.3.2"]
+    assert kwargs["cwd"] == frontend
+    assert not (tmp_path / "package.json").exists() and not (elsewhere / "package.json").exists()
+    assert "npm güncelleme modu" in bridge.calls[0].stdin.saved
+
+
+def test_npm_update_keeps_normal_claude_permissions(bridge, npm_repo):
+    bridge.events[0]["model"] = "claude-sonnet-fake"
+    assert bridge.run("implement", "Yama", npm_updates=["vite@7.3.2"]) == 0
+    assert bridge.calls[0].argv == NORMAL_BASELINE["implement"]
+    allow = json.loads(bridge.calls[0].argv[bridge.calls[0].argv.index("--settings") + 1])[
+        "permissions"]["allow"]
+    assert not any("npm install" in x or "uv " in x or "audit" in x for x in allow)
+
+
+def test_npm_update_with_resume_is_rejected_and_normal_resume_unchanged(bridge, npm_repo):
+    with pytest.raises(ValueError, match="--npm-update"):
+        bridge.run("implement", "t", resume="s1", model="sonnet", npm_updates=["vite@7.3.2"])
+    assert not npm_repo["npm"] and not bridge.calls
+    bridge.events[0]["model"] = "claude-sonnet-fake"
+    assert bridge.run("implement", "t", resume="s1", model="sonnet") == 0
+    assert bridge.calls[0].argv == [*NORMAL_BASELINE["implement"], "--resume", "s1"]
+
+
+@pytest.mark.parametrize("spec", [
+    "vite", "vite@^7.3.2", "vite@~7.3.2", "vite@7.3", "vite@latest", "vite@7.*", "vite@>=7.0.0",
+    "vite@7.3.2 lodash@1.0.0", "vite@7.3.2;rm", "--prefix=/", "-g@1.0.0", "Vite@7.3.2",
+    "vite@7.3.2 --global", "../vite@7.3.2", "fastapi==0.165.2", "",
+])
+def test_npm_update_rejects_non_exact_specs_before_anything(bridge, npm_repo, spec):
+    with pytest.raises(ValueError, match="--npm-update"):
+        bridge.run("implement", "task", npm_updates=[spec])
+    assert not npm_repo["npm"] and not bridge.calls
+
+
+def test_npm_update_only_for_approved_direct_dependency(bridge, npm_repo):
+    with pytest.raises(ValueError, match="direct frontend dependency"):
+        bridge.run("implement", "task", npm_updates=["lodash@4.17.21"])
+    assert not npm_repo["npm"] and not bridge.calls
+
+
+@pytest.mark.parametrize("breakage", ["no-frontend", "symlink-frontend", "no-lock", "dirty"])
+def test_npm_update_unverifiable_target_writes_nothing(bridge, npm_repo, tmp_path, breakage):
+    frontend = tmp_path / "frontend"
+    if breakage == "no-frontend":
+        for f in frontend.iterdir():
+            f.unlink()
+        frontend.rmdir()
+    elif breakage == "symlink-frontend":
+        real = tmp_path / "real-frontend"
+        frontend.rename(real)
+        frontend.symlink_to(real)
+    elif breakage == "no-lock":
+        (frontend / "package-lock.json").unlink()
+    else:
+        npm_repo["dirty"].add("frontend/package.json")  # Pending user change is preserved.
+    with pytest.raises(ValueError, match="--npm-update"):
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    assert not npm_repo["npm"] and not bridge.calls
+
+
+def test_npm_update_unexpected_path_stops_before_claude(bridge, npm_repo):
+    npm_repo["extra_write"] = "package-lock.json"  # e.g. npm wrote at the repo root.
+    with pytest.raises(ValueError, match="unexpected paths"):
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    assert not bridge.calls
+
+
+def test_npm_update_wrong_resulting_version_stops_before_claude(bridge, npm_repo):
+    npm_repo["skip_version"] = True  # npm resolved something other than the approved version.
+    with pytest.raises(ValueError, match="is not 7.3.2"):
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    assert not bridge.calls
+
+
+@pytest.mark.parametrize("argv", [
+    ["consult", "task", "--npm-update", "vite@7.3.2"],
+    ["review", "task", "--npm-update", "vite@7.3.2"],
+    ["implement", "task", "--maintain-commands", "--npm-update", "vite@7.3.2"],
+    ["implement", "task", "--resume", "s1", "--model", "sonnet", "--npm-update", "vite@7.3.2"],
+    ["implement", "task", "--npm-update", "vite@latest"],
+    ["implement", "task", "--npm", "vite@7.3.2"],
+    ["implement", "task", "--update-dep", "vite@7.3.2"],
+])
+def test_npm_update_misuse_rejected_by_cli(bridge, npm_repo, monkeypatch, tmp_path, argv):
+    monkeypatch.setattr(sys, "argv", ["bridge", *argv])
+    with pytest.raises(SystemExit) as exc:
+        bridge.main()
+    assert exc.value.code == 2
+    assert not npm_repo["npm"] and not bridge.calls and not (tmp_path / "tmp").exists()
+
+
+def test_npm_update_cli_happy_path(bridge, npm_repo, monkeypatch):
+    bridge.events[0]["model"] = "claude-sonnet-fake"
+    monkeypatch.setattr(sys, "argv", [
+        "bridge", "implement", "task", "--no-log",
+        "--npm-update", "vite@7.3.2", "--npm-update", "react-router-dom@7.18.6",
+    ])
+    assert bridge.main() == 0
+    (argv, _), = npm_repo["npm"]
+    assert argv[-2:] == ["vite@7.3.2", "react-router-dom@7.18.6"]
+    assert bridge.calls[0].argv == NORMAL_BASELINE["implement"]
+
+
+def _frontend_state(tmp_path):
+    return {p.name: (p.read_bytes(), stat.S_IMODE(p.stat().st_mode))
+            for p in (tmp_path / "frontend").iterdir()}
+
+
+@pytest.mark.parametrize("failure,error,match", [
+    ("npm-error", subprocess.CalledProcessError, None),
+    ("wrong-lock", ValueError, "is not 7.3.2"),
+    ("unexpected-path", ValueError, "unexpected paths"),
+])
+def test_npm_update_failure_restores_only_changed_file(
+    bridge, npm_repo, monkeypatch, tmp_path, failure, error, match
+):
+    before = _frontend_state(tmp_path)
+    replaced = []
+    real_replace = os.replace
+
+    def spy(src, dst):
+        replaced.append(Path(dst).name)
+        real_replace(src, dst)
+
+    monkeypatch.setattr(bridge.os, "replace", spy)
+    if failure == "npm-error":  # npm wrote the lock, then failed.
+        npm_repo["waits"] = [1]
+    elif failure == "wrong-lock":
+        npm_repo["skip_version"] = True
+    else:
+        npm_repo["extra_write"] = "package-lock.json"  # npm also wrote at the repo root.
+    with pytest.raises(error, match=match):
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    # Bytes and modes restored, no temp leftovers, clean manifest not rewritten.
+    assert _frontend_state(tmp_path) == before
+    assert replaced == ["package-lock.json"]
+    assert not bridge.calls and len(npm_repo["npm"]) == 1
+    if failure == "unexpected-path":
+        assert (tmp_path / "package-lock.json").read_text() == "user/npm data"
+
+
+def test_npm_update_rollback_failure_names_file_without_retry(
+    bridge, npm_repo, monkeypatch, tmp_path
+):
+    npm_repo["waits"] = [1]
+    attempts = []
+
+    def broken(src, dst):
+        attempts.append(Path(dst).name)
+        raise OSError("disk full")
+
+    monkeypatch.setattr(bridge.os, "replace", broken)
+    with pytest.raises(ValueError, match="may remain changed: frontend/package-lock.json") as exc:
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    assert isinstance(exc.value.__cause__, subprocess.CalledProcessError)
+    assert attempts == ["package-lock.json"]  # One attempt; manifest untouched.
+    frontend = tmp_path / "frontend"
+    assert sorted(p.name for p in frontend.iterdir()) == ["package-lock.json", "package.json"]
+    assert '"version": "7.3.2"' in (frontend / "package-lock.json").read_text()
+    assert not bridge.calls and len(npm_repo["npm"]) == 1
+
+
+def _spy_replace(bridge, monkeypatch, npm_repo):
+    real_replace = os.replace
+
+    def spy(src, dst):
+        npm_repo["log"].append(f"replace {Path(dst).name}")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(bridge.os, "replace", spy)
+
+
+@pytest.mark.parametrize("waits,stop_log", [
+    # Ctrl+C during wait; terminate, then exit is confirmed.
+    (["terminated"], ["terminate", "wait(T)", "exit -15"]),
+    # terminate not enough within the bound; kill, then exit is confirmed.
+    (["timeout", "killed"], ["terminate", "wait(T)", "kill", "wait(T)", "exit -9"]),
+])
+def test_npm_interrupt_rolls_back_only_after_confirmed_exit(
+    bridge, npm_repo, monkeypatch, tmp_path, waits, stop_log
+):
+    before = _frontend_state(tmp_path)
+    _spy_replace(bridge, monkeypatch, npm_repo)
+    codes = {"terminated": -15, "killed": -9}
+    npm_repo["waits"] = [KeyboardInterrupt(), *(codes.get(w, w) for w in waits)]
+    with pytest.raises(KeyboardInterrupt):
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    t = bridge.NPM_STOP_TIMEOUT
+    expected = ["spawn", "wait(None)", *(e.replace("(T)", f"({t})") for e in stop_log),
+                "replace package-lock.json"]
+    assert npm_repo["log"] == expected  # Rollback strictly after the confirmed exit.
+    assert _frontend_state(tmp_path) == before
+    assert not bridge.calls
+
+
+@pytest.mark.parametrize("case", ["kill-timeout", "second-interrupt", "spawn-interrupt"])
+def test_npm_unconfirmed_exit_reports_both_files_without_rollback_or_claude(
+    bridge, npm_repo, monkeypatch, tmp_path, case
+):
+    _spy_replace(bridge, monkeypatch, npm_repo)
+    contexts: list[str] = []
+
+    def context():
+        contexts.append("read")
+        return "snapshot"
+
+    monkeypatch.setattr(bridge, "git_context", context)
+    if case == "kill-timeout":
+        npm_repo["waits"] = [KeyboardInterrupt(), "timeout", "timeout"]
+    elif case == "second-interrupt":
+        npm_repo["waits"] = [KeyboardInterrupt(), KeyboardInterrupt()]
+    else:
+        npm_repo["spawn_interrupt"] = True
+    with pytest.raises(ValueError, match="not confirmed") as exc:
+        bridge.run("implement", "task", npm_updates=["vite@7.3.2"])
+    assert "frontend/package.json, frontend/package-lock.json" in str(exc.value)
+    assert not any(e.startswith("replace") for e in npm_repo["log"])  # No rollback.
+    assert '"version": "7.3.2"' in (tmp_path / "frontend" / "package-lock.json").read_text()
+    assert not contexts and not bridge.calls and len(npm_repo["npm"]) == 1
+
+
+def test_npm_unconfirmed_exit_cli_fails_without_claude(bridge, npm_repo, monkeypatch, capsys):
+    npm_repo["waits"] = [KeyboardInterrupt(), "timeout", "timeout"]
+    monkeypatch.setattr(sys, "argv", ["bridge", "implement", "task", "--no-log",
+                                      "--npm-update", "vite@7.3.2"])
+    assert bridge.main() == 1
+    assert "may remain changed: frontend/package.json" in capsys.readouterr().err
+    assert not bridge.calls
+
+
+def test_provider_error_after_verified_npm_patch_keeps_patch_and_fails(
+    bridge, npm_repo, monkeypatch, tmp_path, capsys
+):
+    lock = tmp_path / "frontend" / "package-lock.json"
+    # git_context reads the snapshot after the verified patch; Claude receives it.
+    monkeypatch.setattr(bridge, "git_context", lambda: "snapshot " + lock.read_text())
+    replaced: list[str] = []
+    monkeypatch.setattr(bridge.os, "replace", lambda src, dst: replaced.append(dst))
+    bridge.events[0]["model"] = "claude-sonnet-fake"
+    bridge.exit_code = 7
+    assert bridge.run("implement", "Yama", npm_updates=["vite@7.3.2"]) == 1
+    assert json.loads(capsys.readouterr().out)["success"] is False
+    assert '"version": "7.3.2"' in lock.read_text() and not replaced
+    assert '"version": "7.3.2"' in bridge.calls[0].stdin.saved
+    assert len(npm_repo["npm"]) == 1 and len(bridge.calls) == 1
+
+
+def _target_filter():
+    text = (REPO / "scripts" / "py-audit.sh").read_text(encoding="utf-8")
+    body = text.split("# BEGIN TARGET FILTER", 1)[1].split("# END TARGET FILTER", 1)[0]
+    return body.split("<<'PY'\n", 1)[1].rsplit("\nPY\n", 1)[0]
+
+
+def _filter(tmp_path, runtime, dev="", dockerfile=None):
+    docker = tmp_path / "Dockerfile"
+    docker.write_text(dockerfile if dockerfile is not None else (REPO / "Dockerfile").read_text())
+    files = [tmp_path / n for n in ("rt.txt", "dev.txt", "rt-out.txt", "dev-out.txt")]
+    files[0].write_text(runtime)
+    files[1].write_text(dev)
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", _target_filter(), str(docker), *map(str, files)],
+        capture_output=True, text=True,
+    )
+    out = files[2].read_text() if files[2].exists() else None
+    return result, out, files[3].read_text() if files[3].exists() else None
+
+
+H = " \\\n    --hash=sha256:" + "a" * 64 + "\n"
+
+
+def test_py_audit_target_is_docker_python_not_host(tmp_path):
+    runtime = (
+        "# header\n"
+        f"typing-extensions==4.16.0 ; python_full_version < '3.13'{H}"
+        f"brotli==1.2.1 ; implementation_name == 'cpython' and sys_platform != 'ios'{H}"
+        f"brotlicffi==1.2.1.0 ; implementation_name != 'cpython'{H}"
+        f"colorama==0.4.6 ; sys_platform == 'win32'{H}"
+        f"uvloop==0.23.0 ; sys_platform != 'win32'{H}"
+        f"exceptiongroup==1.3.0 ; python_full_version < '3.11'{H}"
+        f"pycparser==2.23 ; implementation_name != 'PyPy'{H}"
+        f"a==1.0 ; python_full_version >= '3.12' and python_version == '3.12'{H}"
+        f"b==1.0 ; (platform_machine != 's390x' and os_name == 'posix') or "
+        f"sys_platform == 'win32'{H}"
+        f"d==1.0 ; python_version > '3.12'{H}"
+    )
+    dev = f"typing-extensions==4.16.0{H}pytest==9.2.0{H}"
+    result, out, dev_out = _filter(tmp_path, runtime, dev)
+    assert result.returncode == 0, result.stderr
+    names = [line.split("==")[0] for line in out.splitlines()]
+    # Kept even when the scanning interpreter itself is 3.13+.
+    assert names == ["typing-extensions", "brotli", "uvloop", "pycparser", "a", "b"]
+    assert all(";" not in line and "--hash=sha256:" in line for line in out.splitlines())
+    assert [line.split("==")[0] for line in dev_out.splitlines()] == ["pytest"]
+    assert "Linux CPython 3.12" in result.stdout
+    assert "--no-dev --extra container" in result.stdout
+
+
+@pytest.mark.parametrize("runtime,dockerfile", [
+    (f"x==1.0 ; python_full_version < '3.12.4'{H}", None),
+    (f"x==1.0 ; platform_machine == 'x86_64'{H}", None),
+    # Intermediate 3.12 patch conditions and patch equality.
+    (f"x==1.0 ; python_full_version >= '3.12.1'{H}", None),
+    (f"x==1.0 ; python_full_version == '3.12.4'{H}", None),
+    (f"x==1.0 ; python_full_version == '3.12'{H}", None),
+    (f"x==1.0 ; python_full_version > '3.12'{H}", None),
+    (f"x==1.0 ; python_full_version <= '3.12'{H}", None),
+    # Unknown platform information, even when combined with a decidable branch.
+    (f"x==1.0 ; platform_release >= '6.0'{H}", None),
+    (f"x==1.0 ; platform_version == ''{H}", None),
+    (f"x==1.0 ; sys_platform == 'win32' and platform_release == ''{H}", None),
+    (f"x==1.0 ; platform_machine in 'x86_64 aarch64'{H}", None),
+    (f"x==1.0 ; extra == 'dev'{H}", None),
+    (f"x==1.0 ; python_full_version < '3.13'{H}y==1.0 ; implementation_version >= '3'{H}",
+     None),
+    (f"x==1.0{H}", "FROM python:3.12-slim\n"),
+    (f"x==1.0{H}", "FROM node:24 AS runtime\n"),
+    ("# empty\n", None),
+])
+def test_py_audit_unverifiable_target_fails(tmp_path, runtime, dockerfile):
+    result, out, dev_out = _filter(tmp_path, runtime, dockerfile=dockerfile)
+    assert result.returncode != 0 and out is None and dev_out is None
+
+
+def test_py_audit_unresolved_dev_condition_writes_nothing(tmp_path):
+    result, out, dev_out = _filter(tmp_path, f"x==1.0{H}", f"y==1.0 ; platform_version > ''{H}")
+    assert result.returncode != 0 and out is None and dev_out is None
+
+
+def test_py_audit_rejects_arguments_and_reports_unverified():
+    result = subprocess.run(["bash", str(REPO / "scripts" / "py-audit.sh"), "x"],
+                            capture_output=True, text=True)
+    assert result.returncode == 2
+    text = (REPO / "scripts" / "py-audit.sh").read_text(encoding="utf-8")
+    assert "--no-dev --extra" in text and "uv export --directory backend --locked" in text
+    assert "sonuç temiz sayılmaz" in text
+
+
+def test_lead_audit_permissions_are_exact():
+    text = (REPO / ".opencode" / "agents" / "lead.md").read_text(encoding="utf-8")
+    for rule in ('"npm ci": allow', '"npm audit --package-lock-only --json": allow',
+                 '"npm audit --package-lock-only --omit=dev --json": allow',
+                 '"bash scripts/py-audit.sh": allow'):
+        assert rule in text
+    assert "npm install" not in text and "audit fix" not in text
