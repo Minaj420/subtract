@@ -568,8 +568,15 @@ değil yerine yazılır; gate özeti tarih + makine/sınır taşır ve kaynak de
 tercihi AGENTS'te durur; git status, probe listesi, hash eşlemeleri, log/session kimliği ve ham
 çıktı STATE'te yoktur. İş kodu görev/session kimliği değildir; STATE aktif iş için kullanabilir.
 Lead ve bağımsız reviewer (saf karar kaydı istisnasında yalnız lead) her kapanışta STATE'i
-Read ile satır sayısı ve güncelliği için kontrol eder; sığmazsa canlı bulguyu silmek veya
-dev satıra sıkıştırmak yerine sınıflandırma/karar için dur. Yeni journal/backlog/history dosyası ve kalıcı sayaç yoktur; çözülmemiş bulgular dosya değil GitHub issue'dur ("Lead Git yazma arayüzü"). Yalnız lead yazar.
+Read ile satır sayısı ve güncelliği için kontrol eder.
+Erken uyarı (kullanıcı kararı): lead oturum başında (`/oturumabasla`), `/devam` (Claude-only
+modunda `/devam-claude`) başında ve iş kapanışında STATE'in fiziksel satırlarını Read ile sayar;
+70 veya üzeriyse kullanıcıyı “STATE N/80 satır” diye Türkçe uyarır, budanabilecek 2–3 satır önerir
+ve durmadan devam eder. Önerilen budamayı uygulama kararı kullanıcınındır; lead'in yerine yazma ve
+güncelleme kuralları değişmez; script, hook veya sayaç yoktur. 80 aşımında mevcut dur kuralı aynen
+kalır.
+Sığmazsa canlı bulguyu silmek veya dev satıra sıkıştırmak yerine sınıflandırma/karar için dur.
+Yeni journal/backlog/history dosyası ve kalıcı sayaç yoktur; çözülmemiş bulgular dosya değil GitHub issue'dur ("Lead Git yazma arayüzü"). Yalnız lead yazar.
 Yeni smoke/kapanış anlatıları ARCHITECTURE.md'ye yazılmaz; aktif durum STATE.md'de, iş geçmişi mevcut kısa commit gövdesinde kalır.
 
 Dar istisna (kullanıcı onaylı, DOCS-ARCH-SPLIT): yalnız §59 M0–M4 mevcut içeriğinin `docs/design/M0-M4.md` dosyasına tek seferlik taşınması history dosyası yasağının dışındadır; başka milestone veya düzenli geçmiş kaydı için emsal/izin değildir.
