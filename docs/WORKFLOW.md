@@ -513,10 +513,19 @@ yeniden başlatılır (ilk denemede doğrulanacak). `/claude-only` ve `/normal-m
 tarafından çağrılır; model bu geçişi kendiliğinden başlatmaz. Ardından `/devam-claude` döngüyü yürütür.
 
 **Roller.** lead: Claude Code ana oturumu. danışman ve implementer: değişmez (adapter, Opus/Sonnet).
-reviewer: Sonnet kodunu Opus `scripts/claude-review.sh` ile inceler; **Opus kodu bu modda
-review edilmez**, commit gövdesinde "GPT review pending" yazılır ve kullanıcıya bildirilir.
+reviewer: `scripts/claude-review.sh` ile ayrı, bu oturumun bağlamını görmeyen salt-okunur Opus
+oturumu. **İnceleme yükümlülüğü (kullanıcı kararı):** her commit (Sonnet/Opus işi, yalnız STATE
+değişikliği veya kullanıcının doğrudan istediği düzenleme) commit'ten önce bu yolla bağımsız
+incelenir; model ailesi şartı yoktur. Gövdeye
+"Reviewed: Opus (independent session)" yazılır. İnceleme yapılamadıysa "review pending" yazılır
+ve kullanıcıya bildirilir. Commit sonrası incelemede reviewer Bash ile diff göremez: `git show
+<sha>` çıktısı gitignored `tmp/claude/` altına dosya olarak verilir; diff'siz review geçersizdir.
 STATE'te iş başına review/hash listesi yok. Luna/checker yoktur; lead hedefli kontrolleri
-ve milestone gate'lerini kendisi çalıştırır. Diğer tüm kurallar (riske göre Opus danışması, tek yazıcı, bir review
+ve milestone gate'lerini kendisi çalıştırır. Döngü adım 4–5'teki çapraz model ve "Opus kendi koduna
+rutin reviewer değildir" şartları bu modda yerini yukarıdaki inceleme yükümlülüğüne bırakır; saf karar
+kaydı istisnası sürer. Kullanıcının doğrudan Claude Code'a verdiği workflow/skill düzenlemeleri
+(ajanların yazamadığı `.claude/**` dahil) lead'in "yalnız STATE yazar" sınırının dışındadır ama aynı
+yükümlülüğe tabidir. Diğer tüm kurallar (riske göre Opus danışması, tek yazıcı, bir review
 düzeltme turu, “Uygulayıcı: ...” duyurusu, otomatik commit, push yalnız kullanıcı) aynen geçerlidir.
 
 **STATE işareti.** İlk gerçek işten önce mevcut HEAD'in tam SHA'sı tek başlangıç sınırıdır;
@@ -530,9 +539,14 @@ veya mod izni değildir. Yalnız lead yazar.
 Sonraki ilk OpenCode `/devam`'da lead başlangıç sınırının mevcut HEAD'in atası olduğunu izinli
 git log/show ile doğrular (kısa SHA, dal/etiket adı veya başka seçenek kabul edilmez): salt `git log <sha>..HEAD` başarısı atalık kanıtı değildir; tam SHA
 HEAD geçmişinde bulunmalıdır. Aralıkta merge/pull veya açıklanamayan geçmiş varsa dur, işareti koru.
-Sınırdan sonraki bütün commit'ler (Sonnet/Opus dahil) bağımsız GPT review'a girer; bulgular normal
-sınıflara göre işlenir. Temiz review ve gerekli düzeltmelerin doğrulaması bitmeden işaret kalkmaz;
-review eksik veya must-fix varsa başlangıç korunur. İşareti kaldırmak gerçek STATE-only kapanış
+Sınırdan sonraki her commit GPT review'a girer; istisna yalnız gövdesinde "Reviewed: Opus
+(independent session)" veya eski kuralla yazılmış açık bir Claude review sonucu ("Opus review")
+bulunanlar ile işaret satırındaki `; sonradan incelendi: <iş kodları>` ekinde anılanlardır
+(kullanıcı kararı; bunlara ek GPT review zorunlu değildir). Ek, yalnız must-fix kalmayan bağımsız
+incelemeden sonra yazılır, hash taşımaz ve o iş kodlu sınır-sonrası tüm commit'lerin incelendiğini
+beyan eder. Bulgular normal sınıflara göre işlenir. Bekleyen (istisna dışı) commit yoksa işaret review'suz kaldırılır. Bekleyen varsa temiz review ve
+gerekli düzeltmelerin doğrulaması bitmeden işaret kalkmaz; review eksik veya must-fix varsa
+başlangıç korunur. İşareti kaldırmak gerçek STATE-only kapanış
 commit'i olabilir.
 
 ## Gate ve STATE

@@ -20,14 +20,14 @@ exploitable security findings follow the private-finding rule (`docs/WORKFLOW.md
 - M6.5c — Commit anında iptal canlı child uyarısını kaçırabilir; kayıt DB'de kalır, Activity sorgusu veya cursor ile replay'den erişilir.
 - M6.5-T3 — Private staging'de lstat/FFmpeg açılışı, stat/unlink ve inode'a yerinde yazma mutlak yarış koruması sağlamaz.
 - M6.5-T3 — Eski token'lı çıktılar cleanup'a kadar disk kullanır.
-- M6.4f-f2 — Kill sonrası 5 sn reap ve en fazla 1 sn waiter drain; D-state garantisi yok, ek iptaller özgün kesintiyi değiştirmez, process-group kapsam dışı.
-- M6.4f-f3a — Eski snapshot AAC etiketleri düzeltilmedi; MPEG 69/6b/40.34 layer bilgisi kesin değil.
+- M6.4f — Kill sonrası 5 sn reap ve en fazla 1 sn waiter drain; D-state garantisi yok, ek iptaller özgün kesintiyi değiştirmez, process-group kapsam dışı.
+- M6.4f — Eski snapshot AAC etiketleri düzeltilmedi; MPEG 69/6b/40.34 layer bilgisi kesin değil.
 - M6.4f-f3b — Eski snapshot profil bilgisi düzeltilmedi; eksik/bozuk/diğer H.264 profilleri veya interlaced copy her cihazda uyumlu olmayabilir, kaynak etiketi doğrulanmaz.
 - M6.4c — Varsayılan dönüşüm zaman aşımı 3600 sn; yapılandırılabilir.
 - M6.4b — Bozulmuş output profili DTO/SSE'yi bozabilir; sessiz Original fallback yok.
 - STATE-MIGRATE — Eski kabul kaydı: Delete File stat/unlink penceresinde mutlak yarış koruması yok.
-- STATE-MIGRATE — Eski kabul kaydı: Bazı terminal parent DTO'larında `error.retryable` gösterilemiyor.
+- STATE-MIGRATE — Eski kabul kaydı: Bazı terminal parent retryable alanları.
 - STATE-MIGRATE — Eski kabul kaydı: Elisa M4A açma sorunu oynatıcıya özgü.
 - M6-Q18 — HTTP kapanışında 5 sn sonunda istekler iptal edilebilir; Compose 30 sn aşımı ve migration sırasında stop için crash recovery sınırı sürer.
 - M6-Q3-CommitBoundary — Sistemik SQLite COMMIT hatasında taze okuma yapılmaz, 500 dönülür ve sonraki işler korunur; kayıt kaldıysa Retry baştan başlayabilir, DB düzelince Clear yeni önizlemeyle denenir; kod işi yeniden açılmaz.
-- M7-StartupProbe — Probe temizliğinde başka bir dosya yanlışlıkla silinebilir; bu durum klasöre önceden yazma yetkisi gerektirir. Probe rastgele adla oluşturulur ve hemen temizlenir.
+- M7-StartupProbe — Probe stat→unlink penceresinde yabancı dosya silinebilir; bu, klasöre önceden yazma yetkisi gerektirir. Probe rastgele adla oluşturulur ve hemen silinir.

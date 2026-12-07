@@ -32,12 +32,16 @@ Kurallar `docs/WORKFLOW.md`'dedir; "Geçici Claude-only modu" bölümü bu skill
 - Hedefli kontrolleri worker çalıştırır; sen sonucu kendin tekrar çalıştırarak doğrularsın.
   Luna/checker yoktur: milestone gate'lerini de sen çalıştırırsın.
 - Review (GPT reviewer yoktur):
-  - Sonnet kodu: `scripts/claude-review.sh '<odak>' --log` ile salt-okunur Opus review.
-  - Opus kodu: bu modda review yapılmaz; commit gövdesinde "GPT review pending"
-    belirt ve kullanıcıya bildir. STATE'te iş başına ayrı review satırı oluşturma.
+  - Her commit (Sonnet/Opus işi veya yalnız STATE değişikliği) commit'ten önce
+    `scripts/claude-review.sh '<odak>' --log` ile ayrı, salt-okunur Opus oturumunda incelenir;
+    gövdeye "Reviewed: Opus (independent session)" yaz. Yapılamadıysa "review pending" yaz ve
+    kullanıcıya bildir. Commit sonrası incelemede `git show <sha>` çıktısını `tmp/claude/`
+    altına dosya olarak ver; diff'siz review geçersizdir. STATE'te iş başına review satırı yok.
   - En fazla bir düzeltme turu (istisnalar ve sınıf/etki analizi kuralları: WORKFLOW adım 6);
     aynı modelle `--resume`, `--model` açıkça yeniden iletilir.
-  - Normale dönüşte başlangıç sınırından sonraki bütün commit'ler GPT review kapsamındadır.
+  - Normale dönüşte, incelendiği gövdede veya işaret ekinde görünmeyen her commit GPT review
+    kapsamındadır. Commit sonrası incelemede must-fix kalmadıysa işaret satırına
+    `; sonradan incelendi: <iş kodları>` ekle (o koddaki tüm sınır-sonrası commit'ler).
 - WORKFLOW'un commit ve STATE kurallarını uygula: STATE'i yalnız gerçek durum değiştiyse
   güncelle; ilk review başlangıcını ilk işle aynı commit'te kaydet. Yalnız değişen görev
   dosyalarını tek tek `git add -- <dosya>` ile stage et; `tür(iş-kodu): açıklama`
