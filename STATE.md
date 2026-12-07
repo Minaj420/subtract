@@ -8,7 +8,7 @@
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
-- **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı. Should-fix: rehberde tek paket ve toplu yükseltme örneklerini ayır.
+- **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı. Should-fix: rehberde tek paket ve toplu yükseltme örneklerini ayrı kod bloklarına böl.
 - **M7/S1:** PR #4 `main`'de; izole yükseltme ve geri alma doğrulandı. Canlı geçiş, canlı Plex ve Fedora/SELinux denenmedi; eski root sahipli Plex alt klasörleri yazma izni gerektirebilir. Diğer planlar: test kapsamı ve en yavaş testler, imaj boyutu, boşta RAM ve log büyümesi; Starlette httpx→httpx2 uyarısı bağımlılık bakımında.
 - **OPS-RESTORE:** Gerçek Ubuntu homelab yedeğinden izole uygulama verisi geri yükleme PASS; kaynak sürüm eşleşmesi şema düzeyinde, Plex medyası ve kesilmiş işler denenmedi. Sonraki yedeklerde imaj kimliği ve tutarlı yedek yöntemi gerekli. **OPS-MAINT-STRATEGY — Bakım stratejisi (sonraya):** Ayrı prosedür oluştur; Undici, ESLint zinciri, Zod ve Source Map JS kaynaklı 13 npm geliştirme paketi bulgusunu yeniden değerlendir.
 - **RETRO-V01 (planlandı, henüz başlanmadı):** v0.1 ajan sürecini değerlendir: review'da gerçek hatalar ve gürültü, en çok kota tüketen milestone'lar, Opus seçiminin nerede gerekli olduğu.
@@ -21,35 +21,27 @@
 - S2 v0.1 sonrası. Q3b-2/3c `Already exists` de v0.1 sonrası; güvenli numara ve çözünürlük eki kalır. Aday ve açık review bulguları `wip/already-exists` dalında; katalog eşleşmesi (SPEC §16) gerekirse önce koleksiyonlarda.
 - M6.5 platform ikonları: YouTube Music/Shorts görsel PASS, Other yalnız otomatik test.
 ## Açık bulgular
-- M7-PlexLayout should-fix: diğer iki FFmpeg timeout testinin marker yarışı ve Retry test adı.
+- M7-PlexLayout should-fix: diğer iki FFmpeg timeout testinin marker yarışı.
 - M6.7 should-fix: ARCH §14 eski yalnız-etiket tekrar denemesi.
-- v0.1 UI should-fix: UI-HISTORY-ROW için SPEC §17 tarih/rozet; UI-ACTIVITY-TAG-PROGRESS için canlı SSE teslimi ve replay'i birlikte doğrulayan test.
-- Bulgu 3a should-fix: göreli girdi testi.
-- M7-LibraryCopyAPI/Collection should-fix: kalıcı koleksiyon Retry entegrasyon testi, SPEC §11/ARCH §19 durum metni ve eski katalog testinde zaman aşımı bağımlılığı.
+- M7-LibraryCopyAPI/Collection should-fix: SPEC §11/ARCH §19 durum metni ve eski katalog testinde zaman aşımı bağımlılığı.
 - M7-LibraryCopyUI should-fix: Plex geçici kaybolursa opt-in temizliği; işaret kaldırma/bekleyen POST testi.
-- M7-PlexLayout should-fix: S3 gate sayıları tutarsız.
-- M6.5 metin etiketi should-fix: ARCH §14 probe başlığı notu.
 - M6.5-T2 should-fix: seek hata ayrıntısı ve ses-önce çoklanmış Ogg testi.
 - M6-LastSelection should-fix: aynı sayfada tekrarlanan analiz kimliğiyle tekil MP3 geçiş testi.
-- M7-PlexDownload should-fix: yayında yazma reddini root altında deterministik EACCES ile test et.
 - [v0.1 denetimi](docs/security/v0.1-audit.md): SEC-01 FFmpeg girdi sınırı, SEC-02 sessiz staging temizliği, SEC-03 analiz iptali ve SEC-04 tek işin DB hatası sonrası aktif kalması açık takipler.
 - Boşta restart HTTP kapanış zaman aşımı Fedora Compose'da gözlendi, homelab SEC-04a denemesinde tekrarlanmadı; kök neden doğrulanmadı.
-- should-fix: eski conversion durumları (SPEC §8–9, ARCH M6); yeni silme onayında önceki Library refresh uyarısı kalabilir.
+- should-fix: eski conversion durumları (SPEC §8–9, ARCH M6); yeni silme onaylanıp başarısız olursa önceki Library refresh uyarısı da görünebilir.
 - should-fix: collection başarılı convert/caller-cancel testi sleep(0) ile deterministik değil; single başarılı convert+iptal ek testi eksik. Üretim hatası bulunmadı.
 - Q3 should-fix: hata zincirinde yol gizleme ve fstat hatasında fd kapanış testi. M9-L tıklanabilirlik ve popup/satır içi genişleme açık.
 - New Download adı v0.1'de kalır; K2 v0.2. M6.5-UI-History should-fix: yeniden bağlantıda taşınan panel içindeki klavye odağı kaybolabilir.
 - UI-NEW-DOWNLOAD should-fix: Enter/geçersiz URL ve Retry null hint testleri; UI_DIRECTION platform referansları, SPEC §5 View Activity ve §6 akış şeması.
-- UI-MEDIA-KIND should-fix: tekil YouTube Music URL + null hint isteği ve iki ses akışında variant seçimi/sıfırlama testleri.
-- M6.5-UI-History-Multi test takibi: yalnız canlı Activity olayı ve Retry'a uygun toplu fixture.
-- network_error/Deno bağı kanıtsız. Analiz +25/hepsi v0.2. Should-fix M6.5-UI-Errors: Queue detayında çocuk hata metni için doğrudan test.
+- network_error/Deno bağı kanıtsız. Analiz +25/hepsi v0.2.
 - Fedora Python 3.14: child storage pidfd hedefli test geçti. SEC-04a should-fix: gerçek async SQLite kilit testi, genişletilmiş/LOCKED kod testi, sıfır/negatif yoklama ayarında pozitif hata beklemesi.
 - should-fix: child Skip Existing Activity uyarısı yok; ayrı lifecycle/transaction işi. Queue satırsız kayıp Retry yanıtı + polling testi açık.
-- should-fix: modelsiz implement resume CLI hatasının belgelenmesi ve izleyici partial-line testinin deterministikliği açık; restart/model reload ve farklı-rol resume izolasyonu kanıtsız.
-- should-fix: lead.md eski bootstrap referansı.
+- OpenCode/Claude bakımı should-fix: modelsiz implement resume CLI hatasının belgelenmesi ve izleyici partial-line testinin deterministikliği.
 - Takip: scripts/claude-agent.py review prompt'unu yeni review sınıf sınırıyla eşitle; ARCH §59 zamanlaması erteleme kararı öncesinden.
-- should-fix: geniş git diff/log izinleri --output seçeneğini dışlamıyor; yalnız salt-okunur biçimler kullanılır, config bakımı ayrı.
-- Lead Git: betik ve izin modeli hedefli testte geçti; OpenCode yeniden başlatıldıktan sonra canlı izin davranışı doğrulanacak. PR metni tek tırnakla geçirilmeli; origin URL yönlendirmeleri ve mirror ayarı bu kurulumda kullanılmıyor.
-- Canlı slash yüklenmesi ve tüm ask/deny/yol dışı izin sınırları doğrulanmış değil.
+- OpenCode config bakımı: lead.md eski bootstrap referansı; geniş git diff/log izinleri --output seçeneğini dışlamıyor, yalnız salt-okunur biçimler kullanılır.
+- Lead Git: betik ve izin modeli hedefli testte geçti. PR metni tek tırnakla geçirilmeli; origin URL yönlendirmeleri ve mirror ayarı bu kurulumda kullanılmıyor.
+- Canlı doğrulama açık: OpenCode restart/model reload, Lead Git ve ask/deny/yol dışı izin sınırları, slash yüklenmesi ve farklı-rol Claude resume izolasyonu.
 ## Son gate
 - **v0.2.0 — etiket kullanıcı tarafından bildirildi; bu klonda doğrulanmadı.** Sürüm gösterimi düzeltmesinden önce 2026-12-06 macOS otomatik 8/8 PASS: backend 4164 geçti/45 atlandı/5 uyarı; frontend 493 test, kontrast 20/20. İzole homelab Compose 4/4 PASS: kullanıcı imaj girdilerinin adayla eşdeğer olduğunu bildirdi; geri alma yükseltme öncesi yedeğin ayrı kopyasında, yeni indirme/restart aynı test imajıyla boş veride denendi.
 ## Bilinen riskler
