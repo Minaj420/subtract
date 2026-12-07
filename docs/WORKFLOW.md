@@ -76,7 +76,8 @@ doğrudandır. Dal/taban adları yukarıdaki switch kuralındaki karakter sını
   dal yoksa ve taban bir commit'e çözülüyorsa yerel dal oluşturur, geçmez ve upstream
   bağlamaz. Kullanıcı açıkça “aç ve geç” dediyse `branch --switch <yeni-dal> <taban>`.
   `git status` hata verirse dal oluşturulmaz. Ad veya taban eksik/belirsizse sor. Mevcut dala geçiş yukarıdaki switch kuralıyla sürer.
-- **Push:** Kullanıcının “push et” demesi yeterlidir; ikinci onay istenmez.
+- **Push:** Kullanıcının “push et” demesi yeterlidir; ikinci onay istenmez. Tamamlanmamış
+  iş için: “WIP koruması”.
   `bash scripts/lead-git.sh push` mevcut dalı force ve etiket olmadan origin üzerindeki
   aynı adlı dala gönderir. Detached HEAD, origin yokluğu, dalın upstream'inin başka
   remote/dal adını göstermesi veya origin'in etkin gönderim hedefinin (pushurl dahil) tek
@@ -213,7 +214,19 @@ yalnız kod/test/config işleri içindir.
 5. Onay STATE.md'ye iş adı ve kapsamıyla tek kısa satır olarak yazılır (yalnız lead).
 
 - **Kullanıcı istisnası:** Kullanıcı, tek ek tur kullanıldıktan sonra, iş kodu ve kapsadığı bulgular adıyla belirtilmiş, tek seferlik bir ek tur onayı verebilir. Onay chat'te açıkça "istisna" ifadesiyle verilir; Lead bunu gerekçesiyle STATE.md'ye kaydeder ve uygular. İstisna kapsam dışına genişletilemez, kendini yenilemez; sonraki review'da yeni must-fix çıkarsa Lead durur ve kullanıcıya bildirir.
-- **WIP koruması:** Açık engel varken feature branch'e WIP commit atılabilir. Push, main'e merge ve deploy, engeller kapanana kadar yapılmaz.
+- **WIP koruması:** Her iş türünde geçerlidir; commit ve push makineler arası devam içindir.
+  Bu istisna hem WIP commit hem push (yalnız push talebi dahil) için yalnız mevcut feature
+  dalında geçerlidir, main için geçerli değildir; normal push kuralları değişmez.
+  Kullanıcı açıkça isterse, mevcut feature dalındaki ilgili ve açıklanmış dosyalar işin
+  aşaması ne olursa olsun, review/test/smoke açık, başarısız veya tamamlanmamış olsa bile
+  yerel WIP commit ile kaydedilebilir. Açık push isteği varsa bu durum push'u da engellemez;
+  push yalnız "Lead Git yazma arayüzü (KARAR)" içindeki `bash scripts/lead-git.sh push` ile
+  origin üzerindeki aynı adlı dala yapılır. Yalnız push isteği commit yaratmaz, mevcut
+  commit'leri gönderir; ikisi istendiyse önce WIP commit, sonra push yapılır. WIP kapanış veya
+  başarı sayılmaz; bekleyen doğrulamalar ve açık engeller STATE aktarımında korunur. Normal
+  otomatik tamamlanma commit'inin kapıları; main'e merge, deploy ve yayın sınırları; force ve
+  geçmiş değiştirme yasağı; beklenmeyen dosya, yetki, kimlik ve uzak hedef korumaları
+  değişmez.
 
 ## Review sınıf sınırı (KARAR)
 
