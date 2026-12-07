@@ -244,7 +244,7 @@ Raw Python exceptions should not be used as the primary user-facing error messag
 
 Technical details of job failures stay in the Activity panel (§18).
 
-**View Activity removed (approved; planned UI change, not implemented):** the analysis-failure example no longer requires a `View Activity` action or button; the error message and `Retry` stay. Queue/history Activity (§17, §18) is unchanged. Timing: ARCHITECTURE §59 plan item 5. Masked extractor error detail remains finding 19.
+**View Activity removed (approved; implemented):** the analysis-failure example no longer requires a `View Activity` action or button; the error message stays, and `Retry` is shown only when the error is marked retryable. Queue/history Activity (§17, §18) is unchanged. Timing: ARCHITECTURE §59 plan item 5. Masked extractor error detail remains finding 19.
 
 ---
 
@@ -253,8 +253,6 @@ Technical details of job failures stay in the Activity panel (§18).
 The main workflow is:
 
 ```text
-Select platform
-        ↓
 Paste URL
         ↓
 Analyze
@@ -280,7 +278,7 @@ Save
 Library / Device
 ```
 
-The `Select platform` step is removed by the implemented v0.1 dropdown removal (§4); detection stays automatic.
+Platform detection is automatic; there is no manual platform step (§4).
 
 **YouTube Music default mode (approved user decision; v0.1; implemented in UI-MEDIA-KIND; timing: ARCHITECTURE §59 plan item 10).** Authoritative user decision (today's wording): "albüm ve listeler de dahil. kural basit. link yt musicden geliyorsa audio ön seçili olur. yt musicdeki liste videolardan oluşmuş da olsa." The rule is simple: a link that comes from YouTube Music preselects Audio, albums and lists included, even when a YouTube Music list is made of videos. The signal is the backend's existing `detected_platform === youtube_music` of the new analysis (the backend matches the exact `music.youtube.com` host of the original URL); the UI adds no URL heuristic and no child probe. Video stays selectable and video quality options are shown (and, for a collection, posted) only when Video is chosen.
 
@@ -335,7 +333,7 @@ The preferred default should be:
 
 Audio mode downloads a source-provided audio-only stream directly, for both single downloads and collection items. It does not download a video or a combined audio/video stream to extract its audio, even if no usable audio-only stream is available.
 
-Source selection and output choice are separate. The source selection picks which available source stream is downloaded; the output choice picks the final audio format. Required first audio output set for new downloads (approved; planned, not implemented):
+Source selection and output choice are separate. The source selection picks which available source stream is downloaded; the output choice picks the final audio format. Required first audio output set for new downloads (approved; implemented):
 
 - `Original / Best Available` (default)
 - MP3
@@ -356,9 +354,9 @@ The application must not imply that increasing a numeric bitrate creates quality
 
 FFmpeg may be used for conversion, remux and other final media processing. Embedded text tags are written through a thin Mutagen integration instead (§14; implemented for single audio downloads and audio collection children).
 
-M6 decision (approved; planned, not implemented, except the WebM-contained Opus → `.opus` remux, which is implemented in M6.5b/c for single and collection Original audio-only downloads): `Original / Best Available` audio preserves source quality. Opus audio delivered inside a WebM container is remuxed losslessly into an `.opus` container; AAC/M4A is kept as-is. MP3 or AAC re-encoding is not a default behaviour; it happens only when the user explicitly selects a conversion output. Unsupported or unknown source codecs and missing encoders are handled in later technical design, and no encoder is guaranteed on every FFmpeg build. Past Library items are not reprocessed.
+M6 decision (approved; explicit conversion is implemented, and the WebM-contained Opus → `.opus` remux is implemented in M6.5b/c for single and collection Original audio-only downloads): `Original / Best Available` audio preserves source quality. Opus audio delivered inside a WebM container is remuxed losslessly into an `.opus` container; AAC/M4A is kept as-is. MP3 or AAC re-encoding is not a default behaviour; it happens only when the user explicitly selects a conversion output. For a suitable audio-only source, an unknown codec does not by itself block a selected explicit audio conversion; if the output cannot be produced (for example because the required encoder is missing), the job or collection child fails and the Original is never silently published. No encoder is guaranteed on every FFmpeg build. Past Library items are not reprocessed.
 
-Explicit conversion failure (approved; planned, not implemented): when the user explicitly selected a conversion output and that target cannot be produced, the job (or collection child) fails. The application never silently publishes or completes with the original in a different format. This is separate from the optional tag/artwork and `Original` remux fallback in §14.
+Explicit conversion failure (approved; implemented): when the user explicitly selected a conversion output and that target cannot be produced, the job (or collection child) fails. The application never silently publishes or completes with the original in a different format. This is separate from the optional tag/artwork and `Original` remux fallback in §14.
 
 Single audio source selector (approved; v0.1, timing: ARCHITECTURE §59 plan item 10; implemented in UI-AUDIO-SOURCE): when Audio is selected for a single download, the UI shows a separate, compact source selector that is collapsed by default. Its default is `Best Available`, meaning the most preferred usable audio-only stream in yt-dlp's source ordering — not the first row shown on screen and not a cross-codec bitrate comparison; the backend provides it as the reserved `audio-best` choice of new single analyses (ARCHITECTURE §10). While collapsed it shows the selected codec and, when known, the approximate bitrate, and whether the choice is automatic or manual. When expanded, the available source choices are grouped by their available codec (for example Opus, AAC); each choice shows its source bitrate and exact or estimated size when known, and the container is secondary information; the automatic choice is not repeated in that list. The user can still change the source manually and return to automatic selection. An older stored analysis without `audio-best` defaults to its first listed audio source and does not call it automatic. A new analysis (the same analysis id included) or an Audio / Video switch returns to the default and collapses the selector; a source choice is never stored in `localStorage`. The output format choice remains separate, and download and conversion behaviour is unchanged. Collection (playlist/album) behaviour is unchanged.
 
@@ -395,7 +393,7 @@ Where video and audio streams are separate, the backend may use `yt-dlp` and FFm
 
 Collection-level video profiles such as `Best Available` or `Up to 1080p` resolve independently against each selected child's available source formats. A child below the requested ceiling uses an appropriate available quality, never upscaling. A profile is a source-aware preference, not a promise of identical quality, container, or codec across the collection. This source-quality preference is distinct from the output container/codec choice below.
 
-Required first video output set for new downloads (approved; planned, not implemented):
+Required first video output set for new downloads (approved; implemented):
 
 - `Original` (default): source-aware; merges stay in the existing mp4/mkv-style containers chosen for the source.
 - `MP4 (compatible)`: the result must be a real H.264/AAC MP4. Compatible streams are copied/remuxed where possible and transcoded only when needed. The fixed x264/AAC encode settings used when transcoding are in ARCHITECTURE.md ("Fixed conversion encoding profiles").
@@ -506,7 +504,7 @@ The Library database may reference media stored in Plex without requiring duplic
 
 - The `Keep a copy in App Library` checkbox is shown only when Plex Music or Plex Videos is selected. The backend rejects an API request that asks for the extra copy with App Library as the primary destination.
 - For a Plex job with the extra copy requested, if cancellation is requested after an item has already been published to Plex successfully, that item is finished and its App Library copy is attempted. This also applies to a single download that has already been published to Plex. Plex-only behaviour (no extra copy requested) is unchanged.
-- Collection scope (planned, not implemented): this is a narrow exception to the locked Parent Cancel contract (§17; ARCHITECTURE §19), which otherwise permits no child completion or catalog insert after a durable Parent Cancel. The exception applies ONLY to an extra-copy-requested Plex child that was successfully published to Plex before the cancellation; such a child may still complete, receive its catalog entry and have its App Library copy attempted. Parent Cancel cancels only still unsettled children not yet published to Plex; already failed children keep their states and reasons, and already completed children, their outputs and catalog entries stay immutable. Parent precedence, Retry, startup recovery, shutdown settlement and other jobs are unchanged. The durable Parent Cancel marker, child statuses and catalog references are affected only by this documented exception for an in-flight successful Plex publication; the history and Library read paths and the claim/progress/completion/settlement/Retry/recovery write paths are not changed by this decision record, and it introduces no new persistent field or runtime change.
+- Collection scope (implemented; active through the job API for durably opted-in Plex collections): this is a narrow exception to the locked Parent Cancel contract (§17; ARCHITECTURE §19), which otherwise permits no child completion or catalog insert after a durable Parent Cancel. The exception applies ONLY to an extra-copy-requested Plex child that was successfully published to Plex before the cancellation; such a child may still complete, receive its catalog entry and have its App Library copy attempted. Parent Cancel cancels only still unsettled children not yet published to Plex; already failed children keep their states and reasons, and already completed children, their outputs and catalog entries stay immutable. Parent precedence, Retry, startup recovery, shutdown settlement and other jobs are unchanged. The durable Parent Cancel marker, child statuses and catalog references are affected only by this documented exception for an in-flight successful Plex publication.
 - When the extra copy cannot be written after a successful Plex write, the user-visible warning required above is shown in Activity; in a collection it identifies the affected item.
 
 The actual additional physical copy and the single logical Library item requirements above remain unchanged.

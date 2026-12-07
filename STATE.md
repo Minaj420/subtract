@@ -22,17 +22,16 @@
 - M6.5 platform ikonları: YouTube Music/Shorts görsel PASS, Other yalnız otomatik test.
 ## Açık bulgular
 - M7-PlexLayout should-fix: diğer iki FFmpeg timeout testinin marker yarışı.
-- M6.7 should-fix: ARCH §14 eski yalnız-etiket tekrar denemesi.
-- M7-LibraryCopyAPI/Collection should-fix: SPEC §11/ARCH §19 durum metni ve eski katalog testinde zaman aşımı bağımlılığı.
+- M7-LibraryCopyAPI/Collection should-fix: eski katalog testinde zaman aşımı bağımlılığı.
 - M6.5-T2 should-fix: seek hata ayrıntısı ve ses-önce çoklanmış Ogg testi.
 - M6-LastSelection should-fix: aynı sayfada tekrarlanan analiz kimliğiyle tekil MP3 geçiş testi.
 - [v0.1 denetimi](docs/security/v0.1-audit.md): SEC-01 FFmpeg girdi sınırı, SEC-02 sessiz staging temizliği, SEC-03 analiz iptali ve SEC-04 tek işin DB hatası sonrası aktif kalması açık takipler.
 - Boşta restart HTTP kapanış zaman aşımı Fedora Compose'da gözlendi, homelab SEC-04a denemesinde tekrarlanmadı; kök neden doğrulanmadı.
-- should-fix: eski conversion durumları (SPEC §8–9, ARCH M6); yeni silme onaylanıp başarısız olursa önceki Library refresh uyarısı da görünebilir.
+- should-fix: ARCH §10 eski conversion durumu ve §14 eski encoder hata notu; yeni silme onaylanıp başarısız olursa önceki Library refresh uyarısı da görünebilir.
 - should-fix: collection başarılı convert/caller-cancel testi sleep(0) ile deterministik değil; single başarılı convert+iptal ek testi eksik. Üretim hatası bulunmadı.
 - Q3 should-fix: hata zincirinde yol gizleme ve fstat hatasında fd kapanış testi. M9-L tıklanabilirlik ve popup/satır içi genişleme açık.
 - New Download adı v0.1'de kalır; K2 v0.2. M6.5-UI-History should-fix: yeniden bağlantıda taşınan panel içindeki klavye odağı kaybolabilir.
-- UI-NEW-DOWNLOAD should-fix: Enter/geçersiz URL ve Retry null hint testleri; UI_DIRECTION platform referansları, SPEC §5 View Activity ve §6 akış şeması.
+- UI-NEW-DOWNLOAD should-fix: Enter/geçersiz URL ve Retry null hint testleri; UI_DIRECTION platform referansları.
 - network_error/Deno bağı kanıtsız. Analiz +25/hepsi v0.2.
 - Fedora Python 3.14: child storage pidfd hedefli test geçti. SEC-04a should-fix: gerçek async SQLite kilit testi, genişletilmiş/LOCKED kod testi, sıfır/negatif yoklama ayarında pozitif hata beklemesi.
 - should-fix: child Skip Existing Activity uyarısı yok; ayrı lifecycle/transaction işi. Queue satırsız kayıp Retry yanıtı + polling testi açık.
