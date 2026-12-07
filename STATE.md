@@ -1,6 +1,6 @@
 # Durum — iş akışı: `docs/WORKFLOW.md`
 ## Şu an
-- Mod: Normal; Claude-only döneminden bekleyen GPT incelemesi kapandı.
+- Mod: Claude-only; GPT review başlangıcı: db847e12048e64d90372c9290966a71ad3458430
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
@@ -44,29 +44,13 @@
 ## Son gate
 - **v0.2.0 — etiket kullanıcı tarafından bildirildi; bu klonda doğrulanmadı.** Sürüm gösterimi düzeltmesinden önce 2026-12-06 macOS otomatik 8/8 PASS: backend 4164 geçti/45 atlandı/5 uyarı; frontend 493 test, kontrast 20/20. İzole homelab Compose 4/4 PASS: kullanıcı imaj girdilerinin adayla eşdeğer olduğunu bildirdi; geri alma yükseltme öncesi yedeğin ayrı kopyasında, yeni indirme/restart aynı test imajıyla boş veride denendi.
 ## Bilinen riskler
+- Kabul edilmiş riskler: `docs/ACCEPTED_RISKS.md`.
 - M6-Q20: tavan dışı yedek seçim otomatik testte geçti; canlı doğrulama için uygun kaynak bulunmadı.
 - Q3 Compose kullanıcı denemesinde düğme geometrisi ve oynatma denenmedi; PlexDownload homelab denemesi Plex taramasını kapsamıyordu.
-- Accepted (M7-LibraryCopyUI): Plex yeniden seçilebilir olursa aynı taslaktaki eski ek kopya işareti kendiliğinden geri gelebilir; ayar yanıtı canlandırılarak gözlendi.
-- Accepted (M7-PlexDownload): doğrulanamayan kopya diskte kalabilir; yayın ile katalog commit'i arasında kesinti olursa Retry dosyaları ezmeden fazladan fiziksel kopya bırakabilir.
-- Accepted (M6.5-T2): düşen/yinelenen TXXX değişmeden reddedilebilir (ID3v2.4 dahil).
 - Q3 depolama sınırı testi macOS Compose/Linux VM ile sınırlı; homelab'da aynı sınır testi yapılmadı, fail-closed koruma desteklenen kurulumda yanlış ret verebilir.
 - Sonraki FFmpeg smoke raporunda atlanan test varsa bildir; host sonucu container binary doğrulaması değildir.
-- Accepted: YouTube'da aynı gerçek başlık ve eksik availability yanlışlıkla elenebilir. Queue Retry hatası yüzey kaybolunca tekrar seslendirilebilir.
-- Accepted: smoke idle kontrolü atomik değil; testte başka iş başlatılmaz; kullanıcı ağ/restart kurtarma PASS.
-- Accepted: Original remux EXIT_STATUS içindeki disk/izin hatası genel uyarıda kalabilir (PRODUCT_SPEC §14).
-- Accepted: commit anında iptal canlı child uyarısını kaçırabilir; kayıt DB'de kalır, Activity sorgusu veya cursorla replay'den erişilir.
-- Accepted: private staging lstat/FFmpeg açılışı, stat/unlink ve inode'a yerinde yazma mutlak race koruması değil; eski token'lı çıktılar cleanup'a kadar disk kullanır.
-- Accepted: kill sonrası 5 sn reap + en fazla 1 sn waiter drain; D-state garantisi yok,
-  ek iptaller özgün kesintiyi değiştirmez; process-group kapsam dışı.
-- Accepted: eski snapshot AAC/profil bilgisi düzeltilmedi; MPEG 69/6b/40.34 layer belirsiz;
-  eksik/bozuk/diğer H.264 ve interlaced copy her cihazda uyumlu olmayabilir.
-  Kaynak etiketi doğrulanmaz; timeout 3600 sn. Bozuk profil DTO/SSE'yi bozabilir; sessiz Original fallback yok.
 - Gerçek ağ/container kurtarma denendi; collection remux ve dönüşüm iptali kullanıcı smoke'unda denenmedi.
 - M6.2 containment planlama anında; nested yazmadan önce writer kök/parent doğrulamalı;
   root içi symlink davranışı TOCTOU koruması değil; hard link gerekli.
 - Claude izinleri OS sandbox değil; built-in plugin'ler kalır, log kaynak metni içerebilir;
   izleyiciyi kapatmak işi durdurmaz, ana çağrı açık kalmalı.
-- Accepted: Delete File stat/unlink penceresi, bazı terminal parent retryable alanları,
-  ertelenmiş cancel 404/event temizliği; Elisa M4A sorunu oynatıcıya özgü.
-- Accepted: HTTP5s iptali, Compose30s ve migration stop kurtarma sınırı. Q3 §59: sistemik SQLite COMMIT hatasında taze okuma yok, 500 dönülür ve sonraki işler korunur; kayıt kaldıysa Retry baştan başlayabilir. DB düzelince yeni Clear önizlemesi; kod işi yeniden açılmaz.
-- Accepted (M7-StartupProbe): probe stat→unlink penceresinde yabancı dosya silinebilir; attacker already has write access; random probe name, deleted immediately.
