@@ -24,7 +24,6 @@
 - M7-PlexLayout should-fix: diğer iki FFmpeg timeout testinin marker yarışı.
 - M6.7 should-fix: ARCH §14 eski yalnız-etiket tekrar denemesi.
 - M7-LibraryCopyAPI/Collection should-fix: SPEC §11/ARCH §19 durum metni ve eski katalog testinde zaman aşımı bağımlılığı.
-- M7-LibraryCopyUI should-fix: Plex geçici kaybolursa opt-in temizliği; işaret kaldırma/bekleyen POST testi.
 - M6.5-T2 should-fix: seek hata ayrıntısı ve ses-önce çoklanmış Ogg testi.
 - M6-LastSelection should-fix: aynı sayfada tekrarlanan analiz kimliğiyle tekil MP3 geçiş testi.
 - [v0.1 denetimi](docs/security/v0.1-audit.md): SEC-01 FFmpeg girdi sınırı, SEC-02 sessiz staging temizliği, SEC-03 analiz iptali ve SEC-04 tek işin DB hatası sonrası aktif kalması açık takipler.
@@ -47,6 +46,7 @@
 ## Bilinen riskler
 - M6-Q20: tavan dışı yedek seçim otomatik testte geçti; canlı doğrulama için uygun kaynak bulunmadı.
 - Q3 Compose kullanıcı denemesinde düğme geometrisi ve oynatma denenmedi; PlexDownload homelab denemesi Plex taramasını kapsamıyordu.
+- Accepted (M7-LibraryCopyUI): Plex yeniden seçilebilir olursa aynı taslaktaki eski ek kopya işareti kendiliğinden geri gelebilir; ayar yanıtı canlandırılarak gözlendi.
 - Accepted (M7-PlexDownload): doğrulanamayan kopya diskte kalabilir; yayın ile katalog commit'i arasında kesinti olursa Retry dosyaları ezmeden fazladan fiziksel kopya bırakabilir.
 - Accepted (M6.5-T2): düşen/yinelenen TXXX değişmeden reddedilebilir (ID3v2.4 dahil).
 - Q3 depolama sınırı testi macOS Compose/Linux VM ile sınırlı; homelab'da aynı sınır testi yapılmadı, fail-closed koruma desteklenen kurulumda yanlış ret verebilir.
