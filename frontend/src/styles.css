@@ -514,10 +514,9 @@ button:disabled {
   color: var(--color-danger-text);
 }
 
-/* Analysis result panels (UI_DIRECTION §4): same grammar as the Add Media
+/* Analysis result panel (UI_DIRECTION §4, §4a): same grammar as the Add Media
    panel — raised surface, hairline border, minimal shadow, tinted header
-   strip. `02 Media Preview` and `03 Format & Destination` continue the
-   sequential New Download flow. */
+   strip. One `02 Media Preview & Output` panel holds both subsections. */
 .result-panel {
   border: var(--border-default);
   border-radius: var(--radius-panel);
@@ -543,18 +542,6 @@ button:disabled {
   letter-spacing: 0.06em;
 }
 
-.result-panel-heading {
-  min-width: 0;
-}
-
-.result-panel-subtitle {
-  margin: var(--space-1) 0 0;
-  font-size: 0.875rem;
-  /* Same pair as the Add Media subtitle: --color-text on the tinted strip
-     (>=12:1 in both themes); --color-text-muted would fall below AA there. */
-  color: var(--color-text);
-}
-
 .result-panel-body {
   display: flex;
   flex-direction: column;
@@ -564,9 +551,136 @@ button:disabled {
 
 .analysis-result {
   margin-top: var(--space-6);
+}
+
+/* Only the New Download page may use a wider shell; other routes keep 72rem. */
+.app-main:has(> .new-download-page) {
+  max-width: 96rem;
+}
+
+/* One column by default: preview, settings, Download in DOM order. No `order`
+   or explicit placement anywhere, so visual and keyboard order stay equal. */
+.result-preview,
+.result-output,
+.result-column {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.result-output-heading h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.result-output-heading p {
+  margin: var(--space-1) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text);
+}
+
+/* Source controls and output/destination sit side by side only when both fit;
+   otherwise they stack, without a viewport breakpoint. */
+.result-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.result-column {
+  flex: 1 1 14rem;
+}
+
+/* Fieldsets default to min-content width, which would defeat shrinking. */
+.result-output fieldset {
+  min-width: 0;
+  margin: 0;
+}
+
+/* Compound selector: outranks the later .destination-group column and gap
+   rules for the mode fieldsets only. */
+.destination-group.mode-group {
+  flex-direction: row;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
+}
+
+.result-download .button-primary {
+  width: 100%;
+  min-height: 3rem;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Panels clip (overflow: hidden), so long unbroken text must wrap at every
+   width instead of being cut off: two titles sharing a long prefix must stay
+   distinguishable by their suffix. Flex children default to min-width: auto,
+   so the row, its label and the title must each be allowed to shrink. */
+.analysis-result .item-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.analysis-result .collection-preview li {
+  min-width: 0;
+}
+
+.analysis-result .collection-preview .format-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Preview metadata only (uploader / duration in .result-meta): may wrap,
+   with long words broken. Collection-row durations keep nowrap. */
+.analysis-result .result-meta .meta-item {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Wide viewports (UI_DIRECTION §4a): preview left, settings right inside the
+   one panel, split by a hairline. Zero-min tracks let content shrink. */
+@media (min-width: 64rem) {
+  .result-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .result-output {
+    align-self: stretch;
+    padding-left: var(--space-4);
+    border-left: var(--border-default);
+  }
+
+  /* A long collection list stretches the column: keep Download at its foot. */
+  .result-download {
+    margin-block-start: auto;
+  }
+
+  /* Large artwork; the media information sits beside it when there is room
+     and wraps below it otherwise. */
+  .result-preview .result-header {
+    flex-wrap: wrap;
+  }
+
+  .result-preview .result-thumb {
+    flex: 2 1 18rem;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    max-height: 22rem;
+    object-fit: contain;
+  }
+
+  .result-preview .result-heading {
+    flex: 1 1 12rem;
+  }
 }
 
 .result-header {
@@ -586,8 +700,8 @@ button:disabled {
   min-width: 0;
 }
 
-/* The media title sits inside the Media Preview panel under the panel
-   heading, so it is an h3 in the document outline. */
+/* The media title sits inside the result panel under the panel heading, so
+   it is an h3 in the document outline. */
 .result-heading h3 {
   margin: 0 0 var(--space-2);
   font-size: 1.15rem;

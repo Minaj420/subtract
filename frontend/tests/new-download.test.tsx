@@ -874,16 +874,21 @@ describe("NewDownloadPage", () => {
     expect(badge.querySelector("img")).toBeNull();
   });
 
-  it("organizes the result into a Media Preview and a Format & Destination panel", async () => {
+  it("organizes preview and output settings inside one result panel", async () => {
     okHealthHandler(() => Promise.resolve(jsonResponse(singleResult)));
     const { user } = await renderNewDownload();
 
     await fillAndSubmit(user, singleResult.original_url);
     await screen.findByText("Test Video");
 
-    // Sequential plates continue the Add Media panel (01) and stay decorative.
+    // One decorative plate continues the Add Media panel (01); there is no 03.
     expect(screen.getByText("02")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByText("03")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("03")).not.toBeInTheDocument();
+
+    const panel = screen.getByRole("region", { name: "Media Preview & Output" });
+    expect(
+      within(panel).getByRole("heading", { name: "Media Preview & Output", level: 2 }),
+    ).toBeInTheDocument();
 
     const preview = screen.getByRole("region", { name: "Media Preview" });
     expect(
@@ -926,6 +931,26 @@ describe("NewDownloadPage", () => {
     expect(within(selection).getByRole("radio", { name: "Plex Videos" })).toBeDisabled();
     const download = within(selection).getByRole("button", { name: "Download" });
     expect(download).toBeEnabled();
+
+    // Semantic DOM / keyboard order stays URL → Analyze → preview → output →
+    // Download; placement is CSS-only (geometry is not asserted here).
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const urlInput = screen.getByLabelText("URL");
+    const analyze = screen.getByRole("button", { name: "Analyze" });
+    expect(follows(urlInput, analyze)).toBe(true);
+    expect(follows(analyze, preview)).toBe(true);
+    expect(follows(preview, selection)).toBe(true);
+    expect(follows(within(selection).getByRole("group", { name: "Output format" }), download))
+      .toBe(true);
+    expect(follows(within(selection).getByRole("group", { name: "Save to" }), download))
+      .toBe(true);
+    const result = screen.getByRole("article", { name: "Analysis result" });
+    expect(result).toContainElement(panel);
+    expect(panel).toContainElement(preview);
+    expect(panel).toContainElement(selection);
+    expect(result).not.toContainElement(urlInput);
+    expect(result).not.toContainElement(analyze);
   });
 
   it("shows a loading state while analyzing", async () => {

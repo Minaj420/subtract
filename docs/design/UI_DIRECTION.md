@@ -184,11 +184,35 @@ only in PRODUCT_SPEC §6 and §23; this section records placement and style only
 
 Top to bottom:
 
-1. URL field and Analyze, above everything else.
-2. Beneath it, the analysis preview on the left and the output options on the
-   right.
+1. URL field and Analyze, above everything else, full width and separate from
+   the analysis result.
+2. After Analyze, one result panel (see below).
 3. Download Queue.
 4. Recent Downloads.
+
+Items 3 and 4 record the planned product order only; the current result-panel
+layout slice does not implement them.
+
+**Result panel.** Preview and output settings share one outer frame and one
+common heading, `Media Preview & Output`. They must not look like two
+independent cards.
+
+- **Wide screens:** make better use of the available width. The left side holds
+  a larger artwork and the media information. The right side holds compact
+  controls: Audio / Video and quality form one group, with output format and
+  destination beside it when there is enough width. Download is a prominent,
+  wide button at the bottom of the right side.
+- **Narrow screens:** within the same panel, preview, settings and Download
+  stack in that natural order, with no horizontal overflow.
+- **Long titles:** media titles and collection item titles wrap in full; they
+  are never truncated or clipped.
+
+No pixel sizes or breakpoints are fixed here. This layout slice changes no
+colours and keeps the existing options, defaults and download behaviour.
+
+**Visual acceptance:** compare with Reference III in a real browser, on wide and
+narrow screens, including a collection list with long titles. Two columns alone
+do not meet acceptance.
 
 The responsive and accessibility rules of §6 apply unchanged. The reference
 image stays a style source only (see the style-source rule above): features

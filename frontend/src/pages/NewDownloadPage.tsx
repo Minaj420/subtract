@@ -970,7 +970,7 @@ export function NewDownloadPage() {
   );
 
   return (
-    <section>
+    <section className="new-download-page">
       <h1>New Download</h1>
       <AnalyzeForm
         url={url}

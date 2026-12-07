@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The New Download analysis result is now a single `Media Preview & Output` panel below the URL field. Wide screens use more width, with a larger thumbnail on the left and the output settings and a full-width Download button on the right; narrow screens stack them. Long media and playlist item titles wrap. Options and download behaviour are unchanged.
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
 
 ## [0.2.0]
