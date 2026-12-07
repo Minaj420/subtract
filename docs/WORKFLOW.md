@@ -91,12 +91,12 @@ doğrudandır. Dal/taban adları yukarıdaki switch kuralındaki karakter sını
   gövde boş olamaz; tek argüman olarak quote edilir. Hedef belirsizse sor.
 - **Issue (bulgu takibi):** Çözülmemiş should-fix'ler ve doğrulama/takip eksikleri GitHub
   issue olarak tutulur; lead onay sormaz, iş raporunda açtığı/kapattığı numaraları bildirir.
-  `issue create <should-fix|takip> <başlık> <gövde>` (başlık iş koduyla başlar),
+  `issue create <should-fix|follow-up> <başlık> <gövde>` (başlık iş koduyla başlar),
   `issue list [<etiket>]`, `issue comment <no> <gövde>`, `issue close <no> [<yorum>]`.
   Düzeltme commit'i ilgili numarayı gövdede anar ve lead issue'yu kapatır. Silme, düzenleme,
   taşıma, yeniden açma ve başka etiket yoktur. STATE'te bulgu listesi tutulmaz; yalnız
-  “Açık bulgular: GitHub issue (`should-fix`, `takip`)” gösterge satırı kalır.
-- **Etiket:** `label ensure` yalnız `should-fix` ve `takip` etiketlerini, eksikse oluşturur;
+  “Açık bulgular: GitHub issue (`should-fix`, `follow-up`)” gösterge satırı kalır.
+- **Etiket:** `label ensure` yalnız `should-fix` ve `follow-up` etiketlerini, eksikse oluşturur;
   varsa dokunmaz. İlk kullanımdan sonra kullanıcı etiketleri GitHub'da bir kez kontrol eder.
 - **Gizli güvenlik bulgusu (KARAR):** Repo herkese açıktır. Düzeltilmemiş ve tehdit modelinde
   somut tetikleyicisi olan istismar edilebilir güvenlik bulgusu (ör. kaynak URL/meta veriyle
@@ -263,7 +263,7 @@ must-fix ile accepted-risk sınırı netleşir.
   madde tek satır ve iş koduyla, yalnız lead yazar. Dosya her işte okunmaz: bir review bulgusu
   (fix) çıktığında lead ve reviewer sınıflandırmadan önce onu okur. Orada kayıtlı bir risk,
   yeni bir somut tetikleyici gösterilmeden yeniden must-fix yapılmaz; geçersizleşen madde
-  silinir. Kabul edilmemiş doğrulama eksikleri buraya değil `takip` issue'ya gider.
+  silinir. Kabul edilmemiş doğrulama eksikleri buraya değil `follow-up` issue'ya gider.
 
 ## Düzeltme öncesi etki analizi (KARAR)
 

@@ -286,14 +286,14 @@ VIEW_12 = ["issue", "view", "12", "--repo", TARGET, "--json", "url", "--jq", ".u
 
 def test_issue_list_comment_close(repo: Path) -> None:
     assert run(repo, "issue", "list").returncode == 0
-    assert run(repo, "issue", "list", "takip").returncode == 0
+    assert run(repo, "issue", "list", "follow-up").returncode == 0
     assert run(repo, "issue", "comment", "12", "not").returncode == 0
     assert run(repo, "issue", "close", "12").returncode == 0
     assert run(repo, "issue", "close", "12", "düzeltildi").returncode == 0
     assert gh_calls(repo) == [
         ["issue", "list", "--repo", TARGET, "--state", "open", "--limit", "200"],
         ["issue", "list", "--repo", TARGET, "--state", "open", "--limit", "200",
-         "--label", "takip"],
+         "--label", "follow-up"],
         VIEW_12,
         ["issue", "comment", "12", "--repo", TARGET, "--body", "not"],
         VIEW_12,
@@ -353,7 +353,7 @@ def test_issue_write_refuses_when_view_fails(repo: Path, write: tuple[str, ...])
         ("issue", "create", "should-fix", "t"),
         ("issue", "create", "should-fix", "t", "b", "--web"),
         ("issue", "list", "bug"),
-        ("issue", "list", "takip", "extra"),
+        ("issue", "list", "follow-up", "extra"),
         ("issue", "comment", "0", "b"),
         ("issue", "comment", "-1", "b"),
         ("issue", "comment", "12abc", "b"),
@@ -378,7 +378,7 @@ def test_issue_label_rejected_arguments(repo: Path, args: tuple[str, ...]) -> No
 
 def test_issue_refuses_non_github_origin(repo: Path) -> None:
     git(repo, "config", "remote.origin.url", str(repo.parent / "origin.git"))
-    r = run(repo, "issue", "create", "takip", "t", "b")
+    r = run(repo, "issue", "create", "follow-up", "t", "b")
     assert r.returncode != 0 and "GitHub" in r.stderr
     assert gh_calls(repo) == []
 
@@ -390,13 +390,13 @@ def test_label_ensure_creates_only_missing(repo: Path) -> None:
     assert gh_calls(repo) == [
         ["label", "list", "--repo", TARGET, "--limit", "500", "--json", "name",
          "--jq", ".[].name"],
-        ["label", "create", "takip", "--repo", TARGET, "--color", "0e8a16",
-         "--description", "Doğrulama eksiği veya takip"],
+        ["label", "create", "follow-up", "--repo", TARGET, "--color", "0e8a16",
+         "--description", "Verification gap or follow-up"],
     ]
 
 
 def test_label_ensure_is_noop_when_present(repo: Path) -> None:
-    (repo.parent / "labels.txt").write_text("should-fix\ntakip\n")
+    (repo.parent / "labels.txt").write_text("should-fix\nfollow-up\n")
     assert run(repo, "label", "ensure").returncode == 0
     assert [c[:4] for c in gh_calls(repo)] == [["label", "list", "--repo", TARGET]]
 
@@ -430,7 +430,7 @@ def decide(command: str) -> str:
      "bash scripts/lead-git.sh branch --switch feat/x main",
      "bash scripts/lead-git.sh pr main 'Title' 'Body'",
      "bash scripts/lead-git.sh issue create should-fix 'T' 'B'",
-     "bash scripts/lead-git.sh issue list", "bash scripts/lead-git.sh issue list takip",
+     "bash scripts/lead-git.sh issue list", "bash scripts/lead-git.sh issue list follow-up",
      "bash scripts/lead-git.sh issue comment 3 'B'",
      "bash scripts/lead-git.sh issue close 3 'C'",
      "bash scripts/lead-git.sh label ensure"],

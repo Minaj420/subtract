@@ -6,7 +6,7 @@
 #   bash scripts/lead-git.sh branch --switch <yeni-dal> <taban> yerel dal oluştur ve geç
 #   bash scripts/lead-git.sh push                               mevcut dal -> origin/<aynı ad>
 #   bash scripts/lead-git.sh pr <hedef-dal> <başlık> <gövde>    pushlanmış mevcut daldan PR aç
-#   bash scripts/lead-git.sh issue create <etiket> <başlık> <gövde> issue aç (should-fix|takip)
+#   bash scripts/lead-git.sh issue create <etiket> <başlık> <gövde> issue aç (should-fix|follow-up)
 #   bash scripts/lead-git.sh issue list [<etiket>]              açık issue'ları listele
 #   bash scripts/lead-git.sh issue comment <no> <gövde>         issue'ya yorum yaz
 #   bash scripts/lead-git.sh issue close <no> [<yorum>]         issue kapat
@@ -136,12 +136,12 @@ cmd_pr() {
 }
 
 # Issue/etiket: yalnız bu sabit etiketler; silme, düzenleme, taşıma ve başka etiket yok.
-LABELS=(should-fix takip)
-label_color() { case $1 in should-fix) echo d93f0b ;; takip) echo 0e8a16 ;; esac; }
+LABELS=(should-fix follow-up)
+label_color() { case $1 in should-fix) echo d93f0b ;; follow-up) echo 0e8a16 ;; esac; }
 label_desc() {
   case $1 in
-    should-fix) echo "Bloklamayan gerçek sorun (review should-fix)" ;;
-    takip) echo "Doğrulama eksiği veya takip" ;;
+    should-fix) echo "Non-blocking real issue (review should-fix)" ;;
+    follow-up) echo "Verification gap or follow-up" ;;
   esac
 }
 valid_label() { local l; for l in "${LABELS[@]}"; do [[ $1 == "$l" ]] && return 0; done; return 1; }

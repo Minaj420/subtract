@@ -5,7 +5,7 @@ Known limits accepted under the threat model in `AGENTS.md` → Proportionality 
 reviewer read this file when a review finding appears, before classifying it.
 
 Rules: one line per item, starting with the task code; only lead writes; replace or delete
-an item when it no longer holds. Unaccepted verification gaps go to a `takip` issue, unfixed
+an item when it no longer holds. Unaccepted verification gaps go to a `follow-up` issue, unfixed
 exploitable security findings follow the private-finding rule (`docs/WORKFLOW.md`).
 
 ## Items
