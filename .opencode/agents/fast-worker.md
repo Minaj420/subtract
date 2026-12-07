@@ -3,7 +3,10 @@ description: Mekanik ve düşük riskli bounded işleri yapar (Mekanik Worker)
 mode: all
 model: openai/gpt-6-luna
 permission:
-  edit: allow
+  edit:
+    "*": allow
+    "STATE.md": deny
+    "docs/ACCEPTED_RISKS.md": deny
   task: deny
   question: deny
   webfetch: deny

@@ -248,7 +248,7 @@ must-fix ile accepted-risk sınırı netleşir.
   eksikleri should-fix'tir; açıkça should-fix olarak yazılır, commit'i durdurmaz.
 - **accepted-risk:** güvenli yönde kalan sonuçlar (yanlış negatif, gereksiz kopya, bir
   özelliğin devreye girmeyip varsayılan davranışa düşmesi) ve zararsız sonuçlu nadir köşe
-  vakaları. Commit'i durdurmaz; STATE.md'ye bilinen sınır olarak yazılır.
+  vakaları. Commit'i durdurmaz; `docs/ACCEPTED_RISKS.md`'ye bilinen sınır olarak yazılır.
   Accepted-risk örnekleri, bulgu must-fix ölçütlerinden hiçbirine girmiyorsa geçerlidir.
 - Reviewer her must-fix için tek cümleyle "tek kullanıcılı homelab için neden gerekli"
   gerekçesi yazar.
@@ -258,7 +258,12 @@ must-fix ile accepted-risk sınırı netleşir.
 - Güvenlik veya veri bütünlüğü bulgusu, `AGENTS.md` → Proportionality bölümündeki tehdit
   modeli içinde somut bir tetikleyicisi varsa must-fix olur. Tetikleyici kapsam dışıysa
   (kabuk erişimi, bağlı klasöre yazma yetkisi veya dosya işlemleriyle yarış) accepted-risk
-  olarak `STATE.md` dosyasına tek satır yazılır.
+  olarak `docs/ACCEPTED_RISKS.md` dosyasına tek satır yazılır.
+- **Accepted-risk kaydı:** Kabul edilmiş riskler yalnız `docs/ACCEPTED_RISKS.md`'dedir; her
+  madde tek satır ve iş koduyla, yalnız lead yazar. Dosya her işte okunmaz: bir review bulgusu
+  (fix) çıktığında lead ve reviewer sınıflandırmadan önce onu okur. Orada kayıtlı bir risk,
+  yeni bir somut tetikleyici gösterilmeden yeniden must-fix yapılmaz; geçersizleşen madde
+  silinir. Kabul edilmemiş doğrulama eksikleri buraya değil `takip` issue'ya gider.
 
 ## Düzeltme öncesi etki analizi (KARAR)
 
@@ -557,7 +562,7 @@ Bu saf karar kaydı review istisnasıdır; istisnayı lead yönetir.
 
 STATE kısa, tek kaynaklı aktif durumdur: hedef ~60, kapanış üst sınırı 80 fiziksel satır.
 İçerik yalnız: aktif durum/devam noktası, sıradaki bounded iş, gerçekten açık karar/engel,
-açık bulgular için issue gösterge satırı, hâlâ geçerli kısa risk, en son ilgili gate özeti. Eski sonuçlara ekleme
+açık bulgular için issue gösterge satırı, en son ilgili gate özeti. Accepted-risk'ler `docs/ACCEPTED_RISKS.md`'dedir. Eski sonuçlara ekleme
 değil yerine yazılır; gate özeti tarih + makine/sınır taşır ve kaynak değişince bayattır.
 İş geçmişi commit gövdesindedir; onaylı kalıcı karar yetkili spec/mimaride, kalıcı iletişim
 tercihi AGENTS'te durur; git status, probe listesi, hash eşlemeleri, log/session kimliği ve ham
@@ -570,3 +575,5 @@ Yeni smoke/kapanış anlatıları ARCHITECTURE.md'ye yazılmaz; aktif durum STAT
 Dar istisna (kullanıcı onaylı, DOCS-ARCH-SPLIT): yalnız §59 M0–M4 mevcut içeriğinin `docs/design/M0-M4.md` dosyasına tek seferlik taşınması history dosyası yasağının dışındadır; başka milestone veya düzenli geçmiş kaydı için emsal/izin değildir.
 
 Dar istisna (kullanıcı onaylı, DOCS-ARCH-SPLIT-M5): yalnız §59 M5 mevcut içeriğinin `docs/design/M5.md` dosyasına tek seferlik taşınması history dosyası yasağının dışındadır; başka milestone veya günlük için yetki yoktur.
+
+Dar istisna (kullanıcı onaylı, WF-ACCEPTED-RISKS): `docs/ACCEPTED_RISKS.md` yeni dosya yasağının dışındadır; yalnız geçerli accepted-risk satırlarını tutar, journal/backlog/geçmiş değildir.

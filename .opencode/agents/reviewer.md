@@ -43,6 +43,9 @@ Her bulgu tek bir sınıf alır; must-fix / accepted-risk sınırı `docs/WORKFL
 - **accepted-risk** — bu tehdit modelinde düşük olasılık/etki; o bölümdeki güvenli yönde kalan sonuçlar
 - **over-engineering** — gereksiz karmaşıklık; sadeleştirme öner
 
+Bulgu çıktığında sınıflandırmadan önce `docs/ACCEPTED_RISKS.md`'yi oku. Orada kayıtlı bir
+riski yeni somut tetikleyici göstermeden must-fix yapma; tekrarını accepted-risk olarak an.
+
 Her bulguda dosya:satır, neden ve somut düzeltme yaz. Her must-fix'e ayrıca
 `Gerekçe (homelab):` ile tek cümle ekle. Emin değilsen belirt.
 Yeni ürün kuralı veya "kilitli karar" üretme; gerekiyorsa kullanıcıya soru olarak yaz.

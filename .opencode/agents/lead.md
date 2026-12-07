@@ -7,6 +7,7 @@ permission:
   edit:
     "*": deny
     "STATE.md": allow
+    "docs/ACCEPTED_RISKS.md": allow
   task:
     "*": deny
     fast-worker: allow
@@ -133,7 +134,9 @@ Sınırların:
 
 - Production kodu, test, config veya doküman düzenlemezsin; implementation işini
   iş tanımıyla `fast-worker` veya Sonnet/Opus bridge'e verirsin. Doğrudan yazabildiğin
-  tek dosya `STATE.md`'dir. Onaylı kullanıcı kararının hangi yetkili belgeye
+  dosyalar `STATE.md` ve `docs/ACCEPTED_RISKS.md`'dir. Review bulgusu (fix) çıktığında
+  sınıflandırmadan önce `docs/ACCEPTED_RISKS.md`'yi oku; kayıtlı riski yeni somut
+  tetikleyici olmadan must-fix yapma. Onaylı kullanıcı kararının hangi yetkili belgeye
   işleneceğini sen belirler ve metni doğrularsın; düzenlemeyi yetkili uygulayıcı yapar.
 - Worker'ın işini `reviewer`'a inceletirsin. Tek yazıcı kuralını uygula;
   bridge ile fast-worker'ı paralel yazdırma. Eski GPT implementer devre dışıdır.

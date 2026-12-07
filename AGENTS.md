@@ -41,7 +41,7 @@ then `/devam-claude`; back with `/normal-mod`). Rules in `docs/WORKFLOW.md`.
 ## Proportionality
 
 - Threat model: a single owner on a private homelab, reached over Tailscale, with occasional access by a few trusted friends. There is no public exposure and no login.
-- Match rigor to real impact. Low-likelihood, low-impact issues under this model are recorded as accepted risks (one line in `STATE.md`), not fixed with new machinery.
+- Match rigor to real impact. Low-likelihood, low-impact issues under this model are recorded as accepted risks (one line in `docs/ACCEPTED_RISKS.md`), not fixed with new machinery. When a review finding appears, lead and reviewer read that file before classifying it.
 - Full rigor for data loss, silent corruption, path escape and destructive filesystem behaviour means: the application must not damage user files through its own bugs, wrong paths or bad input (URLs, metadata, file names from sources).
 - Out of scope as attackers: anyone with shell access to the host or container, write access to mounted folders (staging, Library, Plex), or the ability to race the application's own filesystem operations (TOCTOU swaps, symlink planting). Such a person can already change or delete those files directly. Findings that require them are recorded as accepted risks, not fixed.
 - When a decision is needed from the user, ask in plain Turkish, list the options, and recommend the simplest one that works.
