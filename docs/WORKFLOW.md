@@ -62,8 +62,9 @@ teşhisinde `git branch -avv` kullanılabilir. Otomatik switch hâlâ yoktur.
 ### Lead Git yazma arayüzü (KARAR)
 
 Kullanıcı kararıdır; yetkili tek kaynak burasıdır. Yalnız lead kullanır; worker ve reviewer
-izinleri değişmez. Dal oluşturma, push ve PR açmanın tek yolu `bash scripts/lead-git.sh`'tir;
-doğrudan `git push`, `git branch <ad>`, `git switch -c` veya `gh pr create` izni yoktur.
+izinleri değişmez. Dal oluşturma, push, PR, issue ve etiket işlemlerinin tek yolu
+`bash scripts/lead-git.sh`'tir; doğrudan `git push`, `git branch <ad>`, `git switch -c`,
+`gh pr create`, `gh issue` veya `gh label` izni yoktur.
 Adım 8'deki `git add -- <dosya>` / `git commit -m` akışı ve mevcut dala switch kuralı
 değişmez. Betik yalnız
 aşağıdaki işlemleri ve argümanları kabul eder; diğer her şeyi reddeder. Merge, dal silme,
@@ -88,6 +89,22 @@ doğrudandır. Dal/taban adları yukarıdaki switch kuralındaki karakter sını
   origin'deki dal yerel HEAD'den farklıysa betik durur; PR için kendiliğinden push yapılmaz,
   lead kullanıcıya push gerektiğini söyler. Hedef dal origin'de yoksa durur. Başlık ve
   gövde boş olamaz; tek argüman olarak quote edilir. Hedef belirsizse sor.
+- **Issue (bulgu takibi):** Çözülmemiş should-fix'ler ve doğrulama/takip eksikleri GitHub
+  issue olarak tutulur; lead onay sormaz, iş raporunda açtığı/kapattığı numaraları bildirir.
+  `issue create <should-fix|takip> <başlık> <gövde>` (başlık iş koduyla başlar),
+  `issue list [<etiket>]`, `issue comment <no> <gövde>`, `issue close <no> [<yorum>]`.
+  Düzeltme commit'i ilgili numarayı gövdede anar ve lead issue'yu kapatır. Silme, düzenleme,
+  taşıma, yeniden açma ve başka etiket yoktur. STATE'te bulgu listesi tutulmaz; yalnız
+  “Açık bulgular: GitHub issue (`should-fix`, `takip`)” gösterge satırı kalır.
+- **Etiket:** `label ensure` yalnız `should-fix` ve `takip` etiketlerini, eksikse oluşturur;
+  varsa dokunmaz. İlk kullanımdan sonra kullanıcı etiketleri GitHub'da bir kez kontrol eder.
+- **Gizli güvenlik bulgusu (KARAR):** Repo herkese açıktır. Düzeltilmemiş ve tehdit modelinde
+  somut tetikleyicisi olan istismar edilebilir güvenlik bulgusu (ör. kaynak URL/meta veriyle
+  path escape, shell injection) issue'ya, STATE'e, commit'e veya PR'a ayrıntısıyla yazılmaz.
+  Lead kullanıcıya chat'te bildirir; STATE'e yalnız “gizli güvenlik bulgusu var, kullanıcıya
+  bildirildi” genel satırı yazılır; düzeltme commit'i istismar ayrıntısı vermez. Yayın sonrası
+  duyuru kullanıcının kararıdır (`SECURITY.md`). Accepted-risk ve sertleştirme notları bu
+  kuralın dışındadır.
 
 STATE seçili dalın yerel devam noktasıdır; başka daldaki eski işi varsayma. Komut son
 satırı "Yerel kontrol tamam" yalnız yerel rapordur; uzak, test/gate, runtime veya Claude
@@ -540,14 +557,14 @@ Bu saf karar kaydı review istisnasıdır; istisnayı lead yönetir.
 
 STATE kısa, tek kaynaklı aktif durumdur: hedef ~60, kapanış üst sınırı 80 fiziksel satır.
 İçerik yalnız: aktif durum/devam noktası, sıradaki bounded iş, gerçekten açık karar/engel,
-çözülmemiş bulgu ve hâlâ geçerli kısa risk, en son ilgili gate özeti. Eski sonuçlara ekleme
+açık bulgular için issue gösterge satırı, hâlâ geçerli kısa risk, en son ilgili gate özeti. Eski sonuçlara ekleme
 değil yerine yazılır; gate özeti tarih + makine/sınır taşır ve kaynak değişince bayattır.
 İş geçmişi commit gövdesindedir; onaylı kalıcı karar yetkili spec/mimaride, kalıcı iletişim
 tercihi AGENTS'te durur; git status, probe listesi, hash eşlemeleri, log/session kimliği ve ham
 çıktı STATE'te yoktur. İş kodu görev/session kimliği değildir; STATE aktif iş için kullanabilir.
 Lead ve bağımsız reviewer (saf karar kaydı istisnasında yalnız lead) her kapanışta STATE'i
 Read ile satır sayısı ve güncelliği için kontrol eder; sığmazsa canlı bulguyu silmek veya
-dev satıra sıkıştırmak yerine sınıflandırma/karar için dur. Yeni journal/backlog/history dosyası ve kalıcı sayaç yoktur. Yalnız lead yazar.
+dev satıra sıkıştırmak yerine sınıflandırma/karar için dur. Yeni journal/backlog/history dosyası ve kalıcı sayaç yoktur; çözülmemiş bulgular dosya değil GitHub issue'dur ("Lead Git yazma arayüzü"). Yalnız lead yazar.
 Yeni smoke/kapanış anlatıları ARCHITECTURE.md'ye yazılmaz; aktif durum STATE.md'de, iş geçmişi mevcut kısa commit gövdesinde kalır.
 
 Dar istisna (kullanıcı onaylı, DOCS-ARCH-SPLIT): yalnız §59 M0–M4 mevcut içeriğinin `docs/design/M0-M4.md` dosyasına tek seferlik taşınması history dosyası yasağının dışındadır; başka milestone veya düzenli geçmiş kaydı için emsal/izin değildir.

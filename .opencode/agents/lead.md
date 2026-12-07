@@ -54,6 +54,8 @@ permission:
     "bash scripts/lead-git.sh branch *": allow
     "bash scripts/lead-git.sh push": allow
     "bash scripts/lead-git.sh pr *": allow
+    "bash scripts/lead-git.sh issue *": allow
+    "bash scripts/lead-git.sh label ensure": allow
     "gh pr list *": allow
     "gh pr view *": allow
     "git commit *--amend*": deny
@@ -145,9 +147,11 @@ Sınırların:
   Başlık `tür(iş-kodu): açıklama` biçiminde; kısa iş/kontrol/review gövdesiyle
   `git commit -m <başlık> -m <gövde>` kullan; commit mesajı İngilizce (WORKFLOW adım 8).
   Push yalnız açık kullanıcı talebiyle;
-  amend veya geçmişi değiştiren işlem yok. Dal oluşturma, push ve PR yalnız
-  `bash scripts/lead-git.sh` ile; koşullar docs/WORKFLOW.md “Lead Git yazma
-  arayüzü (KARAR)” bölümünde.
+  amend veya geçmişi değiştiren işlem yok. Dal oluşturma, push, PR, issue ve etiket
+  yalnız `bash scripts/lead-git.sh` ile; koşullar docs/WORKFLOW.md “Lead Git yazma
+  arayüzü (KARAR)” bölümünde. Çözülmemiş should-fix/takipler issue olur (sormadan aç,
+  numarayı bildir); düzeltilmemiş istismar edilebilir güvenlik bulgusu herkese açık
+  yere ayrıntıyla yazılmaz.
 - Göreve özel açık git yasağına uy; STATE lead'e aittir ve worker dokunmaz. Config değişikliği sonrası
   OpenCode'u yeniden başlatmayı bildir; çalışan reviewer'ın modeli değişti deme.
 - Kullanıcı kodu okumaz: özetini kod değil uygulamanın davranışı üzerinden yaz.

@@ -44,7 +44,18 @@ def repo(tmp_path: Path) -> Path:
     fakebin = tmp_path / "bin"
     fakebin.mkdir()
     gh = fakebin / "gh"
-    gh.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$FAKE_GH_LOG"\n')
+    # Records every call (one arg per line, calls separated by '@@'); `label list`
+    # prints the names listed in $FAKE_GH_LABELS. `issue view` fails if $FAKE_GH_VIEW_FAIL
+    # exists, else prints $FAKE_GH_VIEW or the canonical issue URL of the asked number.
+    gh.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$@" "@@" >> "$FAKE_GH_LOG"\n'
+        'if [ "$1 $2" = "label list" ] && [ -f "$FAKE_GH_LABELS" ]; then\n'
+        '  cat "$FAKE_GH_LABELS"\nfi\n'
+        'if [ "$1 $2" = "issue view" ]; then\n'
+        '  [ -f "$FAKE_GH_VIEW_FAIL" ] && exit 1\n'
+        '  if [ -f "$FAKE_GH_VIEW" ]; then cat "$FAKE_GH_VIEW"\n'
+        '  else printf "https://github.com/owner/repo/issues/%s\\n" "$3"; fi\nfi\n'
+    )
     gh.chmod(0o755)
     return work
 
@@ -53,10 +64,28 @@ def run(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     env = dict(os.environ)
     env["PATH"] = f"{repo.parent / 'bin'}{os.pathsep}{env['PATH']}"
     env["FAKE_GH_LOG"] = str(repo.parent / "gh.log")
+    env["FAKE_GH_LABELS"] = str(repo.parent / "labels.txt")
+    env["FAKE_GH_VIEW"] = str(repo.parent / "view.txt")
+    env["FAKE_GH_VIEW_FAIL"] = str(repo.parent / "view_fail")
     return subprocess.run(
         ["bash", "scripts/lead-git.sh", *args], cwd=repo, env=env,
         capture_output=True, text=True,
     )
+
+
+def gh_calls(repo: Path) -> list[list[str]]:
+    log = repo.parent / "gh.log"
+    if not log.exists():
+        return []
+    calls: list[list[str]] = []
+    cur: list[str] = []
+    for line in log.read_text().splitlines():
+        if line == "@@":
+            calls.append(cur)
+            cur = []
+        else:
+            cur.append(line)
+    return calls
 
 
 def remote_heads(repo: Path) -> str:
@@ -202,10 +231,9 @@ def test_pr_opens_for_pushed_branch(repo: Path) -> None:
     assert run(repo, "push").returncode == 0
     r = run(repo, "pr", "main", "Add a", "Body with 'quotes'; $(no)")
     assert r.returncode == 0, r.stderr
-    argv = (repo.parent / "gh.log").read_text().splitlines()
-    assert argv == ["pr", "create", "--repo", "owner/repo", "--base", "main",
+    assert gh_calls(repo) == [["pr", "create", "--repo", "owner/repo", "--base", "main",
                     "--head", "feat/pr", "--title", "Add a",
-                    "--body", "Body with 'quotes'; $(no)"]
+                    "--body", "Body with 'quotes'; $(no)"]]
 
 
 @pytest.mark.parametrize("pushed", [False, True])
@@ -242,6 +270,137 @@ def test_pr_refuses_same_branch_and_non_github(repo: Path) -> None:
     assert r.returncode != 0 and "GitHub" in r.stderr
 
 
+# --- issue / label -----------------------------------------------------------------------
+
+def test_issue_create_passes_label_title_body(repo: Path) -> None:
+    r = run(repo, "issue", "create", "should-fix", "M7-X: test eksik", "Gövde 'q'; $(no)")
+    assert r.returncode == 0, r.stderr
+    assert gh_calls(repo) == [["issue", "create", "--repo", "github.com/owner/repo",
+                               "--label", "should-fix", "--title", "M7-X: test eksik",
+                               "--body", "Gövde 'q'; $(no)"]]
+
+
+TARGET = "github.com/owner/repo"
+VIEW_12 = ["issue", "view", "12", "--repo", TARGET, "--json", "url", "--jq", ".url"]
+
+
+def test_issue_list_comment_close(repo: Path) -> None:
+    assert run(repo, "issue", "list").returncode == 0
+    assert run(repo, "issue", "list", "takip").returncode == 0
+    assert run(repo, "issue", "comment", "12", "not").returncode == 0
+    assert run(repo, "issue", "close", "12").returncode == 0
+    assert run(repo, "issue", "close", "12", "düzeltildi").returncode == 0
+    assert gh_calls(repo) == [
+        ["issue", "list", "--repo", TARGET, "--state", "open", "--limit", "200"],
+        ["issue", "list", "--repo", TARGET, "--state", "open", "--limit", "200",
+         "--label", "takip"],
+        VIEW_12,
+        ["issue", "comment", "12", "--repo", TARGET, "--body", "not"],
+        VIEW_12,
+        ["issue", "close", "12", "--repo", TARGET],
+        VIEW_12,
+        ["issue", "close", "12", "--repo", TARGET, "--comment", "düzeltildi"],
+    ]
+
+
+def test_issue_verification_ignores_repo_case(repo: Path) -> None:
+    (repo.parent / "view.txt").write_text("https://github.com/OWNER/Repo/issues/12\n")
+    r = run(repo, "issue", "comment", "12", "not")
+    assert r.returncode == 0, r.stderr
+    assert gh_calls(repo)[-1] == ["issue", "comment", "12", "--repo", TARGET, "--body", "not"]
+
+
+WRITE_ARGS = [("comment", "12", "not"), ("close", "12"), ("close", "12", "c")]
+
+
+@pytest.mark.parametrize("write", WRITE_ARGS)
+@pytest.mark.parametrize(
+    "view",
+    [
+        "https://github.com/owner/repo/pull/12\n",  # number belongs to a PR
+        "",
+        "https://github.com/other/repo/issues/12\n",
+        "https://github.com/owner/repo/issues/13\n",
+        "https://ghe.example.invalid/owner/repo/issues/12\n",
+        "https://github.com/owner/repo/issues/12/x\n",
+        "https://github.com/owner/repo/issues/12\nhttps://github.com/owner/repo/issues/12\n",
+    ],
+)
+def test_issue_write_refuses_unverified_target(
+    repo: Path, write: tuple[str, ...], view: str
+) -> None:
+    (repo.parent / "view.txt").write_text(view)
+    r = run(repo, "issue", *write)
+    assert r.returncode != 0
+    assert gh_calls(repo) == [VIEW_12]
+
+
+@pytest.mark.parametrize("write", WRITE_ARGS)
+def test_issue_write_refuses_when_view_fails(repo: Path, write: tuple[str, ...]) -> None:
+    (repo.parent / "view_fail").write_text("")
+    r = run(repo, "issue", *write)
+    assert r.returncode != 0
+    assert gh_calls(repo) == [VIEW_12]
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("issue",),
+        ("issue", "create", "bug", "t", "b"),  # label not allowed
+        ("issue", "create", "should-fix", "", "b"),
+        ("issue", "create", "should-fix", "t", " "),
+        ("issue", "create", "should-fix", "t"),
+        ("issue", "create", "should-fix", "t", "b", "--web"),
+        ("issue", "list", "bug"),
+        ("issue", "list", "takip", "extra"),
+        ("issue", "comment", "0", "b"),
+        ("issue", "comment", "-1", "b"),
+        ("issue", "comment", "12abc", "b"),
+        ("issue", "comment", "12", ""),
+        ("issue", "close", "--all"),
+        ("issue", "close", "12", ""),
+        ("issue", "close", "12", "c", "extra"),
+        ("issue", "delete", "12"),
+        ("issue", "edit", "12", "t"),
+        ("issue", "transfer", "12", "o/r"),
+        ("issue", "reopen", "12"),
+        ("label", "create", "bug"),
+        ("label", "delete", "should-fix"),
+        ("label",),
+        ("label", "ensure", "extra"),
+    ],
+)
+def test_issue_label_rejected_arguments(repo: Path, args: tuple[str, ...]) -> None:
+    assert run(repo, *args).returncode != 0
+    assert gh_calls(repo) == []
+
+
+def test_issue_refuses_non_github_origin(repo: Path) -> None:
+    git(repo, "config", "remote.origin.url", str(repo.parent / "origin.git"))
+    r = run(repo, "issue", "create", "takip", "t", "b")
+    assert r.returncode != 0 and "GitHub" in r.stderr
+    assert gh_calls(repo) == []
+
+
+def test_label_ensure_creates_only_missing(repo: Path) -> None:
+    (repo.parent / "labels.txt").write_text("bug\nshould-fix\n")
+    r = run(repo, "label", "ensure")
+    assert r.returncode == 0, r.stderr
+    assert gh_calls(repo) == [
+        ["label", "list", "--repo", TARGET, "--limit", "500", "--json", "name",
+         "--jq", ".[].name"],
+        ["label", "create", "takip", "--repo", TARGET, "--color", "0e8a16",
+         "--description", "Doğrulama eksiği veya takip"],
+    ]
+
+
+def test_label_ensure_is_noop_when_present(repo: Path) -> None:
+    (repo.parent / "labels.txt").write_text("should-fix\ntakip\n")
+    assert run(repo, "label", "ensure").returncode == 0
+    assert [c[:4] for c in gh_calls(repo)] == [["label", "list", "--repo", TARGET]]
+
+
 # --- lead permissions ---------------------------------------------------------------------
 
 def lead_bash_rules() -> list[tuple[str, str]]:
@@ -269,7 +428,12 @@ def decide(command: str) -> str:
     "command",
     ["bash scripts/lead-git.sh push", "bash scripts/lead-git.sh branch feat/x main",
      "bash scripts/lead-git.sh branch --switch feat/x main",
-     "bash scripts/lead-git.sh pr main 'Title' 'Body'"],
+     "bash scripts/lead-git.sh pr main 'Title' 'Body'",
+     "bash scripts/lead-git.sh issue create should-fix 'T' 'B'",
+     "bash scripts/lead-git.sh issue list", "bash scripts/lead-git.sh issue list takip",
+     "bash scripts/lead-git.sh issue comment 3 'B'",
+     "bash scripts/lead-git.sh issue close 3 'C'",
+     "bash scripts/lead-git.sh label ensure"],
 )
 def test_lead_allows_interface(command: str) -> None:
     assert decide(command) == "allow"
@@ -281,7 +445,10 @@ def test_lead_allows_interface(command: str) -> None:
      "git push origin reconcile/conversion", "gh pr create --base main",
      "gh pr merge 1", "git branch -D main", "git branch feat/x", "git switch -c feat/x",
      "git merge main", "git rebase main", "bash scripts/lead-git.sh push --force",
-     "bash scripts/lead-git.sh merge main", "bash scripts/lead-git.sh"],
+     "bash scripts/lead-git.sh merge main", "bash scripts/lead-git.sh",
+     "gh issue create --title t", "gh issue delete 3", "gh issue close 3",
+     "gh label create x", "gh label delete should-fix", "gh api repos/o/r/issues",
+     "bash scripts/lead-git.sh label delete should-fix"],
 )
 def test_lead_denies_direct_writes(command: str) -> None:
     assert decide(command) == "deny"

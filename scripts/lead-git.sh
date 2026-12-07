@@ -6,6 +6,11 @@
 #   bash scripts/lead-git.sh branch --switch <yeni-dal> <taban> yerel dal oluştur ve geç
 #   bash scripts/lead-git.sh push                               mevcut dal -> origin/<aynı ad>
 #   bash scripts/lead-git.sh pr <hedef-dal> <başlık> <gövde>    pushlanmış mevcut daldan PR aç
+#   bash scripts/lead-git.sh issue create <etiket> <başlık> <gövde> issue aç (should-fix|takip)
+#   bash scripts/lead-git.sh issue list [<etiket>]              açık issue'ları listele
+#   bash scripts/lead-git.sh issue comment <no> <gövde>         issue'ya yorum yaz
+#   bash scripts/lead-git.sh issue close <no> [<yorum>]         issue kapat
+#   bash scripts/lead-git.sh label ensure                       sabit etiketler yoksa oluştur
 #
 # Kurallar docs/WORKFLOW.md “Lead Git yazma arayüzü (KARAR)” bölümündedir.
 set -euo pipefail
@@ -13,7 +18,9 @@ set -euo pipefail
 die() { echo "lead-git: HATA: $*" >&2; exit 1; }
 usage() {
   echo "Kullanım: bash scripts/lead-git.sh branch [--switch] <yeni-dal> <taban> | push |" \
-       "pr <hedef-dal> <başlık> <gövde>" >&2
+       "pr <hedef-dal> <başlık> <gövde> | issue create <etiket> <başlık> <gövde> |" \
+       "issue list [<etiket>] | issue comment <no> <gövde> | issue close <no> [<yorum>] |" \
+       "label ensure" >&2
   exit 2
 }
 
@@ -128,11 +135,106 @@ cmd_pr() {
   gh pr create --repo "$repo" --base "$base" --head "$b" --title "$title" --body "$body"
 }
 
+# Issue/etiket: yalnız bu sabit etiketler; silme, düzenleme, taşıma ve başka etiket yok.
+LABELS=(should-fix takip)
+label_color() { case $1 in should-fix) echo d93f0b ;; takip) echo 0e8a16 ;; esac; }
+label_desc() {
+  case $1 in
+    should-fix) echo "Bloklamayan gerçek sorun (review should-fix)" ;;
+    takip) echo "Doğrulama eksiği veya takip" ;;
+  esac
+}
+valid_label() { local l; for l in "${LABELS[@]}"; do [[ $1 == "$l" ]] && return 0; done; return 1; }
+valid_number() { [[ $1 =~ ^[1-9][0-9]{0,6}$ ]]; }
+nonblank() { [[ -n ${1//[[:space:]]/} ]]; }
+
+# Issue/etiket hedefi: host açıkça github.com; ortamdaki GH_HOST başka hosta yönlendiremez.
+GH_HOST_FIXED=github.com
+gh_target() {
+  local r
+  r="$(github_repo)" || exit 1
+  printf '%s/%s' "$GH_HOST_FIXED" "$r"
+}
+
+# comment/close FindIssueOrPR kullanır; yazmadan önce numaranın aynı sabit hedefte gerçek
+# issue olduğunu salt-okunur doğrula. PR, hata, boş veya farklı URL'de dur.
+require_real_issue() {  # <no> <OWNER/REPO>
+  local n=$1 repo=$2 url expected
+  url="$(gh issue view "$n" --repo "$GH_HOST_FIXED/$repo" --json url --jq .url)" \
+    || die "issue #$n okunamadı; yazılmadı"
+  expected="https://$GH_HOST_FIXED/$repo/issues/$n"
+  # Bash 3.2 uyumlu harf duyarsız tam eşitlik; nocasematch alt kabukta kalır, sağ taraf
+  # tırnaklı olduğundan desen değil literal metindir.
+  ( shopt -s nocasematch; [[ $url == "$expected" ]] ) \
+    || die "#$n $GH_HOST_FIXED/$repo üzerinde issue olarak doğrulanamadı (${url:-boş}); yazılmadı"
+}
+
+cmd_issue() {
+  [[ $# -ge 1 ]] || usage
+  local sub=$1 repo target; shift
+  case "$sub" in
+    create)
+      [[ $# -eq 3 ]] || usage
+      valid_label "$1" || die "etiket izinli değil: $1 (${LABELS[*]})"
+      nonblank "$2" || die "başlık boş"
+      nonblank "$3" || die "gövde boş"
+      require_origin; target="$(gh_target)"
+      gh issue create --repo "$target" --label "$1" --title "$2" --body "$3" ;;
+    list)
+      [[ $# -le 1 ]] || usage
+      if [[ $# -eq 1 ]]; then valid_label "$1" || die "etiket izinli değil: $1"; fi
+      require_origin; target="$(gh_target)"
+      if [[ $# -eq 1 ]]; then
+        gh issue list --repo "$target" --state open --limit 200 --label "$1"
+      else
+        gh issue list --repo "$target" --state open --limit 200
+      fi ;;
+    comment)
+      [[ $# -eq 2 ]] || usage
+      valid_number "$1" || die "issue numarası geçersiz: $1"
+      nonblank "$2" || die "gövde boş"
+      require_origin; repo="$(github_repo)"; target="$GH_HOST_FIXED/$repo"
+      require_real_issue "$1" "$repo"
+      gh issue comment "$1" --repo "$target" --body "$2" ;;
+    close)
+      [[ $# -eq 1 || $# -eq 2 ]] || usage
+      valid_number "$1" || die "issue numarası geçersiz: $1"
+      if [[ $# -eq 2 ]]; then nonblank "$2" || die "yorum boş"; fi
+      require_origin; repo="$(github_repo)"; target="$GH_HOST_FIXED/$repo"
+      require_real_issue "$1" "$repo"
+      if [[ $# -eq 2 ]]; then
+        gh issue close "$1" --repo "$target" --comment "$2"
+      else
+        gh issue close "$1" --repo "$target"
+      fi ;;
+    *) usage ;;
+  esac
+}
+
+cmd_label() {
+  [[ $# -eq 1 && $1 == ensure ]] || usage
+  require_origin
+  local target existing l
+  target="$(gh_target)"
+  existing="$(gh label list --repo "$target" --limit 500 --json name --jq '.[].name')" \
+    || die "etiketler okunamadı"
+  for l in "${LABELS[@]}"; do
+    if grep -qxF -- "$l" <<<"$existing"; then
+      echo "Etiket zaten var: $l"
+    else
+      gh label create "$l" --repo "$target" --color "$(label_color "$l")" \
+        --description "$(label_desc "$l")"
+    fi
+  done
+}
+
 [[ $# -ge 1 ]] || usage
 op=$1; shift
 case "$op" in
   branch) cmd_branch "$@" ;;
   push) cmd_push "$@" ;;
   pr) cmd_pr "$@" ;;
+  issue) cmd_issue "$@" ;;
+  label) cmd_label "$@" ;;
   *) usage ;;
 esac

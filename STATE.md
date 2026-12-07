@@ -6,6 +6,7 @@
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
 - Subtract toplu görsel kontrolü UI yenilemesine ertelendi: masaüstü/dar ekran, sekme, sürüm göstergesi, API docs sürümü ve Plex uyarısı. Sonraki yayın ertelendi.
 ## Sıradaki iş
+- **WF-GH-ISSUE — doğrulama:** Kullanıcının yalnız Bash 3.2 uyumluluğu için onayladığı ek tur ve bağımsız review tamam; gerçek Bash 3.2 çalıştırması bekliyor.
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
 - **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı. Should-fix: rehberde tek paket ve toplu yükseltme örneklerini ayrı kod bloklarına böl.
