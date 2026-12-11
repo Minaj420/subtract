@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { NormalizedAnalysis } from "../../api/analysis";
 import type {
   CollectionMode,
@@ -11,7 +11,7 @@ import { platformIconUrl } from "./platforms";
 import { CollectionSelection } from "./CollectionSelection";
 import { AudioSourceSelect } from "./AudioSourceSelect";
 import { OutputProfileSelect } from "./OutputProfileSelect";
-import type { VideoQualityOption } from "./videoQuality";
+import { splitVideoQualityOptions, type VideoQualityOption } from "./videoQuality";
 
 /** Plex destination state computed by the page from the backend settings. */
 export interface DestinationOptionState {
@@ -106,6 +106,17 @@ export function AnalysisResult({
   onToggleGroupAlbumFolder,
   onDownload,
 }: AnalysisResultProps) {
+  // `More qualities` is scoped to one analysis snapshot and starts closed.
+  const [moreQualitiesFor, setMoreQualitiesFor] = useState<string | null>(null);
+  const moreQualitiesOpen = moreQualitiesFor === result.analysis_id;
+  const { extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
+  const extraKeys = new Set(extraQualities.map((option) => option.key));
+  // The selected row always stays visible, even when it is an extra row.
+  const visibleQualityOptions = moreQualitiesOpen
+    ? videoQualityOptions
+    : videoQualityOptions.filter(
+        (option) => !extraKeys.has(option.key) || option.key === selectedVideoQualityKey,
+      );
   const duration = formatDuration(result.duration_seconds);
   const platformIcon = platformIconUrl(result.detected_platform);
   const audioFormats = result.formats.filter((format) => format.kind === "audio_only");
@@ -120,54 +131,34 @@ export function AnalysisResult({
     ? collectionMode != null && selectedCollectionItemIds.length > 0
     : selectedVariantId != null;
 
+  const destinationLabelId = "destination-select-label";
   const destinationGroup = (
-    <fieldset className="destination-group">
-      <legend>Save to</legend>
-      <label className="destination-option">
-        <input
-          type="radio"
-          name="destination"
-          value="app_library"
-          checked={destination === "app_library"}
-          disabled={selectionPending}
-          onChange={() => onSelectDestination("app_library")}
-        />
-        App Library
+    <div className="setting-field" role="group" aria-labelledby={destinationLabelId}>
+      <label id={destinationLabelId} htmlFor="destination-select" className="setting-label">
+        Save to
       </label>
-      {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
-        const option = destinationOptions[target];
-        const nameId = `destination-${target}-name`;
-        const hintId = `destination-${target}-hint`;
-        return (
-          <label
-            key={target}
-            className={
-              option.available ? "destination-option" : "destination-option destination-disabled"
-            }
-          >
-            <input
-              type="radio"
-              name="destination"
-              value={target}
-              checked={destination === target}
-              disabled={selectionPending || !option.available}
-              aria-labelledby={nameId}
-              aria-describedby={hintId}
-              onChange={() => onSelectDestination(target)}
-            />
-            <span id={nameId}>{label}</span>
-            <span id={hintId} className="quality-detail">
-              {option.serverSelectable ? kindHint : "Not available — see Settings"}
-            </span>
-          </label>
-        );
-      })}
-      <label className="destination-option destination-disabled">
-        <input type="radio" name="destination" disabled />
-        This device (coming later)
-      </label>
+      <select
+        id="destination-select"
+        className="setting-select"
+        value={destination}
+        disabled={selectionPending}
+        onChange={(event) => onSelectDestination(event.target.value as JobDestination)}
+      >
+        <option value="app_library">App Library</option>
+        {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
+          const option = destinationOptions[target];
+          return (
+            <option key={target} value={target} disabled={!option.available}>
+              {`${label} · ${option.serverSelectable ? kindHint : "Not available — see Settings"}`}
+            </option>
+          );
+        })}
+        <option value="this_device" disabled>
+          This device (coming later)
+        </option>
+      </select>
       {destination !== "app_library" && (
-        <label className="destination-option">
+        <label className="setting-check">
           <input
             type="checkbox"
             checked={libraryCopy}
@@ -178,7 +169,7 @@ export function AnalysisResult({
         </label>
       )}
       {offersGroupAlbumFolder && (
-        <label className="destination-option">
+        <label className="setting-check">
           <input
             type="checkbox"
             checked={groupAlbumFolder}
@@ -188,7 +179,7 @@ export function AnalysisResult({
           Save selected tracks to one album folder
         </label>
       )}
-    </fieldset>
+    </div>
   );
 
   return (
@@ -274,31 +265,16 @@ export function AnalysisResult({
           </section>
 
           <section className="result-output" aria-labelledby="format-selection-heading">
-            <div className="result-output-heading">
-              <h3 id="format-selection-heading">Format &amp; Destination</h3>
-              <p>
-                Source formats and sizes come from the analysis; the output
-                format is chosen separately.
-              </p>
-            </div>
+            <h3 id="format-selection-heading" className="visually-hidden">
+              Format &amp; Destination
+            </h3>
             {hasSelectableWindow && collection != null ? (
               <section className="format-group result-settings">
                 <div className="result-column">
-                  <h3>Collection output</h3>
-                  <fieldset className="destination-group mode-group">
-                    <legend>Audio / Video</legend>
-                    <label className="destination-option">
-                      <input
-                        type="radio"
-                        name="collection-mode"
-                        value="audio"
-                        checked={collectionMode === "audio"}
-                        disabled={selectionPending}
-                        onChange={() => onSelectCollectionMode("audio")}
-                      />
-                      Audio
-                    </label>
-                    <label className="destination-option">
+                  <h3 className="setting-label">Collection output</h3>
+                  <fieldset className="segmented mode-group">
+                    <legend className="visually-hidden">Audio / Video</legend>
+                    <label className="segmented-option">
                       <input
                         type="radio"
                         name="collection-mode"
@@ -308,6 +284,17 @@ export function AnalysisResult({
                         onChange={() => onSelectCollectionMode("video")}
                       />
                       Video
+                    </label>
+                    <label className="segmented-option">
+                      <input
+                        type="radio"
+                        name="collection-mode"
+                        value="audio"
+                        checked={collectionMode === "audio"}
+                        disabled={selectionPending}
+                        onChange={() => onSelectCollectionMode("audio")}
+                      />
+                      Audio
                     </label>
                   </fieldset>
                   {collectionQualityControl}
@@ -333,7 +320,7 @@ export function AnalysisResult({
             ) : isCollection ? (
               <div className="result-settings">
                 <section className="format-group result-column">
-                  <h3>Collection output</h3>
+                  <h3 className="setting-label">Collection output</h3>
                   <p className="muted-note">
                     Re-analyze this source to choose items and start a collection
                     download.
@@ -344,14 +331,14 @@ export function AnalysisResult({
             ) : (
               <div className="result-settings">
                 <div className="result-column">
-                  <fieldset className="destination-group mode-group">
-                    <legend>Audio / Video</legend>
-                    {(["audio", "video"] as const).map((kind) => {
+                  <fieldset className="segmented mode-group">
+                    <legend className="visually-hidden">Audio / Video</legend>
+                    {(["video", "audio"] as const).map((kind) => {
                       const hasSource =
                         kind === "video" ? videoQualityOptions.length > 0 : audioFormats.length > 0;
                       const checked = singleMode === kind;
                       return (
-                        <label key={kind} className="destination-option">
+                        <label key={kind} className="segmented-option">
                           <input
                             type="radio"
                             name="single-mode"
@@ -383,19 +370,13 @@ export function AnalysisResult({
                       role="group"
                       aria-labelledby="video-formats-heading"
                     >
-                      <h3 id="video-formats-heading">Video formats</h3>
-                      <ul>
-                        {videoQualityOptions.map((option) => {
+                      <h3 id="video-formats-heading" className="setting-label">Video formats</h3>
+                      <ul className="quality-grid" id="video-quality-list">
+                        {visibleQualityOptions.map((option) => {
                           const checked = selectedVideoQualityKey === option.key;
                           const sizeId = `quality-${option.key}-size`;
-                          const sourceId = `quality-${option.key}-source`;
-                          const showSource = checked && option.sourceSize != null;
-                          const describedBy = [
-                            option.fileSize != null ? sizeId : "",
-                            showSource ? sourceId : "",
-                          ].join(" ").trim();
                           return (
-                            <li key={option.key} className="format-item">
+                            <li key={option.key} className="format-item quality-item">
                               <label className="format-option">
                                 <input
                                   type="radio"
@@ -403,7 +384,7 @@ export function AnalysisResult({
                                   value={option.key}
                                   checked={checked}
                                   disabled={selectionPending}
-                                  aria-describedby={describedBy.length > 0 ? describedBy : undefined}
+                                  aria-describedby={option.fileSize != null ? sizeId : undefined}
                                   onChange={() => onSelectVideoQuality(option.key)}
                                 />
                                 <span className="format-label">
@@ -413,20 +394,35 @@ export function AnalysisResult({
                                     </>
                                   )}
                                   {option.labelMain}
+                                  {option.badge && (
+                                    <>
+                                      {" "}
+                                      <sup className="quality-badge">{option.badge}</sup>
+                                    </>
+                                  )}
                                 </span>
                               </label>
                               {option.fileSize != null && (
                                 <span className="quality-detail" id={sizeId}>{option.fileSize}</span>
                               )}
-                              {showSource && (
-                                <span className="quality-detail" id={sourceId}>
-                                  Source {option.sourceSize}
-                                </span>
-                              )}
                             </li>
                           );
                         })}
                       </ul>
+                      {extraQualities.length > 0 && (
+                        <button
+                          type="button"
+                          className="quality-more"
+                          aria-expanded={moreQualitiesOpen}
+                          aria-controls="video-quality-list"
+                          onClick={() =>
+                            setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
+                          }
+                        >
+                          {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
+                          <span aria-hidden="true">{moreQualitiesOpen ? " ▴" : " ▾"}</span>
+                        </button>
+                      )}
                     </section>
                   )}
 

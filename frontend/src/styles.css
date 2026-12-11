@@ -263,14 +263,6 @@ body {
   letter-spacing: 0.06em;
 }
 
-.analyze-form-subtitle {
-  margin: var(--space-1) 0 0;
-  font-size: 0.875rem;
-  /* --color-text-muted is 4.31:1 on the tinted header strip (fails AA for
-     normal text); --color-text is >=12:1 in both themes. */
-  color: var(--color-text);
-}
-
 /* Same plate language for both panel families (UI_DIRECTION §4): the
    numbered plates are decorative aria-hidden markers, the orange accent is
    the existing checked pair accent/ink-950. */
@@ -303,6 +295,15 @@ body {
 
 .analyze-form-controls > * {
   min-width: 0;
+}
+
+/* Analyze matches the input height and the Download button's type. */
+.analyze-form-controls .button-primary {
+  min-height: 2.6rem;
+  padding-inline: 1.5rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .field {
@@ -569,17 +570,6 @@ button:disabled {
   min-width: 0;
 }
 
-.result-output-heading h3 {
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.result-output-heading p {
-  margin: var(--space-1) 0 0;
-  font-size: 0.875rem;
-  color: var(--color-text);
-}
-
 /* Source controls and output/destination sit side by side only when both fit;
    otherwise they stack, without a viewport breakpoint. */
 .result-settings {
@@ -591,20 +581,13 @@ button:disabled {
 
 .result-column {
   flex: 1 1 14rem;
+  gap: var(--space-3);
 }
 
 /* Fieldsets default to min-content width, which would defeat shrinking. */
 .result-output fieldset {
   min-width: 0;
   margin: 0;
-}
-
-/* Compound selector: outranks the later .destination-group column and gap
-   rules for the mode fieldsets only. */
-.destination-group.mode-group {
-  flex-direction: row;
-  flex-wrap: wrap;
-  column-gap: var(--space-6);
 }
 
 .result-download .button-primary {
@@ -648,7 +631,7 @@ button:disabled {
 @media (min-width: 64rem) {
   .result-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
     align-items: start;
   }
 
@@ -830,6 +813,14 @@ button:disabled {
   font-size: 0.8em;
 }
 
+/* YouTube-style 4K / HD marker beside the resolution. */
+.quality-badge {
+  margin-left: 0.1em;
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 .quality-detail {
   font-size: 0.875rem;
   color: var(--color-text);
@@ -912,6 +903,212 @@ button:disabled {
 
 .destination-disabled {
   opacity: 0.55;
+}
+
+/* Output controls (Reference III): Audio / Video as a segmented control,
+   source quality as a compact grid, output format and destination as native
+   selects. Real radios/selects stay underneath; only the look changes. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.setting-label {
+  margin: 0 0 0.35rem;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text);
+}
+
+.setting-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.setting-field .setting-label {
+  margin: 0;
+}
+
+.setting-select {
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.setting-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* Long explanatory notes in the output column read as secondary hints. */
+.result-output .muted-note {
+  font-size: 0.8rem;
+}
+
+.setting-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.setting-check input {
+  accent-color: var(--color-accent-ui);
+}
+
+.segmented {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.segmented-option {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-tint);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.segmented-option + .segmented-option {
+  border-left-width: 0;
+}
+
+.segmented-option:first-child {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.segmented-option:last-child {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+/* The radio stays in the tab order and the accessibility tree; it covers
+   its segment invisibly so clicks anywhere on the segment hit it. */
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.segmented-option:has(input:checked) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-ink-950);
+}
+
+.segmented-option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+  z-index: 1;
+}
+
+.segmented-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.quality-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.quality-grid,
+.format-group ul.quality-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2rem;
+}
+
+/* `More qualities` disclosure: a quiet text action under the one-column list;
+   the list grows downward, never sideways. */
+.quality-more {
+  align-self: flex-start;
+  margin-top: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+
+.quality-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-tint);
+  cursor: pointer;
+}
+
+.quality-item input[type="radio"] {
+  accent-color: var(--color-accent-ui);
+}
+
+/* Radio and label stay on one line; a narrow column drops the grid to one
+   track instead of breaking a cell. Secondary facts may still wrap. */
+.quality-item.format-option,
+.quality-item .format-option {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* Selected row: the accent/ink-950 checked pair in both themes. */
+.quality-item:has(input:checked) {
+  background: var(--color-accent);
+  color: var(--color-ink-950);
+  font-weight: 700;
+}
+
+.quality-item:has(input:checked) .quality-detail {
+  color: var(--color-ink-950);
+}
+
+.quality-item:has(input:checked) input[type="radio"] {
+  accent-color: var(--color-ink-950);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1573,8 +1770,49 @@ button:disabled {
   }
 
   .field input,
-  .field select {
+  .field select,
+  .setting-select {
     font-size: 16px;
     min-height: 44px;
+  }
+
+  .segmented-option,
+  .quality-item {
+    min-height: 44px;
+  }
+}
+
+/* Desktop density (fine pointer, wide viewport): a slightly smaller root
+   keeps the whole New Download flow on a laptop screen at 100% zoom. It is a
+   percentage, so the reader's own browser font setting still scales it.
+   Phones and touch screens keep the 16px base (no focus zoom). */
+@media (min-width: 64rem) and (pointer: fine) {
+  html {
+    font-size: 87.5%;
+  }
+
+  body {
+    line-height: 1.4;
+  }
+
+  .analyze-form-header,
+  .result-panel-header {
+    padding-block: var(--space-2);
+  }
+
+  .analyze-form-controls {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .result-panel-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .analysis-result {
+    margin-top: var(--space-4);
+  }
+
+  .app-main:has(> .new-download-page) {
+    padding-top: var(--space-4);
   }
 }

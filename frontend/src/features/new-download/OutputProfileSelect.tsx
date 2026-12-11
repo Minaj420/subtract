@@ -33,26 +33,30 @@ export function OutputProfileSelect({
   disabled,
   onChange,
 }: OutputProfileSelectProps) {
+  const labelId = `output-profile-${kind}-label`;
+  const selectId = `output-profile-${kind}`;
   return (
-    <fieldset className="destination-group">
-      <legend>Output format</legend>
-      {outputProfilesFor(kind).map((profile) => (
-        <label key={profile} className="destination-option">
-          <input
-            type="radio"
-            name="output-profile"
-            value={profile}
-            checked={value === profile}
-            disabled={disabled}
-            onChange={() => onChange(profile)}
-          />
-          {PROFILE_LABELS[kind][profile]}
-        </label>
-      ))}
-      <p className="muted-note">
-        Conversion is for compatibility, not a quality upgrade. WAV and FLAC do
-        not restore detail missing from the source.
+    <div className="setting-field" role="group" aria-labelledby={labelId}>
+      <label id={labelId} htmlFor={selectId} className="setting-label">
+        Output format
+      </label>
+      <select
+        id={selectId}
+        className="setting-select"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value as OutputProfile)}
+      >
+        {outputProfilesFor(kind).map((profile) => (
+          <option key={profile} value={profile}>
+            {PROFILE_LABELS[kind][profile]}
+          </option>
+        ))}
+      </select>
+      <p className="setting-hint">
+        Conversion is for compatibility, not a quality upgrade.
+        {kind === "audio" && " WAV and FLAC do not restore detail missing from the source."}
       </p>
-    </fieldset>
+    </div>
   );
 }

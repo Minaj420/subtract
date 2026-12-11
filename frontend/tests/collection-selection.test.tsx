@@ -7,6 +7,7 @@ import type {
   NormalizedAnalysis,
 } from "../src/api/analysis";
 import type { Job } from "../src/api/jobs";
+import { chooseOption, isSelected, optionName } from "./selectOptions";
 
 type FetchHandler = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -532,7 +533,7 @@ describe("CollectionSelection", () => {
 
   describe("Plex destinations", () => {
     const saveTo = () => screen.getByRole("group", { name: "Save to" });
-    const radio = (name: string) => within(saveTo()).getByRole("radio", { name });
+    const radio = (name: string) => within(saveTo()).getByRole("option", { name: optionName(name) });
 
     it("needs an explicit mode before a Plex destination is offered", async () => {
       collectionFlowHandler({ settings: plexSettings() });
@@ -540,7 +541,7 @@ describe("CollectionSelection", () => {
       await analyzeCollection(user);
 
       // No mode yet: no media kind, so neither Plex destination fits.
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
       expect(radio("Plex Music")).toBeDisabled();
       expect(radio("Plex Videos")).toBeDisabled();
 
@@ -559,7 +560,7 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: mode }));
       await waitFor(() => expect(radio(label)).toBeEnabled());
-      await user.click(radio(label));
+      await chooseOption(user, radio(label));
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -576,16 +577,16 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
-      expect(radio("Plex Music")).toBeChecked();
+      await chooseOption(user, radio("Plex Music"));
+      expect(isSelected(radio("Plex Music"))).toBe(true);
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
       expect(radio("Plex Music")).toBeDisabled();
       expect(radio("Plex Videos")).toBeEnabled();
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -605,7 +606,7 @@ describe("CollectionSelection", () => {
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
       expect(copyQuery()).not.toBeInTheDocument();
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(copyBox()).not.toBeChecked();
       await user.click(copyBox());
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -623,11 +624,11 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       await user.click(copyBox());
       await user.click(screen.getByRole("radio", { name: "Video" }));
       expect(copyQuery()).not.toBeInTheDocument();
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       expect(copyBox()).not.toBeChecked();
 
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -651,7 +652,7 @@ describe("CollectionSelection", () => {
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
       // App Library destination: not offered.
       expect(albumQuery()).not.toBeInTheDocument();
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(albumBox()).not.toBeChecked();
       await user.click(albumBox());
       expect(albumBox()).toBeChecked();
@@ -674,7 +675,7 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(albumBox()).not.toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -691,24 +692,24 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       await user.click(albumBox());
       // Back to App Library: hidden; choosing Plex Music again starts unchecked.
-      await user.click(radio("App Library"));
+      await chooseOption(user, radio("App Library"));
       expect(albumQuery()).not.toBeInTheDocument();
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(albumBox()).not.toBeChecked();
 
       await user.click(albumBox());
       // A mode change (video) hides it; Plex Videos never offers it.
       await user.click(screen.getByRole("radio", { name: "Video" }));
       expect(albumQuery()).not.toBeInTheDocument();
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       expect(albumQuery()).not.toBeInTheDocument();
       // Back to audio + Plex Music: the old opt-in never comes back.
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(albumBox()).not.toBeChecked();
 
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -725,10 +726,10 @@ describe("CollectionSelection", () => {
       await user.click(screen.getByRole("radio", { name: "Audio" }));
 
       await waitFor(() =>
-        expect(radio("Plex Music")).toHaveAccessibleDescription("Not available — see Settings"),
+        expect(radio("Plex Music")).toHaveTextContent("Not available — see Settings"),
       );
       expect(radio("Plex Music")).toBeDisabled();
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
     });
   });
 
@@ -1092,11 +1093,9 @@ describe("CollectionSelection", () => {
   describe("output format", () => {
     const outputGroup = () => screen.getByRole("group", { name: "Output format" });
     const outputRadio = (name: string) =>
-      within(outputGroup()).getByRole("radio", { name });
+      within(outputGroup()).getByRole("option", { name: optionName(name) });
     const outputLabels = () =>
-      within(outputGroup())
-        .getAllByRole("radio")
-        .map((radio) => radio.closest("label")?.textContent);
+      within(outputGroup()).getAllByRole("option").map((option) => option.textContent);
 
     it("offers the audio or video set per mode, defaulting to Original, with a compatibility-only note", async () => {
       collectionFlowHandler();
@@ -1112,7 +1111,7 @@ describe("CollectionSelection", () => {
         "Opus",
         "FLAC",
       ]);
-      expect(outputRadio("Original / Best Available")).toBeChecked();
+      expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
       expect(within(outputGroup()).getByText(/not a quality upgrade/)).toBeInTheDocument();
       expect(within(outputGroup()).getByText(/WAV and FLAC do not restore detail/)).toBeInTheDocument();
       // Only one parent-level group; children have no output control.
@@ -1120,7 +1119,7 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
       expect(outputLabels()).toEqual(["Original", "MP4 (compatible)"]);
-      expect(outputRadio("Original")).toBeChecked();
+      expect(isSelected(outputRadio("Original"))).toBe(true);
       // Source quality / no-upscale information stays alongside the choice.
       expect(screen.getByText(/never upgraded or upscaled/)).toBeInTheDocument();
     });
@@ -1135,7 +1134,7 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("checkbox", { name: /Track One/ }));
       await user.click(screen.getByRole("radio", { name: modeLabel }));
-      await user.click(outputRadio(label));
+      await chooseOption(user, outputRadio(label));
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -1156,12 +1155,12 @@ describe("CollectionSelection", () => {
       await analyzeCollection(user);
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
-      await user.click(outputRadio("FLAC"));
+      await chooseOption(user, outputRadio("FLAC"));
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      expect(outputRadio("Original")).toBeChecked();
+      expect(isSelected(outputRadio("Original"))).toBe(true);
       await user.click(screen.getByRole("radio", { name: "Audio" }));
-      expect(outputRadio("Original / Best Available")).toBeChecked();
-      expect(outputRadio("FLAC")).not.toBeChecked();
+      expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
+      expect(isSelected(outputRadio("FLAC"))).toBe(false);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -1184,7 +1183,7 @@ describe("CollectionSelection", () => {
       await analyzeCollection(user);
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
-      await user.click(outputRadio("FLAC"));
+      await chooseOption(user, outputRadio("FLAC"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       // The stale Audio mode is still checked until the new analysis lands.
       await waitFor(() => expect(screen.getByRole("radio", { name: "Audio" })).not.toBeChecked());
@@ -1194,8 +1193,8 @@ describe("CollectionSelection", () => {
 
       // Re-selecting Audio applies the persisted last choice (FLAC), not Original.
       await user.click(screen.getByRole("radio", { name: "Audio" }));
-      expect(outputRadio("FLAC")).toBeChecked();
-      expect(outputRadio("Original / Best Available")).not.toBeChecked();
+      expect(isSelected(outputRadio("FLAC"))).toBe(true);
+      expect(isSelected(outputRadio("Original / Best Available"))).toBe(false);
 
       // The restored choice is what actually gets posted.
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -1214,11 +1213,11 @@ describe("CollectionSelection", () => {
       const { user } = await renderNewDownload();
       await analyzeCollection(user);
       await user.click(screen.getByRole("radio", { name: "Audio" }));
-      await user.click(outputRadio("FLAC"));
+      await chooseOption(user, outputRadio("FLAC"));
       await user.click(screen.getByRole("button", { name: "Download" }));
 
       expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
-      for (const radio of within(outputGroup()).getAllByRole("radio")) {
+      for (const radio of within(outputGroup()).getAllByRole("option")) {
         expect(radio).toBeDisabled();
       }
       expect(createRequests(fetchMock)).toHaveLength(1);
@@ -1266,7 +1265,7 @@ describe("CollectionSelection", () => {
       expect(screen.getByRole("radio", { name: "Video" })).toBeEnabled();
       expect(screen.getByRole("radio", { name: "Video" })).not.toBeChecked();
       expect(qualityGroup()).not.toBeInTheDocument();
-      expect(within(outputGroup()).getAllByRole("radio")).toHaveLength(6);
+      expect(within(outputGroup()).getAllByRole("option")).toHaveLength(6);
       expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
 
       await user.click(screen.getByRole("button", { name: "Download" }));

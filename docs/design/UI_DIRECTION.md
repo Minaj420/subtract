@@ -207,8 +207,26 @@ independent cards.
 - **Long titles:** media titles and collection item titles wrap in full; they
   are never truncated or clipped.
 
-No pixel sizes or breakpoints are fixed here. This layout slice changes no
-colours and keeps the existing options, defaults and download behaviour.
+**Output controls (approved user decisions, UI-NEW-DOWNLOAD-LAYOUT):**
+
+- Audio / Video is a segmented two-button control over real radios, with
+  Video on the left and Audio on the right.
+- Video quality is one column of rows (labels per PRODUCT_SPEC §9: plain `Xp`
+  when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers). Single
+  video shows Best Available, the source's top ceiling and 2160/1080/720/480
+  first; the rest sit behind a `More qualities` disclosure that grows the
+  list downward (no side column, no inner scrollbar). The selected row always
+  stays visible.
+- Output format and Save to are native selects; unavailable destinations stay
+  as disabled options with their reason, and the extra checkboxes follow.
+- The page title is visually hidden and the Add Media subtitle is removed.
+
+**Desktop density:** on wide viewports with a fine pointer the root size is
+87.5% (14px body, the low end of §3), so the whole New Download flow fits a
+laptop screen at 100% zoom. Phones and touch screens keep 16px.
+
+No other breakpoints are fixed here. This layout slice changes no colours and
+keeps the existing options, defaults and download behaviour.
 
 **Visual acceptance:** compare with Reference III in a real browser, on wide and
 narrow screens, including a collection list with long titles. Two columns alone

@@ -933,32 +933,34 @@ export function NewDownloadPage() {
   // Rendered by AnalysisResult inside the collection output section.
   const videoCeilingControl = (
     <>
-      <fieldset className="destination-group">
-        <legend>Video quality</legend>
-        <label className="destination-option">
-          <input
-            type="radio"
-            name="collection-video-ceiling"
-            value="best"
-            checked={videoCeiling == null}
-            disabled={analyze.isPending || createJob.isPending}
-            onChange={() => handleSelectVideoCeiling(null)}
-          />
-          Best Available
-        </label>
-        {COLLECTION_VIDEO_CEILINGS.map((ceiling) => (
-          <label key={ceiling} className="destination-option">
+      <fieldset className="quality-fieldset">
+        <legend className="setting-label">Video quality</legend>
+        <div className="quality-grid">
+          <label className="quality-item format-option">
             <input
               type="radio"
               name="collection-video-ceiling"
-              value={ceiling}
-              checked={videoCeiling === ceiling}
+              value="best"
+              checked={videoCeiling == null}
               disabled={analyze.isPending || createJob.isPending}
-              onChange={() => handleSelectVideoCeiling(ceiling)}
+              onChange={() => handleSelectVideoCeiling(null)}
             />
-            {`Up to ${ceiling}p`}
+            Best Available
           </label>
-        ))}
+          {COLLECTION_VIDEO_CEILINGS.map((ceiling) => (
+            <label key={ceiling} className="quality-item format-option">
+              <input
+                type="radio"
+                name="collection-video-ceiling"
+                value={ceiling}
+                checked={videoCeiling === ceiling}
+                disabled={analyze.isPending || createJob.isPending}
+                onChange={() => handleSelectVideoCeiling(ceiling)}
+              />
+              {`Up to ${ceiling}p`}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <p className="muted-note">
         A limit prefers each item's best source whose shorter side fits it
@@ -971,7 +973,7 @@ export function NewDownloadPage() {
 
   return (
     <section className="new-download-page">
-      <h1>New Download</h1>
+      <h1 className="visually-hidden">New Download</h1>
       <AnalyzeForm
         url={url}
         isPending={analyze.isPending}

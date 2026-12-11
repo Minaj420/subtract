@@ -15,13 +15,16 @@ export interface VideoQualityOption {
   /** Standard short-edge ceiling, or null for Best Available. */
   ceiling: number | null;
   label: string;
-  /** Presentation split of `label` (`Up to` + `1080p`); prefix is de-emphasised. */
+  /**
+   * Presentation split of `label`. The `Up to` prefix is a caution shown only
+   * when the representative is not exactly this standard size (PRODUCT_SPEC §9).
+   */
   labelPrefix: string;
   labelMain: string;
+  /** Familiar quality marker (`4K`, `HD`), or null. */
+  badge: string | null;
   /** Concrete analysis variant posted when this row is selected. */
   variantId: string;
-  /** `W×H` of the representative, only when both dimensions are reliable. */
-  sourceSize: string | null;
   /** Exact or `~` approximate file size of the representative, if known. */
   fileSize: string | null;
 }
@@ -47,11 +50,23 @@ export function shortEdgeBound(format: NormalizedFormat): number | null {
   return known.length === 0 ? null : Math.min(...known);
 }
 
-/** Exact source size, only when both dimensions are known; never a guess. */
-export function sourceSizeLabel(format: NormalizedFormat): string | null {
-  return positive(format.width) && positive(format.height)
-    ? `${format.width}×${format.height}`
-    : null;
+/**
+ * True only when both dimensions are known and the short edge is exactly the
+ * ceiling; a single known dimension is an upper bound, never an exact size.
+ */
+export function isExactCeiling(format: NormalizedFormat, ceiling: number): boolean {
+  return (
+    positive(format.width) &&
+    positive(format.height) &&
+    Math.min(format.width, format.height) === ceiling
+  );
+}
+
+/** YouTube-style markers: 4K for 2160, HD for 1440 and 1080. */
+export function qualityBadge(ceiling: number): string | null {
+  if (ceiling === 2160) return "4K";
+  if (ceiling === 1440 || ceiling === 1080) return "HD";
+  return null;
 }
 
 /**
@@ -76,8 +91,8 @@ export function buildVideoQualityOptions(
       label: "Best Available",
       labelPrefix: "",
       labelMain: "Best Available",
+      badge: null,
       variantId: best.variant_id,
-      sourceSize: sourceSizeLabel(best),
       fileSize: fileSizeLabel(best),
     },
   ];
@@ -99,16 +114,46 @@ export function buildVideoQualityOptions(
       }
     }
     if (representative == null) continue;
+    const prefix = isExactCeiling(representative.format, ceiling) ? "" : "Up to";
+    const badge = qualityBadge(ceiling);
     options.push({
       key: `ceiling-${ceiling}`,
       ceiling,
-      label: `Up to ${ceiling}p`,
-      labelPrefix: "Up to",
+      label: [prefix, `${ceiling}p`, badge].filter(Boolean).join(" "),
+      labelPrefix: prefix,
       labelMain: `${ceiling}p`,
+      badge,
       variantId: representative.format.variant_id,
-      sourceSize: sourceSizeLabel(representative.format),
       fileSize: fileSizeLabel(representative.format),
     });
   }
   return options;
+}
+
+/** Ceilings shown before `More qualities` is opened (familiar player set). */
+const COMMON_VIDEO_CEILINGS: readonly number[] = [2160, 1080, 720, 480];
+
+/**
+ * Splits rows into the always-visible set and the extra rows behind the
+ * `More qualities` disclosure. Best Available, the source's top ceiling and
+ * the common ceilings stay visible; with four or fewer ceilings nothing is
+ * hidden. Order is unchanged; this is presentation only.
+ */
+export function splitVideoQualityOptions(options: readonly VideoQualityOption[]): {
+  primary: VideoQualityOption[];
+  extra: VideoQualityOption[];
+} {
+  const ceilings = options.filter((option) => option.ceiling != null);
+  if (ceilings.length <= 4) return { primary: [...options], extra: [] };
+  const top = ceilings[0]?.ceiling;
+  const primary: VideoQualityOption[] = [];
+  const extra: VideoQualityOption[] = [];
+  for (const option of options) {
+    const visible =
+      option.ceiling == null ||
+      option.ceiling === top ||
+      COMMON_VIDEO_CEILINGS.includes(option.ceiling);
+    (visible ? primary : extra).push(option);
+  }
+  return { primary, extra };
 }

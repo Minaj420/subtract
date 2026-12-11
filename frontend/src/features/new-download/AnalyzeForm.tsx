@@ -21,10 +21,6 @@ export function AnalyzeForm({ url, isPending, onUrlChange, onSubmit }: AnalyzeFo
         </span>
         <div className="analyze-form-heading">
           <h2 id="add-media-heading">Add Media</h2>
-          <p className="analyze-form-subtitle">
-            Paste a URL and analyze it to see the formats the source actually
-            offers.
-          </p>
         </div>
       </header>
       <div className="analyze-form-controls">
