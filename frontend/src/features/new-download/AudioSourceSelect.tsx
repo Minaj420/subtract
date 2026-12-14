@@ -59,6 +59,9 @@ export function AudioSourceSelect({
   const selected = audioFormats.find((format) => format.variant_id === selectedVariantId) ?? null;
   const isAutomatic = automatic != null && selected?.variant_id === BEST_AUDIO_VARIANT_ID;
 
+  // Radios hidden while collapsed: manual sources plus the automatic one.
+  const hiddenSourceCount = manual.length + (automatic != null ? 1 : 0);
+
   // Codec groups in first-appearance order of the backend's manual list.
   const groups: { codec: string; formats: NormalizedFormat[] }[] = [];
   for (const format of manual) {
@@ -78,28 +81,22 @@ export function AudioSourceSelect({
       role="group"
       aria-labelledby="audio-source-heading"
     >
-      <h3 id="audio-source-heading">Audio source</h3>
-      <div className="audio-source-summary">
-        <p className="audio-source-current" id="audio-source-summary" aria-live="polite">
-          {`${mode != null ? `${mode}: ` : ""}${
-            selected != null ? sourceSummary(selected) : "No source selected"
-          }`}
-        </p>
-        <button
-          type="button"
-          className="button-quiet audio-source-toggle"
-          aria-expanded={expanded}
-          aria-controls="audio-source-options"
-          aria-describedby="audio-source-summary"
-          disabled={disabled}
-          onClick={onToggleExpanded}
-        >
-          {expanded ? "Hide sources" : "Change source"}
-        </button>
-      </div>
+      <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
+      {/* Collapsed, the selected source reads like the selected quality row
+          of Video; expanded, the radios show the choice and this summary stays
+          for assistive technology only (it still describes the toggle). */}
+      <p
+        className={expanded ? "visually-hidden" : "audio-source-current"}
+        id="audio-source-summary"
+        aria-live="polite"
+      >
+        {`${mode != null ? `${mode}: ` : ""}${
+          selected != null ? sourceSummary(selected) : "No source selected"
+        }`}
+      </p>
       <div id="audio-source-options" className="audio-source-options" hidden={!expanded}>
         {automatic != null && (
-          <label className="format-option audio-source-auto">
+          <label className="format-option quality-item audio-source-auto">
             <input
               type="radio"
               name="audio-source"
@@ -114,7 +111,7 @@ export function AudioSourceSelect({
         {groups.map((group) => (
           <fieldset key={group.codec} className="audio-source-codec">
             <legend>{group.codec}</legend>
-            <ul>
+            <ul className="quality-grid">
               {group.formats.map((format) => {
                 const size = fileSizeLabel(format);
                 const name = [bitrateLabel(format) ?? "Unknown bitrate", size]
@@ -122,7 +119,7 @@ export function AudioSourceSelect({
                   .join(" · ");
                 const containerId = `audio-source-${format.variant_id}-container`;
                 return (
-                  <li key={format.variant_id} className="format-item">
+                  <li key={format.variant_id} className="format-item quality-item">
                     <label className="format-option">
                       <input
                         type="radio"
@@ -147,6 +144,25 @@ export function AudioSourceSelect({
           </fieldset>
         ))}
       </div>
+      <button
+        type="button"
+        className="quality-toggle audio-source-toggle"
+        aria-expanded={expanded}
+        aria-controls="audio-source-options"
+        aria-describedby="audio-source-summary"
+        disabled={disabled}
+        onClick={onToggleExpanded}
+      >
+        <span className="quality-toggle-marker" aria-hidden="true">
+          {expanded ? "▴" : "▾"}
+        </span>
+        {expanded ? "Hide sources" : "Change source"}
+        {!expanded && hiddenSourceCount > 0 && (
+          <span className="quality-toggle-count" aria-hidden="true">
+            {` (${hiddenSourceCount})`}
+          </span>
+        )}
+      </button>
     </section>
   );
 }

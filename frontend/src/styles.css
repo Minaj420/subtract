@@ -42,6 +42,8 @@
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: system-ui, -apple-system, "Arial Narrow", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Media titles only, as on YouTube; bundled with the app (Roboto, OFL). */
+  --font-media-title: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -263,14 +265,6 @@ body {
   letter-spacing: 0.06em;
 }
 
-.analyze-form-subtitle {
-  margin: var(--space-1) 0 0;
-  font-size: 0.875rem;
-  /* --color-text-muted is 4.31:1 on the tinted header strip (fails AA for
-     normal text); --color-text is >=12:1 in both themes. */
-  color: var(--color-text);
-}
-
 /* Same plate language for both panel families (UI_DIRECTION §4): the
    numbered plates are decorative aria-hidden markers, the orange accent is
    the existing checked pair accent/ink-950. */
@@ -303,6 +297,15 @@ body {
 
 .analyze-form-controls > * {
   min-width: 0;
+}
+
+/* Analyze matches the input height and the Download button's type. */
+.analyze-form-controls .button-primary {
+  min-height: 2.6rem;
+  padding-inline: 1.5rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .field {
@@ -514,10 +517,9 @@ button:disabled {
   color: var(--color-danger-text);
 }
 
-/* Analysis result panels (UI_DIRECTION §4): same grammar as the Add Media
+/* Analysis result panel (UI_DIRECTION §4, §4a): same grammar as the Add Media
    panel — raised surface, hairline border, minimal shadow, tinted header
-   strip. `02 Media Preview` and `03 Format & Destination` continue the
-   sequential New Download flow. */
+   strip. One `02 Media Preview & Output` panel holds both subsections. */
 .result-panel {
   border: var(--border-default);
   border-radius: var(--radius-panel);
@@ -543,18 +545,6 @@ button:disabled {
   letter-spacing: 0.06em;
 }
 
-.result-panel-heading {
-  min-width: 0;
-}
-
-.result-panel-subtitle {
-  margin: var(--space-1) 0 0;
-  font-size: 0.875rem;
-  /* Same pair as the Add Media subtitle: --color-text on the tinted strip
-     (>=12:1 in both themes); --color-text-muted would fall below AA there. */
-  color: var(--color-text);
-}
-
 .result-panel-body {
   display: flex;
   flex-direction: column;
@@ -564,9 +554,215 @@ button:disabled {
 
 .analysis-result {
   margin-top: var(--space-6);
+}
+
+/* Only the New Download page may use a wider shell; other routes keep 72rem. */
+.app-main:has(> .new-download-page) {
+  max-width: 96rem;
+}
+
+/* One column by default: preview, settings, Download in DOM order. No `order`
+   or explicit placement anywhere, so visual and keyboard order stay equal. */
+.result-preview,
+.result-output,
+.result-column {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.result-output {
+  gap: var(--space-3);
+}
+
+/* Source controls and output/destination sit side by side only when both fit;
+   otherwise they stack, without a viewport breakpoint. */
+.result-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.result-column {
+  flex: 1 1 14rem;
+  gap: var(--space-3);
+}
+
+/* Fieldsets default to min-content width, which would defeat shrinking. */
+.result-output fieldset {
+  min-width: 0;
+  margin: 0;
+}
+
+/* Download sits directly under Save to; a growing quality list never pushes
+   it away from the settings it confirms. */
+.result-download {
+  margin-top: var(--space-2);
+}
+
+/* Inline icon before a button label; sized to the label's text. */
+.button-icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.result-download .button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  min-height: 3rem;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Panels clip (overflow: hidden), so long unbroken text must wrap at every
+   width instead of being cut off: two titles sharing a long prefix must stay
+   distinguishable by their suffix. Flex children default to min-width: auto,
+   so the row, its label and the title must each be allowed to shrink. */
+.analysis-result .item-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.analysis-result .collection-preview li {
+  min-width: 0;
+}
+
+.analysis-result .collection-preview .format-option {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* One line per item at every width: the title column shrinks and wraps,
+   the number and duration keep their size; a reason note gets its own row. */
+.analysis-result .collection-item .format-option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-2);
+}
+
+.analysis-result .collection-item .format-option > .muted-note {
+  grid-column: 3 / -1;
+}
+
+.collection-item input[type="checkbox"] {
+  accent-color: var(--color-accent-ui);
+}
+
+/* Preview metadata only (uploader / duration in .result-meta): may wrap,
+   with long words broken. Collection-row durations keep nowrap. */
+.analysis-result .result-meta .meta-item {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Wide viewports (UI_DIRECTION §4a): preview left, settings right inside the
+   one panel, split by a hairline. Zero-min tracks let content shrink. */
+@media (min-width: 64rem) {
+  .result-layout {
+    display: grid;
+    /* Three reading columns: media | Audio-Video and quality | output,
+       destination and Download. The output side holds two equal columns. */
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "info info"
+      "thumb output"
+      "list output";
+    align-items: start;
+  }
+
+  /* The preview's parts become grid items: the title band across the full
+     panel width first, then artwork top left with a collection list under
+     it. Visual order matches the DOM (title, artwork, list, controls). */
+  .result-layout > .result-preview,
+  .result-preview > .result-header {
+    display: contents;
+  }
+
+  .result-preview .result-thumb {
+    grid-area: thumb;
+  }
+
+  .result-preview .collection-preview {
+    grid-area: list;
+    min-width: 0;
+    margin-top: var(--space-3);
+  }
+
+  .result-output {
+    grid-area: output;
+  }
+
+  /* Title band: a second strip of the panel itself, edge to edge right under
+     the heading strip (same tint, split by the heading's hairline), holding
+     the title, source badges, channel and duration. */
+  /* Symmetric rhythm: the same space above the columns (under the title
+     strip) as below them (panel padding). No row gaps, so an empty
+     collection-list row never adds hidden space under the artwork. */
+  .result-panel-body.result-layout {
+    row-gap: 0;
+    padding-top: 0;
+    padding-bottom: var(--space-4);
+  }
+
+  .result-preview .result-heading {
+    grid-area: info;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0 calc(-1 * var(--space-4)) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-default);
+    background: var(--color-surface-tint);
+  }
+
+  .result-preview .result-heading h3 {
+    flex: 1 1 24rem;
+    margin: 0;
+  }
+
+  /* The settings grid fills the output column, so the hairline between
+     quality and output runs as long as the one beside the artwork. */
+  .result-settings {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+
+  .result-settings > .result-column + .result-column {
+    align-self: stretch;
+    padding-left: var(--space-4);
+    border-left: var(--border-default);
+  }
+
+  .result-output {
+    align-self: stretch;
+    padding-left: var(--space-4);
+    border-left: var(--border-default);
+  }
+
+  /* Artwork fills its column at its own aspect ratio. */
+  .result-preview .result-thumb {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 16rem;
+    object-fit: contain;
+  }
 }
 
 .result-header {
@@ -586,10 +782,12 @@ button:disabled {
   min-width: 0;
 }
 
-/* The media title sits inside the Media Preview panel under the panel
-   heading, so it is an h3 in the document outline. */
+/* The media title sits inside the result panel under the panel heading, so
+   it is an h3 in the document outline. */
 .result-heading h3 {
   margin: 0 0 var(--space-2);
+  font-family: var(--font-media-title);
+  font-weight: 700;
   font-size: 1.15rem;
   overflow-wrap: anywhere;
 }
@@ -716,31 +914,71 @@ button:disabled {
   font-size: 0.8em;
 }
 
+/* YouTube-style 4K / HD marker beside the resolution. */
+.quality-badge {
+  margin-left: 0.1em;
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Marks the ceiling row that is also Best Available (the default). */
+.quality-best {
+  margin-left: 0.35em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-control);
+  font-size: 0.7em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  vertical-align: 0.1em;
+}
+
 .quality-detail {
   font-size: 0.875rem;
   color: var(--color-text);
 }
 
 /* Single Audio source selector: compact summary + disclosure (PRODUCT_SPEC §8). */
-.audio-source-summary {
+.audio-source {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
+  flex-direction: column;
 }
 
+/* Collapsed summary drawn as the selected quality row (orange, filled dot);
+   it is text, not a control: the radios appear only when expanded. */
 .audio-source-current {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 0.95rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-ink-950);
+  font-weight: 700;
+}
+
+.audio-source-current::before {
+  content: "";
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--color-ink-950);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-ink-950) 0 38%, transparent 42%);
+}
+
+/* Change / Hide sources: the list's last row, like `More qualities`. */
+.audio-source-toggle {
+  margin-top: 0.2rem;
 }
 
 .audio-source-options {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 
 .audio-source-options[hidden] {
@@ -755,9 +993,12 @@ button:disabled {
 }
 
 .audio-source-codec legend {
+  margin-bottom: 0.2rem;
   padding: 0;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 /* Container is secondary information next to bitrate and size; like
@@ -765,6 +1006,10 @@ button:disabled {
 .audio-source-container {
   font-size: 0.8rem;
   color: var(--color-text);
+}
+
+.quality-item:has(input:checked) .audio-source-container {
+  color: var(--color-ink-950);
 }
 
 .destination-group {
@@ -798,6 +1043,244 @@ button:disabled {
 
 .destination-disabled {
   opacity: 0.55;
+}
+
+/* Output controls (Reference III): Audio / Video as a segmented control,
+   source quality as a compact grid, output format and destination as native
+   selects. Real radios/selects stay underneath; only the look changes. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.setting-label {
+  margin: 0 0 0.35rem;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text);
+}
+
+.setting-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.setting-field .setting-label {
+  margin: 0;
+}
+
+.setting-select {
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.setting-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* Long explanatory notes in the output column read as secondary hints. */
+.result-output .muted-note {
+  font-size: 0.8rem;
+}
+
+.setting-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.setting-check input {
+  accent-color: var(--color-accent-ui);
+}
+
+.segmented {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.segmented-option {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-tint);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.segmented-option + .segmented-option {
+  border-left-width: 0;
+}
+
+/* :first/last-of-type, not -child: the fieldset's hidden legend comes first. */
+.segmented-option:first-of-type {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.segmented-option:last-of-type {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+/* The radio stays in the tab order and the accessibility tree; it covers
+   its segment invisibly so clicks anywhere on the segment hit it. */
+.segmented-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.segmented-option:has(input:checked) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-ink-950);
+}
+
+.segmented-option:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+  z-index: 1;
+}
+
+.segmented-option:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.quality-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.quality-grid,
+.format-group ul.quality-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2rem;
+}
+
+/* `More qualities` (a .button-toggle) under the one-column list; the list
+   grows downward, never sideways. */
+/* `More qualities` as the last row of the quality list: same size and
+   alignment as a quality row, with ▾ / ▴ where the radio would be. */
+.quality-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.quality-toggle:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+}
+
+/* Same footprint as the radio input so labels line up with the rows above. */
+.quality-toggle-marker {
+  flex: none;
+  width: 1rem;
+  text-align: center;
+}
+
+
+.quality-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-tint);
+  cursor: pointer;
+}
+
+.quality-item input[type="radio"] {
+  accent-color: var(--color-accent-ui);
+}
+
+/* Radio and label stay on one line; a narrow column drops the grid to one
+   track instead of breaking a cell. Secondary facts may still wrap. */
+.quality-item.format-option,
+.quality-item .format-option {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+/* Selected row: the accent/ink-950 checked pair in both themes. */
+.quality-item:has(input:checked) {
+  background: var(--color-accent);
+  color: var(--color-ink-950);
+  font-weight: 700;
+}
+
+.quality-item:has(input:checked) .quality-detail {
+  color: var(--color-ink-950);
+}
+
+.quality-item:has(input:checked) input[type="radio"] {
+  accent-color: var(--color-ink-950);
+}
+
+/* The global accent outline vanishes on the orange selected row: draw the
+   focus indicator in ink-950 (both themes) inside the row's edge instead.
+   Unselected rows keep the global outline. */
+.quality-item:has(input:checked:focus-visible) {
+  outline: 2px solid var(--color-ink-950);
+  outline-offset: -4px;
+}
+
+.quality-item input[type="radio"]:checked:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -911,10 +1394,16 @@ button:disabled {
   gap: var(--space-2);
 }
 
-.activity-toggle {
+/* Standard disclosure toggle (UI_DIRECTION §5): the quiet button with a
+   short uppercase label and a ▾ / ▴ marker. Used by More qualities, Change
+   source and Activity. */
+.button-toggle {
   align-self: flex-start;
   padding: 0.3rem 0.7rem;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .activity-list {
@@ -1434,7 +1923,7 @@ button:disabled {
   }
 
   .result-thumb {
-    width: 7rem;
+    width: 9.5rem;
   }
 }
 
@@ -1444,7 +1933,7 @@ button:disabled {
   }
 
   button,
-  .activity-toggle {
+  .button-toggle {
     min-height: 44px;
   }
 
@@ -1459,8 +1948,56 @@ button:disabled {
   }
 
   .field input,
-  .field select {
+  .field select,
+  .setting-select {
     font-size: 16px;
     min-height: 44px;
+  }
+
+  .segmented-option,
+  .quality-item,
+  .quality-toggle,
+  .setting-check {
+    min-height: 44px;
+  }
+
+  /* Outranks `.analyze-form-controls .button-primary` (2.6rem) above. */
+  .analyze-form-controls .button-primary {
+    min-height: 44px;
+  }
+}
+
+/* Desktop density (fine pointer, wide viewport): a slightly smaller root
+   keeps the whole New Download flow on a laptop screen at 100% zoom. It is a
+   percentage, so the reader's own browser font setting still scales it.
+   Phones and touch screens keep the 16px base (no focus zoom). */
+@media (min-width: 64rem) and (pointer: fine) {
+  html {
+    font-size: 87.5%;
+  }
+
+  body {
+    line-height: 1.4;
+  }
+
+  .analyze-form-header,
+  .result-panel-header {
+    padding-block: var(--space-2);
+  }
+
+  .analyze-form-controls {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .result-panel-body {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .analysis-result {
+    margin-top: var(--space-4);
+  }
+
+  .app-main:has(> .new-download-page) {
+    padding-top: var(--space-4);
   }
 }

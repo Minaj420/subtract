@@ -13,6 +13,7 @@ import vimeoIcon from "../src/assets/platforms/vimeo.svg";
 import xIcon from "../src/assets/platforms/x.svg";
 import youtubeIcon from "../src/assets/platforms/youtube.svg";
 import youtubeMusicIcon from "../src/assets/platforms/youtubemusic.svg";
+import { chooseOption, isSelected, optionName } from "./selectOptions";
 
 type FetchHandler = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -813,7 +814,7 @@ describe("NewDownloadPage", () => {
     expect(screen.getByText("YouTube", { selector: ".badge-platform" })).toBeInTheDocument();
     expect(screen.getByText("Test Channel")).toBeInTheDocument();
     expect(screen.getByText("3:25")).toBeInTheDocument();
-    expect(screen.getByText("Best Available")).toBeInTheDocument();
+    expect(screen.getByText("Best", { selector: ".quality-best" })).toBeInTheDocument();
     // Only the selected kind's sources are shown: Video by default here.
     expect(screen.queryByText(/~160 kbps/)).not.toBeInTheDocument();
     await chooseMode(user, "Audio");
@@ -874,16 +875,21 @@ describe("NewDownloadPage", () => {
     expect(badge.querySelector("img")).toBeNull();
   });
 
-  it("organizes the result into a Media Preview and a Format & Destination panel", async () => {
+  it("organizes preview and output settings inside one result panel", async () => {
     okHealthHandler(() => Promise.resolve(jsonResponse(singleResult)));
     const { user } = await renderNewDownload();
 
     await fillAndSubmit(user, singleResult.original_url);
     await screen.findByText("Test Video");
 
-    // Sequential plates continue the Add Media panel (01) and stay decorative.
+    // One decorative plate continues the Add Media panel (01); there is no 03.
     expect(screen.getByText("02")).toHaveAttribute("aria-hidden", "true");
-    expect(screen.getByText("03")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText("03")).not.toBeInTheDocument();
+
+    const panel = screen.getByRole("region", { name: "Media Preview & Output" });
+    expect(
+      within(panel).getByRole("heading", { name: "Media Preview & Output", level: 2 }),
+    ).toBeInTheDocument();
 
     const preview = screen.getByRole("region", { name: "Media Preview" });
     expect(
@@ -920,12 +926,36 @@ describe("NewDownloadPage", () => {
     // Preserved selection semantics: first format selected by default,
     // App Library is the default destination; without a readable settings
     // snapshot no Plex destination is selectable; Download is enabled.
-    expect(within(selection).getByRole("radio", { name: /Best Available/ })).toBeChecked();
-    expect(within(selection).getByRole("radio", { name: "App Library" })).toBeChecked();
-    expect(within(selection).getByRole("radio", { name: "Plex Music" })).toBeDisabled();
-    expect(within(selection).getByRole("radio", { name: "Plex Videos" })).toBeDisabled();
+    expect(within(selection).getByRole("radio", { name: /^1080p HD Best$/ })).toBeChecked();
+    expect(isSelected(within(selection).getByRole("option", { name: optionName("App Library") }))).toBe(true);
+    expect(within(selection).getByRole("option", { name: optionName("Plex Music") })).toBeDisabled();
+    expect(within(selection).getByRole("option", { name: optionName("Plex Videos") })).toBeDisabled();
     const download = within(selection).getByRole("button", { name: "Download" });
     expect(download).toBeEnabled();
+    // The stepped download glyph is decorative: hidden, never in the name.
+    const icon = download.querySelector("svg");
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+
+    // Semantic DOM / keyboard order stays URL → Analyze → preview → output →
+    // Download; placement is CSS-only (geometry is not asserted here).
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const urlInput = screen.getByLabelText("URL");
+    const analyze = screen.getByRole("button", { name: "Analyze" });
+    expect(follows(urlInput, analyze)).toBe(true);
+    expect(follows(analyze, preview)).toBe(true);
+    expect(follows(preview, selection)).toBe(true);
+    expect(follows(within(selection).getByRole("group", { name: "Output format" }), download))
+      .toBe(true);
+    expect(follows(within(selection).getByRole("group", { name: "Save to" }), download))
+      .toBe(true);
+    const result = screen.getByRole("article", { name: "Analysis result" });
+    expect(result).toContainElement(panel);
+    expect(panel).toContainElement(preview);
+    expect(panel).toContainElement(selection);
+    expect(result).not.toContainElement(urlInput);
+    expect(result).not.toContainElement(analyze);
   });
 
   it("shows a loading state while analyzing", async () => {
@@ -1155,16 +1185,15 @@ describe("NewDownloadPage", () => {
 
     const selection = screen.getByRole("region", { name: "Format & Destination" });
     // Skip the leading Audio / Video mode radios.
-    const videoGroup = within(selection).getAllByRole("radio").slice(2, 5);
-    // Best Available first, then short-edge ceilings the source supports,
+    const videoGroup = within(selection).getAllByRole("radio").slice(2, 4);
+    // Best merged into the top ceiling, then the other short-edge ceilings the source supports,
     // highest to lowest; no sizes or raw label text in the rows.
     expect(videoGroup.map((radio) => radio.closest("label")?.textContent)).toEqual([
-      "Best Available",
-      "Up to 1080p",
-      "Up to 720p",
+      "1080p HD Best",
+      "720p",
     ]);
-    // Secondary file size per concrete row (Best and Up to 1080p share a format).
-    expect(within(selection).getAllByText("90.6 MiB")).toHaveLength(2);
+    // Secondary file size per concrete row (Best is the 1080p format: one merged row).
+    expect(within(selection).getAllByText("90.6 MiB")).toHaveLength(1);
     expect(within(selection).getAllByText("28.6 MiB")).toHaveLength(1);
     // Low-level stream details never reach the primary video list.
     for (const radio of videoGroup) {
@@ -1182,8 +1211,8 @@ describe("NewDownloadPage", () => {
     const { user } = await renderNewDownload();
 
     await analyzeSingleResult(user);
-    const bestVariant = screen.getByRole("radio", { name: /Best Available/ });
-    const resolutionVariant = screen.getByRole("radio", { name: "Up to 720p" });
+    const bestVariant = screen.getByRole("radio", { name: /^1080p HD Best$/ });
+    const resolutionVariant = screen.getByRole("radio", { name: "720p" });
     // The first offered format (Best Available) is the default selection.
     expect(bestVariant).toBeChecked();
 
@@ -1279,7 +1308,7 @@ describe("NewDownloadPage", () => {
     }
 
     const saveTo = () => screen.getByRole("group", { name: "Save to" });
-    const radio = (name: string) => within(saveTo()).getByRole("radio", { name });
+    const radio = (name: string) => within(saveTo()).getByRole("option", { name: optionName(name) });
 
     it("offers only the Plex destination that fits the media kind and posts it", async () => {
       const fetchMock = plexHandler();
@@ -1288,17 +1317,17 @@ describe("NewDownloadPage", () => {
 
       // Video default: Plex Videos fits, Plex Music does not.
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
       expect(radio("Plex Music")).toBeDisabled();
-      expect(radio("Plex Music")).toHaveAccessibleDescription("Audio only");
-      expect(radio("Plex Videos")).toHaveAccessibleDescription("Video only");
+      expect(radio("Plex Music")).toHaveTextContent("Audio only");
+      expect(radio("Plex Videos")).toHaveTextContent("Video only");
 
       await chooseMode(user, "Audio");
       expect(audioSource()).toHaveTextContent(AUDIO_SUMMARY);
       expect(radio("Plex Music")).toBeEnabled();
       expect(radio("Plex Videos")).toBeDisabled();
-      await user.click(radio("Plex Music"));
-      expect(radio("Plex Music")).toBeChecked();
+      await chooseOption(user, radio("Plex Music"));
+      expect(isSelected(radio("Plex Music"))).toBe(true);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(await screen.findByText("Queued")).toBeInTheDocument();
@@ -1311,7 +1340,7 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
 
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(await screen.findByText("Queued")).toBeInTheDocument();
       expect(postedDestination(fetchMock)).toBe("plex_video");
@@ -1324,17 +1353,17 @@ describe("NewDownloadPage", () => {
 
       await chooseMode(user, "Audio");
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
-      expect(radio("Plex Music")).toBeChecked();
+      await chooseOption(user, radio("Plex Music"));
+      expect(isSelected(radio("Plex Music"))).toBe(true);
 
       // Audio -> video: the Plex Music choice no longer fits.
       await chooseMode(user, "Video");
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
       expect(radio("Plex Music")).toBeDisabled();
       // Back to audio: the dropped choice never comes back.
       await chooseMode(user, "Audio");
-      expect(radio("App Library")).toBeChecked();
-      expect(radio("Plex Music")).not.toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
+      expect(isSelected(radio("Plex Music"))).toBe(false);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(await screen.findByText("Queued")).toBeInTheDocument();
@@ -1346,12 +1375,12 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
-      await user.click(radio("Plex Videos"));
-      expect(radio("Plex Videos")).toBeChecked();
+      await chooseOption(user, radio("Plex Videos"));
+      expect(isSelected(radio("Plex Videos"))).toBe(true);
 
       await user.click(screen.getByRole("button", { name: "Analyze" }));
-      await waitFor(() => expect(radio("App Library")).toBeChecked());
-      expect(radio("Plex Videos")).not.toBeChecked();
+      await waitFor(() => expect(isSelected(radio("App Library"))).toBe(true));
+      expect(isSelected(radio("Plex Videos"))).toBe(false);
     });
 
     const COPY = "Keep a copy in App Library";
@@ -1372,14 +1401,14 @@ describe("NewDownloadPage", () => {
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
       noCopyBox();
 
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       expect(copyBox()).not.toBeChecked();
       expect(copyBox()).toBeEnabled();
-      await user.click(radio("App Library"));
+      await chooseOption(user, radio("App Library"));
       noCopyBox();
 
       await chooseMode(user, "Audio");
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(copyBox()).not.toBeChecked();
     });
 
@@ -1396,7 +1425,7 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       await user.click(copyBox());
       expect(copyBox()).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -1410,7 +1439,7 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(await screen.findByText("Queued")).toBeInTheDocument();
       expect(postedBody(fetchMock)).not.toHaveProperty("library_copy");
@@ -1422,7 +1451,7 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
       await chooseMode(user, "Audio");
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(
         within(saveTo()).queryByRole("checkbox", {
           name: "Save selected tracks to one album folder",
@@ -1440,27 +1469,27 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
       await waitFor(() => expect(radio("Plex Videos")).toBeEnabled());
 
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       await user.click(copyBox());
-      await user.click(radio("App Library"));
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("App Library"));
+      await chooseOption(user, radio("Plex Videos"));
       expect(copyBox()).not.toBeChecked();
 
       await user.click(copyBox());
       await chooseMode(user, "Audio");
-      await user.click(radio("Plex Music"));
+      await chooseOption(user, radio("Plex Music"));
       expect(copyBox()).not.toBeChecked();
 
       await user.click(copyBox());
       await chooseMode(user, "Video");
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       expect(copyBox()).not.toBeChecked();
 
       await user.click(copyBox());
       await user.click(screen.getByRole("button", { name: "Analyze" }));
-      await waitFor(() => expect(radio("App Library")).toBeChecked());
+      await waitFor(() => expect(isSelected(radio("App Library"))).toBe(true));
       noCopyBox();
-      await user.click(radio("Plex Videos"));
+      await chooseOption(user, radio("Plex Videos"));
       expect(copyBox()).not.toBeChecked();
     });
 
@@ -1471,11 +1500,11 @@ describe("NewDownloadPage", () => {
       await chooseMode(user, "Audio");
 
       await waitFor(() =>
-        expect(radio("Plex Music")).toHaveAccessibleDescription("Not available — see Settings"),
+        expect(radio("Plex Music")).toHaveTextContent("Not available — see Settings"),
       );
       expect(radio("Plex Music")).toBeDisabled();
       expect(radio("Plex Videos")).toBeDisabled();
-      expect(radio("App Library")).toBeChecked();
+      expect(isSelected(radio("App Library"))).toBe(true);
     });
   });
 
@@ -1532,14 +1561,13 @@ describe("NewDownloadPage", () => {
           video("video-1920", 1080, 1920, "1920p"),
         ),
       );
-      expect(videoRows()).toEqual(["Best Available", "Up to 1080p"]);
+      expect(videoRows()).toEqual(["Best Available", "1080p HD"]);
       expect(screen.queryByText(/1920p/)).not.toBeInTheDocument();
-      // Selected row reveals the reliable real source size.
-      expect(screen.getByText("Source 1080×1920")).toBeInTheDocument();
+      // The exact source size is Library information, not a quality row fact.
+      expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
 
-      await user.click(quality("Up to 1080p"));
-      expect(quality("Up to 1080p")).toBeChecked();
-      expect(screen.getByText("Source 1080×1920")).toBeInTheDocument();
+      await user.click(quality("1080p HD"));
+      expect(quality("1080p HD")).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
       expect(postedBodies(fetchMock)).toEqual([
@@ -1554,11 +1582,10 @@ describe("NewDownloadPage", () => {
 
     it("defaults to Best Available and posts the video-best variant", async () => {
       const { fetchMock, user } = await analyzeWith(singleResult);
-      expect(quality("Best Available")).toBeChecked();
-      expect(quality("Up to 1080p")).not.toBeChecked();
-      expect(quality("Up to 720p")).not.toBeChecked();
-      // Source facts of the selected row only; small and exact.
-      expect(screen.getByText("Source 1920×1080")).toBeInTheDocument();
+      expect(quality("1080p HD Best")).toBeChecked();
+      expect(screen.queryByRole("radio", { name: "Best Available" })).not.toBeInTheDocument();
+      expect(quality("720p")).not.toBeChecked();
+      expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
       expect(screen.queryByText(/Exact/i)).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -1575,6 +1602,7 @@ describe("NewDownloadPage", () => {
           video("video-608", 1080, 608),
         ),
       );
+      // Not exactly 720: the "Up to" caution stays.
       expect(videoRows()).toEqual(["Best Available", "Up to 720p"]);
     });
 
@@ -1582,7 +1610,8 @@ describe("NewDownloadPage", () => {
       await analyzeWith(
         resultWith(video("video-best", 1526, 858), video("video-858", 1526, 858), video("video-480", 854, 480)),
       );
-      expect(videoRows()).toEqual(["Best Available", "Up to 1080p", "Up to 720p", "Up to 480p"]);
+      // Only the exact 480 row drops the caution.
+      expect(videoRows()).toEqual(["Best Available", "Up to 1080p HD", "Up to 720p", "480p"]);
     });
 
     it("ends the ceiling list at 2160 for a larger source while Best may be higher", async () => {
@@ -1593,8 +1622,7 @@ describe("NewDownloadPage", () => {
           video("video-2160", 3840, 2160),
         ),
       );
-      expect(videoRows()).toEqual(["Best Available", "Up to 2160p"]);
-      expect(screen.getByText("Source 7680×4320")).toBeInTheDocument();
+      expect(videoRows()).toEqual(["Best Available", "2160p 4K"]);
     });
 
     it("offers only Best Available when no reliable dimension exists", async () => {
@@ -1613,6 +1641,7 @@ describe("NewDownloadPage", () => {
       const { user } = await analyzeWith(
         resultWith(video("video-best", null, 720), video("video-720", null, 720)),
       );
+      // One known dimension is an upper bound, never an exact size.
       expect(videoRows()).toEqual(["Best Available", "Up to 720p"]);
       await user.click(quality("Up to 720p"));
       expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
@@ -1626,13 +1655,13 @@ describe("NewDownloadPage", () => {
           video("video-480", 854, 480),
         ),
       );
-      expect(videoRows()).toEqual(["Best Available", "Up to 1080p", "Up to 720p", "Up to 480p"]);
+      expect(videoRows()).toEqual(["Best Available", "1080p HD", "Up to 720p", "480p"]);
       await user.click(quality("Up to 720p"));
       expect(quality("Up to 720p")).toBeChecked();
-      expect(quality("Up to 480p")).not.toBeChecked();
-      expect(quality("Up to 1080p")).not.toBeChecked();
-      await user.click(quality("Up to 480p"));
-      expect(quality("Up to 480p")).toBeChecked();
+      expect(quality("480p")).not.toBeChecked();
+      expect(quality("1080p HD")).not.toBeChecked();
+      await user.click(quality("480p"));
+      expect(quality("480p")).toBeChecked();
       expect(quality("Up to 720p")).not.toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -1648,8 +1677,8 @@ describe("NewDownloadPage", () => {
           video("video-second", 1280, 720),
         ),
       );
-      expect(videoRows()).toEqual(["Best Available", "Up to 720p"]);
-      await user.click(quality("Up to 720p"));
+      expect(videoRows()).toEqual(["Best Available", "720p"]);
+      await user.click(quality("720p"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
       expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-first" });
@@ -1660,7 +1689,7 @@ describe("NewDownloadPage", () => {
       const concrete = { ...video("video-1080", 1920, 1080), filesize_bytes: null, filesize_approx_bytes: 5_000_000 };
       const small = { ...video("video-480", 854, 480), filesize_bytes: 30_000_000, filesize_approx_bytes: null };
       await analyzeWith(resultWith(best, concrete, small));
-      expect(videoRows()).toEqual(["Best Available", "Up to 1080p", "Up to 720p", "Up to 480p"]);
+      expect(videoRows()).toEqual(["Best Available", "1080p HD", "Up to 720p", "480p"]);
       // Best + 1080 use the approximate size; 720 and 480 both resolve to the 480 format.
       expect(screen.getAllByText("~4.8 MiB")).toHaveLength(2);
       expect(screen.getAllByText("28.6 MiB")).toHaveLength(2);
@@ -1668,10 +1697,129 @@ describe("NewDownloadPage", () => {
       expect(quality("Up to 720p")).toHaveAccessibleDescription("28.6 MiB");
     });
 
-    it("associates the selected source size with its radio", async () => {
-      await analyzeWith(resultWith(video("video-best", 1080, 1920), video("video-v", 1080, 1920)));
-      expect(quality("Best Available")).toHaveAccessibleDescription(/Source 1080×1920/);
-      expect(quality("Up to 1080p")).not.toHaveAccessibleDescription(/Source/);
+    it("marks 4K and HD like a familiar player and never describes a row with its source size", async () => {
+      const { user } = await analyzeWith(
+        resultWith(
+          video("video-best", 3840, 2160),
+          video("video-2160", 3840, 2160),
+          video("video-1440", 2560, 1440),
+          video("video-1080", 1920, 1080),
+          video("video-720", 1280, 720),
+        ),
+      );
+      // 1440 is not a common ceiling: it sits behind More qualities.
+      expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p"]);
+      await user.click(screen.getByRole("button", { name: "More qualities" }));
+      expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p"]);
+      expect(quality("Best Available")).not.toHaveAccessibleDescription(/Source/);
+      expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
+    });
+
+    it("merges Best Available into the top row when it is the same source format and posts video-best", async () => {
+      const { fetchMock, user } = await analyzeWith(
+        resultWith(
+          { ...video("video-best", 3840, 2160), format_id: "625" },
+          { ...video("video-2160", 3840, 2160), format_id: "625" },
+          { ...video("video-1080", 1920, 1080), format_id: "270" },
+        ),
+      );
+      expect(videoRows()).toEqual(["2160p 4K Best", "1080p HD"]);
+      await user.click(screen.getByRole("button", { name: "More qualities" }));
+      expect(videoRows()).toEqual(["2160p 4K Best", "Up to 1440p HD", "1080p HD"]);
+      expect(quality("2160p 4K Best")).toBeChecked();
+      await user.click(screen.getByRole("button", { name: "Download" }));
+      await screen.findByText("Queued");
+      expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-best" });
+    });
+
+    it("keeps a separate Best Available row when the top ceiling is a different source format", async () => {
+      await analyzeWith(
+        resultWith(
+          { ...video("video-best", 3840, 2160), format_id: "701" },
+          { ...video("video-2160", 3840, 2160), format_id: "625" },
+        ),
+      );
+      expect(videoRows()).toEqual(["Best Available", "2160p 4K"]);
+      expect(screen.queryByText("Best", { selector: ".quality-best" })).not.toBeInTheDocument();
+    });
+
+    describe("More qualities", () => {
+      const fullLadder = () =>
+        resultWith(
+          video("video-best", 3840, 2160),
+          video("video-2160", 3840, 2160),
+          video("video-1440", 2560, 1440),
+          video("video-1080", 1920, 1080),
+          video("video-720", 1280, 720),
+          video("video-480", 854, 480),
+          video("video-360", 640, 360),
+          video("video-240", 426, 240),
+          video("video-144", 256, 144),
+        );
+      const moreButton = () => screen.queryByRole("button", { name: /qualities/ });
+
+      it("shows the common qualities first and reveals the rest in the same column", async () => {
+        const { user } = await analyzeWith(fullLadder());
+        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p", "480p"]);
+        expect(moreButton()).toHaveAccessibleName("More qualities");
+        expect(moreButton()).toHaveAttribute("aria-expanded", "false");
+
+        await user.click(moreButton()!);
+        expect(videoRows()).toEqual([
+          "Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p", "360p", "240p", "144p",
+        ]);
+        expect(moreButton()).toHaveAccessibleName("Fewer qualities");
+        expect(moreButton()).toHaveAttribute("aria-expanded", "true");
+      });
+
+      it("keeps a selected extra row visible after closing and posts it", async () => {
+        const { fetchMock, user } = await analyzeWith(fullLadder());
+        await user.click(moreButton()!);
+        await user.click(quality("360p"));
+        await user.click(moreButton()!);
+        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p", "480p", "360p"]);
+        expect(quality("360p")).toBeChecked();
+        await user.click(screen.getByRole("button", { name: "Download" }));
+        await screen.findByText("Queued");
+        expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-360" });
+      });
+
+      it("keeps the source's top ceiling visible when it is not a common quality", async () => {
+        const { user } = await analyzeWith(
+          resultWith(
+            video("video-best", 2560, 1440),
+            video("video-1440", 2560, 1440),
+            video("video-1080", 1920, 1080),
+            video("video-720", 1280, 720),
+            video("video-480", 854, 480),
+            video("video-360", 640, 360),
+          ),
+        );
+        expect(videoRows()).toEqual(["Best Available", "1440p HD", "1080p HD", "720p", "480p"]);
+        await user.click(moreButton()!);
+        expect(videoRows()).toContain("360p");
+      });
+
+      it("hides a non-common ceiling even when the source has only four ceilings", async () => {
+        const { user } = await analyzeWith(
+          resultWith(
+            video("video-best", 1920, 1080),
+            video("video-1080", 1920, 1080),
+            video("video-720", 1280, 720),
+            video("video-480", 854, 480),
+            video("video-360", 640, 360),
+          ),
+        );
+        expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p"]);
+        expect(moreButton()).toHaveAccessibleName("More qualities");
+        await user.click(moreButton()!);
+        expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p", "360p"]);
+      });
+
+      it("offers no More button when every ceiling already fits", async () => {
+        await analyzeWith(singleResult);
+        expect(moreButton()).not.toBeInTheDocument();
+      });
     });
 
     it("offers Best Available only for a single over-2160 variant", async () => {
@@ -1682,11 +1830,11 @@ describe("NewDownloadPage", () => {
     it("resets the live quality choice on a new analysis, even with a repeated analysis id (storage refused)", async () => {
       refuseStorageWrites();
       const { fetchMock, user } = await analyzeWith(singleResult);
-      await user.click(quality("Up to 720p"));
+      await user.click(quality("720p"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
-      await waitFor(() => expect(quality("Up to 720p")).not.toBeChecked());
+      await waitFor(() => expect(quality("720p")).not.toBeChecked());
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2);
-      expect(quality("Best Available")).toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
       expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-best" });
@@ -1694,15 +1842,15 @@ describe("NewDownloadPage", () => {
 
     it("drops the video choice and keeps Original output when switching to audio and back", async () => {
       const { fetchMock, user } = await analyzeWith(singleResult);
-      await user.click(quality("Up to 720p"));
+      await user.click(quality("720p"));
       await chooseMode(user, "Audio");
       expect(screen.queryByRole("group", { name: "Video formats" })).not.toBeInTheDocument();
       expect(audioSource()).toHaveTextContent("Opus · ~160 kbps");
       expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
       await chooseMode(user, "Video");
       // The old live 720p choice never returns: back at Best Available.
-      expect(quality("Best Available")).toBeChecked();
-      expect(quality("Up to 720p")).not.toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
+      expect(quality("720p")).not.toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
       expect(postedBodies(fetchMock)).toEqual([
@@ -1749,13 +1897,11 @@ describe("NewDownloadPage", () => {
   describe("output format", () => {
     const outputGroup = () => screen.getByRole("group", { name: "Output format" });
     const outputLabels = () =>
-      within(outputGroup())
-        .getAllByRole("radio")
-        .map((radio) => radio.closest("label")?.textContent);
+      within(outputGroup()).getAllByRole("option").map((option) => option.textContent);
     const sourceRadio = (group: string, name: RegExp) =>
       within(screen.getByRole("group", { name: group })).getByRole("radio", { name });
     const outputRadio = (name: string) =>
-      within(outputGroup()).getByRole("radio", { name });
+      within(outputGroup()).getByRole("option", { name: optionName(name) });
     const createBodies = (fetchMock: ReturnType<typeof stubFetch>) =>
       fetchMock.mock.calls
         .filter(([url, init]) => url === "/api/v1/jobs" && init?.method === "POST")
@@ -1767,7 +1913,7 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
 
       expect(outputLabels()).toEqual(["Original", "MP4 (compatible)"]);
-      expect(outputRadio("Original")).toBeChecked();
+      expect(isSelected(outputRadio("Original"))).toBe(true);
       // Output sits under the variant lists, before the destination.
       expect(
         outputGroup().compareDocumentPosition(screen.getByRole("group", { name: "Save to" })) &
@@ -1784,7 +1930,7 @@ describe("NewDownloadPage", () => {
         "Opus",
         "FLAC",
       ]);
-      expect(outputRadio("Original / Best Available")).toBeChecked();
+      expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
 
       // Conversion is framed as compatibility, never as a quality upgrade.
       expect(within(outputGroup()).getByText(/not a quality upgrade/)).toBeInTheDocument();
@@ -1799,7 +1945,7 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
 
       await chooseMode(user, "Audio");
-      await user.click(outputRadio("MP3"));
+      await chooseOption(user, outputRadio("MP3"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -1818,7 +1964,7 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await user.click(outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4 (compatible)"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -1837,10 +1983,10 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await user.click(outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4 (compatible)"));
       // 720p is a muxed variant: still video, so the choice survives.
-      await user.click(sourceRadio("Video formats", /^Up to 720p/));
-      expect(outputRadio("MP4 (compatible)")).toBeChecked();
+      await user.click(sourceRadio("Video formats", /^720p/));
+      expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -1856,12 +2002,12 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
 
       await chooseMode(user, "Audio");
-      await user.click(outputRadio("MP3"));
+      await chooseOption(user, outputRadio("MP3"));
       await chooseMode(user, "Video");
-      expect(outputRadio("Original")).toBeChecked();
+      expect(isSelected(outputRadio("Original"))).toBe(true);
       await chooseMode(user, "Audio");
-      expect(outputRadio("Original / Best Available")).toBeChecked();
-      expect(outputRadio("MP3")).not.toBeChecked();
+      expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
+      expect(isSelected(outputRadio("MP3"))).toBe(false);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -1877,13 +2023,13 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await user.click(outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4 (compatible)"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       // The stale MP4 choice is still checked until the new analysis lands.
-      await waitFor(() => expect(outputRadio("MP4 (compatible)")).not.toBeChecked());
+      await waitFor(() => expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(false));
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2);
-      expect(outputRadio("Original")).toBeChecked();
-      expect(outputRadio("MP4 (compatible)")).not.toBeChecked();
+      expect(isSelected(outputRadio("Original"))).toBe(true);
+      expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(false);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -1902,11 +2048,11 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await user.click(outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4 (compatible)"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
       for (const radio of [
-        ...within(outputGroup()).getAllByRole("radio"),
+        ...within(outputGroup()).getAllByRole("option"),
         ...within(screen.getByRole("group", { name: "Audio / Video" })).getAllByRole("radio"),
         ...within(screen.getByRole("group", { name: "Video formats" })).getAllByRole("radio"),
       ]) {
@@ -1948,10 +2094,10 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await user.click(outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4 (compatible)"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(await screen.findByText("This output is not available for that source.")).toBeInTheDocument();
-      expect(outputRadio("MP4 (compatible)")).toBeChecked();
+      expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
       expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
       expect(createBodies(fetchMock)).toHaveLength(1);
     });
@@ -1997,7 +2143,7 @@ describe("NewDownloadPage", () => {
     const quality = (name: string) =>
       within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name });
     const output = (name: string) =>
-      within(screen.getByRole("group", { name: "Output format" })).getByRole("radio", { name });
+      within(screen.getByRole("group", { name: "Output format" })).getByRole("option", { name: optionName(name) });
     const bodies = (fetchMock: ReturnType<typeof stubFetch>) =>
       fetchMock.mock.calls
         .filter(([url, init]) => url === "/api/v1/jobs" && init?.method === "POST")
@@ -2015,8 +2161,8 @@ describe("NewDownloadPage", () => {
     it("restores quality and output after a remount and stores no snapshot identity", async () => {
       flow(singleResult);
       let user = await open();
-      await user.click(quality("Up to 720p"));
-      await user.click(output("MP4 (compatible)"));
+      await user.click(quality("720p"));
+      await chooseOption(user, output("MP4 (compatible)"));
       expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(
         stored({ videoQuality: "ceiling-720", outputProfile: "mp4" }),
       );
@@ -2028,8 +2174,8 @@ describe("NewDownloadPage", () => {
       cleanup();
       const second = flow(singleResult);
       user = await open();
-      expect(quality("Up to 720p")).toBeChecked();
-      expect(output("MP4 (compatible)")).toBeChecked();
+      expect(quality("720p")).toBeChecked();
+      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
       await download(user);
       expect(bodies(second)).toEqual([
         {
@@ -2044,15 +2190,15 @@ describe("NewDownloadPage", () => {
     it("applies the remembered choice to a new analysis in the same mount, repeated id included", async () => {
       const fetchMock = flow(singleResult);
       const user = await open();
-      await user.click(quality("Up to 720p"));
-      await user.click(output("MP4 (compatible)"));
-      await user.click(quality("Best Available"));
+      await user.click(quality("720p"));
+      await chooseOption(user, output("MP4 (compatible)"));
+      await user.click(quality("1080p HD Best"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2));
       await screen.findByRole("group", { name: "Output format" });
       // The latest explicit quality (Best) and profile (MP4) come back.
-      expect(quality("Best Available")).toBeChecked();
-      expect(output("MP4 (compatible)")).toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
+      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-best", output_profile: "mp4" });
     });
@@ -2060,12 +2206,12 @@ describe("NewDownloadPage", () => {
     it("matches the remembered quality row to the current variant id of a different analysis", async () => {
       flow(singleResult);
       let user = await open();
-      await user.click(quality("Up to 720p"));
+      await user.click(quality("720p"));
 
       cleanup();
       const second = flow(renamed);
       user = await open();
-      expect(quality("Up to 720p")).toBeChecked();
+      expect(quality("720p")).toBeChecked();
       await download(user);
       expect(bodies(second)[0]).toMatchObject({ variant_id: "alt-video-720", output_profile: "original" });
     });
@@ -2074,8 +2220,8 @@ describe("NewDownloadPage", () => {
       seed(stored({ videoQuality: "ceiling-720", outputProfile: "mp3" }));
       const fetchMock = flow(withoutVariants("video-720"));
       const user = await open();
-      expect(quality("Best Available")).toBeChecked();
-      expect(output("Original")).toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
+      expect(isSelected(output("Original"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-best", output_profile: "original" });
       // Reading and falling back never writes anything back.
@@ -2088,18 +2234,18 @@ describe("NewDownloadPage", () => {
       seed(stored({ videoQuality: "ceiling-720", outputProfile: "mp4" }));
       const fetchMock = flow(singleResult);
       const user = await open();
-      expect(quality("Up to 720p")).toBeChecked();
-      expect(output("MP4 (compatible)")).toBeChecked();
-      await user.click(quality("Best Available"));
-      await user.click(output("Original"));
+      expect(quality("720p")).toBeChecked();
+      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
+      await user.click(quality("1080p HD Best"));
+      await chooseOption(user, output("Original"));
       expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(
         stored({ videoQuality: "best", outputProfile: "original" }),
       );
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2));
       await screen.findByRole("group", { name: "Output format" });
-      expect(quality("Best Available")).toBeChecked();
-      expect(output("Original")).toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
+      expect(isSelected(output("Original"))).toBe(true);
     });
 
     it("applies a remembered MP3 on the first audio selection of a video-default source, then drops it on leaving audio", async () => {
@@ -2107,7 +2253,7 @@ describe("NewDownloadPage", () => {
       let user = await open();
       // The user really selects audio and MP3, which saves MP3.
       await chooseMode(user, "Audio");
-      await user.click(output("MP3"));
+      await chooseOption(user, output("MP3"));
       expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(
         stored({ outputProfile: "mp3" }),
       );
@@ -2116,9 +2262,9 @@ describe("NewDownloadPage", () => {
       const fetchMock = flow(singleResult);
       user = await open();
       // Video default: MP3 is incompatible, so Original.
-      expect(output("Original")).toBeChecked();
+      expect(isSelected(output("Original"))).toBe(true);
       await chooseMode(user, "Audio");
-      expect(output("MP3")).toBeChecked();
+      expect(isSelected(output("MP3"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)).toEqual([
         {
@@ -2135,12 +2281,12 @@ describe("NewDownloadPage", () => {
       const fetchMock = flow(singleResult);
       const user = await open();
       await chooseMode(user, "Audio");
-      expect(output("MP3")).toBeChecked();
+      expect(isSelected(output("MP3"))).toBe(true);
       await chooseMode(user, "Video");
-      expect(output("Original")).toBeChecked();
+      expect(isSelected(output("Original"))).toBe(true);
       await chooseMode(user, "Audio");
-      expect(output("Original / Best Available")).toBeChecked();
-      expect(output("MP3")).not.toBeChecked();
+      expect(isSelected(output("Original / Best Available"))).toBe(true);
+      expect(isSelected(output("MP3"))).toBe(false);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "audio-opus-160", output_profile: "original" });
     });
@@ -2151,11 +2297,11 @@ describe("NewDownloadPage", () => {
       const user = await open();
       // Original is already checked (a click would not be a change): make a
       // real explicit Original choice via MP4 first.
-      await user.click(output("MP4 (compatible)"));
-      await user.click(output("Original"));
+      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("Original"));
       await chooseMode(user, "Audio");
-      expect(output("Original / Best Available")).toBeChecked();
-      expect(output("MP3")).not.toBeChecked();
+      expect(isSelected(output("Original / Best Available"))).toBe(true);
+      expect(isSelected(output("MP3"))).toBe(false);
     });
 
     it("applies a remembered MP4 on the first video selection of an audio-default source, then drops it", async () => {
@@ -2166,16 +2312,16 @@ describe("NewDownloadPage", () => {
       };
       const fetchMock = flow(audioFirst);
       const user = await open();
-      expect(output("Original / Best Available")).toBeChecked();
+      expect(isSelected(output("Original / Best Available"))).toBe(true);
       await chooseMode(user, "Video");
-      await user.click(quality("Up to 720p"));
-      expect(output("MP4 (compatible)")).toBeChecked();
+      await user.click(quality("720p"));
+      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
       await chooseMode(user, "Audio");
-      expect(output("Original / Best Available")).toBeChecked();
+      expect(isSelected(output("Original / Best Available"))).toBe(true);
       await chooseMode(user, "Video");
-      await user.click(quality("Up to 720p"));
-      expect(output("Original")).toBeChecked();
-      expect(output("MP4 (compatible)")).not.toBeChecked();
+      await user.click(quality("720p"));
+      expect(isSelected(output("Original"))).toBe(true);
+      expect(isSelected(output("MP4 (compatible)"))).toBe(false);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-720", output_profile: "original" });
     });
@@ -2188,7 +2334,7 @@ describe("NewDownloadPage", () => {
       await openAudioSources(user);
       await user.click(audioCodecRadio("Opus", /160 kbps/));
       expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
-      await user.click(output("MP3"));
+      await chooseOption(user, output("MP3"));
       const raw = window.localStorage.getItem(STORAGE_KEY) ?? "";
       expect(JSON.parse(raw)).toEqual(stored({ outputProfile: "mp3" }));
       expect(raw).not.toContain("audio-opus-160");
@@ -2222,8 +2368,8 @@ describe("NewDownloadPage", () => {
       seed(raw);
       const fetchMock = flow(singleResult);
       const user = await open();
-      expect(quality("Best Available")).toBeChecked();
-      expect(output("Original")).toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
+      expect(isSelected(output("Original"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-best", output_profile: "original" });
     });
@@ -2235,11 +2381,11 @@ describe("NewDownloadPage", () => {
       refuseStorageWrites();
       const fetchMock = flow(singleResult);
       const user = await open();
-      expect(quality("Best Available")).toBeChecked();
-      await user.click(quality("Up to 720p"));
-      await user.click(output("MP4 (compatible)"));
-      expect(quality("Up to 720p")).toBeChecked();
-      expect(output("MP4 (compatible)")).toBeChecked();
+      expect(quality("1080p HD Best")).toBeChecked();
+      await user.click(quality("720p"));
+      await chooseOption(user, output("MP4 (compatible)"));
+      expect(quality("720p")).toBeChecked();
+      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-720", output_profile: "mp4" });
     });
@@ -2250,7 +2396,7 @@ describe("NewDownloadPage", () => {
       });
       const fetchMock = flow(singleResult);
       const user = await open();
-      await user.click(quality("Up to 720p"));
+      await user.click(quality("720p"));
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-720" });
     });
@@ -2286,7 +2432,7 @@ describe("NewDownloadPage", () => {
         .filter(([url, init]) => url === "/api/v1/jobs" && init?.method === "POST")
         .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
     const output = (name: string) =>
-      within(screen.getByRole("group", { name: "Output format" })).getByRole("radio", { name });
+      within(screen.getByRole("group", { name: "Output format" })).getByRole("option", { name: optionName(name) });
     const download = () => screen.getByRole("button", { name: "Download" });
     const noSources = () => {
       expect(screen.queryByRole("group", { name: "Video formats" })).not.toBeInTheDocument();
@@ -2321,7 +2467,7 @@ describe("NewDownloadPage", () => {
       expect(modeRadio("Audio")).toBeChecked();
       expect(screen.getByRole("group", { name: "Audio source" })).toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "Video formats" })).not.toBeInTheDocument();
-      await user.click(output("MP3"));
+      await chooseOption(user, output("MP3"));
       await user.click(download());
       await screen.findByText("Queued");
       expect(bodies(fetchMock)).toEqual([
@@ -2338,14 +2484,14 @@ describe("NewDownloadPage", () => {
       const { fetchMock, user } = await open(singleResult);
       await chooseMode(user, "Audio");
       expect(
-        within(screen.getByRole("group", { name: "Output format" })).getAllByRole("radio"),
+        within(screen.getByRole("group", { name: "Output format" })).getAllByRole("option"),
       ).toHaveLength(6);
-      await user.click(output("FLAC"));
+      await chooseOption(user, output("FLAC"));
       await chooseMode(user, "Video");
       expect(
-        within(screen.getByRole("group", { name: "Output format" })).getAllByRole("radio"),
+        within(screen.getByRole("group", { name: "Output format" })).getAllByRole("option"),
       ).toHaveLength(2);
-      await user.click(output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4 (compatible)"));
       await user.click(download());
       await screen.findByText("Queued");
       expect(bodies(fetchMock)).toEqual([
@@ -2394,8 +2540,8 @@ describe("NewDownloadPage", () => {
       expect(modeRadio("Video")).toBeChecked();
       expect(screen.queryByRole("group", { name: "Audio source" })).not.toBeInTheDocument();
       const video = within(screen.getByRole("group", { name: "Video formats" }));
-      expect(video.getByRole("radio", { name: "Best Available" })).toBeChecked();
-      await user.click(video.getByRole("radio", { name: "Up to 720p" }));
+      expect(video.getByRole("radio", { name: "1080p HD Best" })).toBeChecked();
+      await user.click(video.getByRole("radio", { name: "720p" }));
       await user.click(download());
       await screen.findByText("Queued");
       expect(bodies(fetchMock)).toEqual([
@@ -2466,20 +2612,20 @@ describe("NewDownloadPage", () => {
       const { fetchMock, user } = await open(ytMusic());
       await chooseMode(user, "Video");
       await user.click(
-        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "Up to 720p" }),
+        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "720p" }),
       );
-      await user.click(output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4 (compatible)"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       await waitFor(() => expect(modeRadio("Audio")).toBeChecked());
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2);
       expect(modeRadio("Video")).not.toBeChecked();
-      expect(output("Original / Best Available")).toBeChecked();
+      expect(isSelected(output("Original / Best Available"))).toBe(true);
 
       await chooseMode(user, "Video");
       expect(
-        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "Best Available" }),
+        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "1080p HD Best" }),
       ).toBeChecked();
-      expect(output("Original")).toBeChecked();
+      expect(isSelected(output("Original"))).toBe(true);
       await user.click(download());
       await screen.findByText("Queued");
       expect(bodies(fetchMock)).toEqual([
@@ -2501,7 +2647,7 @@ describe("NewDownloadPage", () => {
       expect(setItem).not.toHaveBeenCalled();
       expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
       await user.click(
-        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "Up to 720p" }),
+        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "720p" }),
       );
       expect(Object.keys(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}")).sort()).toEqual(
         ["collectionCeiling", "outputProfile", "version", "videoQuality"],
@@ -2517,12 +2663,12 @@ describe("NewDownloadPage", () => {
       // Audio default: the remembered quality waits for Video and applies once.
       await chooseMode(user, "Video");
       expect(
-        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "Up to 720p" }),
+        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "720p" }),
       ).toBeChecked();
       await chooseMode(user, "Audio");
       await chooseMode(user, "Video");
       expect(
-        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "Best Available" }),
+        within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "1080p HD Best" }),
       ).toBeChecked();
     });
   });
@@ -2584,8 +2730,11 @@ describe("NewDownloadPage", () => {
       expect(audioSourceToggle()).toHaveAttribute("aria-expanded", "false");
       expect(audioSourceToggle()).toHaveAccessibleDescription("Automatic: Opus · ~96 kbps");
       expect(within(audioSource()).queryAllByRole("radio")).toHaveLength(0);
+      // Hidden radios: 3 manual + automatic; the count is visual only.
+      expect(audioSourceToggle()).toHaveTextContent("Change source (4)");
+      expect(audioSourceToggle()).toHaveAccessibleName("Change source");
       // The output format stays a separate choice.
-      expect(screen.getByRole("radio", { name: "Original / Best Available" })).toBeChecked();
+      expect(isSelected(screen.getByRole("option", { name: optionName("Original / Best Available") }))).toBe(true);
       await download(user);
       expect(postedVariants(fetchMock)).toEqual(["audio-best"]);
     });
@@ -2595,6 +2744,7 @@ describe("NewDownloadPage", () => {
       await openAudioSources(user);
       expect(audioSourceToggle()).toHaveAttribute("aria-expanded", "true");
       expect(audioSourceToggle()).toHaveTextContent("Hide sources");
+      expect(audioSourceToggle()).not.toHaveTextContent("(");
       expect(automaticRadio()).toBeChecked();
       const groups = within(audioSource()).getAllByRole("group").map((group) =>
         within(group).getAllByRole("radio").map((radio) => radio.getAttribute("value")));
@@ -2668,6 +2818,8 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
       // Fallback unchanged: the first listed source, labelled Manual.
       expect(audioSourceToggle()).toHaveAccessibleDescription("Manual: Opus · ~160 kbps");
+      // Legacy: 2 manual radios, no automatic one.
+      expect(audioSourceToggle()).toHaveTextContent("Change source (2)");
       await openAudioSources(user);
       expect(within(audioSource()).queryByRole("radio", { name: /Automatic/ })).not.toBeInTheDocument();
       await user.click(audioCodecRadio("AAC", /^~128 kbps/));
@@ -2796,7 +2948,7 @@ describe("NewDownloadPage", () => {
       expect(screen.getByText(/shorter side/)).toBeInTheDocument();
       // The output format stays a separate control; Download stays available.
       expect(screen.getByRole("group", { name: "Output format" })).not.toContainElement(qualityGroup());
-      expect(screen.getByRole("radio", { name: "Original" })).toBeChecked();
+      expect(isSelected(screen.getByRole("option", { name: optionName("Original") }))).toBe(true);
       expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
     });
 
@@ -2926,7 +3078,7 @@ describe("NewDownloadPage", () => {
         outputProfile,
       });
       const outputRadio = (name: string) =>
-        within(screen.getByRole("group", { name: "Output format" })).getByRole("radio", { name });
+        within(screen.getByRole("group", { name: "Output format" })).getByRole("option", { name: optionName(name) });
 
       it("starts without a mode, applies the remembered ceiling and profile on the first explicit Video, and stores no snapshot identity", async () => {
         collectionHandler();
@@ -2934,7 +3086,7 @@ describe("NewDownloadPage", () => {
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Video" }));
         await user.click(qualityRadio("Up to 1080p"));
-        await user.click(outputRadio("MP4 (compatible)"));
+        await chooseOption(user, outputRadio("MP4 (compatible)"));
         const raw = window.localStorage.getItem(STORAGE_KEY) ?? "";
         expect(JSON.parse(raw)).toEqual(stored(1080, "mp4"));
         for (const forbidden of [windowResult.analysis_id, "item-a", "soundcloud", "http", "video\""]) {
@@ -2951,7 +3103,7 @@ describe("NewDownloadPage", () => {
         expect(queryQualityGroup()).not.toBeInTheDocument();
         await user.click(screen.getByRole("radio", { name: "Video" }));
         expect(qualityRadio("Up to 1080p")).toBeChecked();
-        expect(outputRadio("MP4 (compatible)")).toBeChecked();
+        expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)).toEqual([{
           analysis_id: windowResult.analysis_id,
@@ -2970,7 +3122,7 @@ describe("NewDownloadPage", () => {
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Audio" }));
         expect(queryQualityGroup()).not.toBeInTheDocument();
-        expect(outputRadio("Original / Best Available")).toBeChecked();
+        expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)[0]).toMatchObject({
           collection_mode: "audio",
@@ -2986,10 +3138,10 @@ describe("NewDownloadPage", () => {
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Video" }));
         // FLAC is not a video profile.
-        expect(outputRadio("Original")).toBeChecked();
+        expect(isSelected(outputRadio("Original"))).toBe(true);
         await user.click(screen.getByRole("radio", { name: "Audio" }));
         // A later mode change resets like any explicit change: no late FLAC.
-        expect(outputRadio("Original / Best Available")).toBeChecked();
+        expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)[0]).toMatchObject({ collection_mode: "audio", output_profile: "original" });
       });
@@ -3000,7 +3152,7 @@ describe("NewDownloadPage", () => {
         const { user } = await renderNewDownload();
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Audio" }));
-        expect(outputRadio("FLAC")).toBeChecked();
+        expect(isSelected(outputRadio("FLAC"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)[0]).toMatchObject({ collection_mode: "audio", output_profile: "flac" });
       });

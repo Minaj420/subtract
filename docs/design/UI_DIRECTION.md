@@ -2,7 +2,9 @@
 
 **Status:** Authoritative implementation guide for frontend visual work.
 
-**Visual reference:** `docs/design/references/downloader-main-reference.png`
+**Current visual reference (III):** [Reference III](references/downloader%20reference%20III.png)
+
+**Original starting point (I):** [Reference I](references/downloader%20reference%20I.png)
 
 **Style-source rule:** The reference image is a **style source, not a product
 specification**. Visual language (colour, typography, panel grammar, density)
@@ -140,8 +142,11 @@ closed on a missing or non-hex token.
 
 ## 3. Typography
 
-- **No external web-font dependency.** System fallback stacks only
-  (`--font-body`, `--font-display`, `--font-mono` above).
+- **No external web-font requests.** Fonts load only from the app itself.
+  System stacks remain for `--font-body`, `--font-display` and `--font-mono`.
+  Media titles use bundled Roboto Bold (`--font-media-title`, Latin + Latin
+  Extended, OFL) to match YouTube (approved user decision,
+  UI-NEW-DOWNLOAD-LAYOUT). Further bundled fonts need a user decision.
 - Display/headings: condensed-feel system stack, uppercase or strongly
   weighted section titles with letter-spacing; keep hierarchy from `h1`–`h3`
   semantics.
@@ -174,6 +179,74 @@ closed on a missing or non-hex token.
 - **In-page tabs** (e.g. video/audio format groups) may use tab styling but
   must follow real tab semantics when implemented as such.
 
+### 4a. Combined New Download layout (approved; planned, not implemented)
+
+Layout based on Reference III, across desktop. Product behaviour (Download
+Queue, Recent Downloads, filters, count, `Open Library`, exclusions) is defined
+only in PRODUCT_SPEC §6 and §23; this section records placement and style only.
+
+Top to bottom:
+
+1. URL field and Analyze, above everything else, full width and separate from
+   the analysis result.
+2. After Analyze, one result panel (see below).
+3. Download Queue.
+4. Recent Downloads.
+
+Items 3 and 4 record the planned product order only; the current result-panel
+layout slice does not implement them.
+
+**Result panel.** Preview and output settings share one outer frame and one
+common heading, `Media Preview & Output`. They must not look like two
+independent cards.
+
+- **Wide screens (approved user decision, UI-NEW-DOWNLOAD-LAYOUT):** a title
+  strip runs edge to edge right under the panel heading, in the heading's
+  tint, holding the media title, source badges, channel and duration. Below
+  it, three columns split by hairlines: artwork (with a collection list under
+  it) | Audio / Video and quality | output format, destination and Download.
+  Download sits directly under Save to, so a growing quality list never
+  moves it away from the settings.
+- **Narrow screens:** within the same panel, preview, settings and Download
+  stack in that natural order, with no horizontal overflow.
+- **Long titles:** media titles and collection item titles wrap in full; they
+  are never truncated or clipped.
+
+**Output controls (approved user decisions, UI-NEW-DOWNLOAD-LAYOUT):**
+
+- Audio / Video is a segmented two-button control over real radios, with
+  Video on the left and Audio on the right.
+- Video quality is one column of rows (labels per PRODUCT_SPEC §9: plain `Xp`
+  when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers; Best
+  Available merges into the top row, marked `Best`, when it is the same source
+  format). Single
+  video shows Best Available, the source's top ceiling and 2160/1080/720/480
+  first; the rest sit behind a `More qualities` disclosure that grows the
+  list downward (no side column, no inner scrollbar). The selected row always
+  stays visible.
+- The single Audio source selector (PRODUCT_SPEC §8) mirrors it: collapsed,
+  the selected source shows as a selected-looking row (`Automatic:` or
+  `Manual:`, codec, bitrate) with `Change source` under it; expanded, the
+  automatic row and codec groups use the same rows, the toggle moves below.
+- Output format and Save to are native selects; unavailable destinations stay
+  as disabled options with their reason, and the extra checkboxes follow.
+- The page title is visually hidden and the Add Media subtitle is removed.
+
+**Desktop density:** on wide viewports with a fine pointer the root size is
+87.5% (14px body, the low end of §3), so the whole New Download flow fits a
+laptop screen at 100% zoom. Phones and touch screens keep 16px.
+
+No other breakpoints are fixed here. This layout slice changes no colours and
+keeps the existing options, defaults and download behaviour.
+
+**Visual acceptance:** compare with Reference III in a real browser, on wide and
+narrow screens, including a collection list with long titles. Two columns alone
+do not meet acceptance.
+
+The responsive and accessibility rules of §6 apply unchanged. The reference
+image stays a style source only (see the style-source rule above): features
+shown in it that PRODUCT_SPEC does not approve are not added by this layout.
+
 ---
 
 ## 5. Buttons, inputs, status, progress
@@ -183,8 +256,18 @@ Buttons (single visual family, small radius `--radius-control`):
 - `primary` — orange fill, dark text/ink contrast, for the one main action
   per view (Analyze, Download).
 - `secondary` — cool-blue tinted/outline fill for supporting actions
-  (Use detected platform, Play-style affordances later).
+  (Use detected platform, Open Library).
 - `quiet` — transparent/ghost for toggles like Activity disclosure.
+- Disclosure toggles share one label rule: short uppercase label, `▾` when
+  closed and `▴` when open, the marker hidden from the accessible name. A
+  toggle that extends a choice list (More qualities, Change source) is the
+  list's last row: same size and alignment as a row, dashed outline, the
+  marker where the radio would be, and the hidden count when closed. Other
+  disclosures (Activity) use the quiet button (approved user decision,
+  UI-NEW-DOWNLOAD-LAYOUT).
+- Primary action icons are inline, decorative (`aria-hidden`) and take the
+  button's text colour: Download shows the stepped download glyph before
+  its label.
 - `danger` — red system, reserved for destructive flows (Cancel is
   conservative; Delete File is destructive).
 - All buttons: visible `:focus-visible` ring (`--focus-ring`), disabled at
@@ -244,7 +327,7 @@ Progress:
 Activity (PRODUCT_SPEC §18):
 
 - Per-job collapsible disclosure, **collapsed by default** — never a global,
-  always-open log sidebar like the reference.
+  always-open global log sidebar (not approved; PRODUCT_SPEC §18).
 - Structured `HH:MM:SS message` rows in mono font, tabular timestamps.
 - Clean human-readable events only; no raw `yt-dlp` terminal output.
 - Loading / empty / error states with retry, as implemented today.

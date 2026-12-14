@@ -15,13 +15,23 @@ export interface VideoQualityOption {
   /** Standard short-edge ceiling, or null for Best Available. */
   ceiling: number | null;
   label: string;
-  /** Presentation split of `label` (`Up to` + `1080p`); prefix is de-emphasised. */
+  /**
+   * Presentation split of `label`. The `Up to` prefix is a caution shown only
+   * when the representative is not exactly this standard size (PRODUCT_SPEC §9).
+   */
   labelPrefix: string;
   labelMain: string;
+  /** Familiar quality marker (`4K`, `HD`), or null. */
+  badge: string | null;
+  /**
+   * Best Available merged into this ceiling row: the backend's Best clone is
+   * the very same source format, so one row carries both meanings.
+   */
+  isBest: boolean;
   /** Concrete analysis variant posted when this row is selected. */
   variantId: string;
-  /** `W×H` of the representative, only when both dimensions are reliable. */
-  sourceSize: string | null;
+  /** Raw source format behind the row; only used to detect the Best merge. */
+  formatId: string;
   /** Exact or `~` approximate file size of the representative, if known. */
   fileSize: string | null;
 }
@@ -47,11 +57,23 @@ export function shortEdgeBound(format: NormalizedFormat): number | null {
   return known.length === 0 ? null : Math.min(...known);
 }
 
-/** Exact source size, only when both dimensions are known; never a guess. */
-export function sourceSizeLabel(format: NormalizedFormat): string | null {
-  return positive(format.width) && positive(format.height)
-    ? `${format.width}×${format.height}`
-    : null;
+/**
+ * True only when both dimensions are known and the short edge is exactly the
+ * ceiling; a single known dimension is an upper bound, never an exact size.
+ */
+export function isExactCeiling(format: NormalizedFormat, ceiling: number): boolean {
+  return (
+    positive(format.width) &&
+    positive(format.height) &&
+    Math.min(format.width, format.height) === ceiling
+  );
+}
+
+/** YouTube-style markers: 4K for 2160, HD for 1440 and 1080. */
+export function qualityBadge(ceiling: number): string | null {
+  if (ceiling === 2160) return "4K";
+  if (ceiling === 1440 || ceiling === 1080) return "HD";
+  return null;
 }
 
 /**
@@ -76,8 +98,10 @@ export function buildVideoQualityOptions(
       label: "Best Available",
       labelPrefix: "",
       labelMain: "Best Available",
+      badge: null,
+      isBest: true,
       variantId: best.variant_id,
-      sourceSize: sourceSizeLabel(best),
+      formatId: best.format_id,
       fileSize: fileSizeLabel(best),
     },
   ];
@@ -99,16 +123,77 @@ export function buildVideoQualityOptions(
       }
     }
     if (representative == null) continue;
+    const prefix = isExactCeiling(representative.format, ceiling) ? "" : "Up to";
+    const badge = qualityBadge(ceiling);
     options.push({
       key: `ceiling-${ceiling}`,
       ceiling,
-      label: `Up to ${ceiling}p`,
-      labelPrefix: "Up to",
+      label: [prefix, `${ceiling}p`, badge].filter(Boolean).join(" "),
+      labelPrefix: prefix,
       labelMain: `${ceiling}p`,
+      badge,
+      isBest: false,
       variantId: representative.format.variant_id,
-      sourceSize: sourceSizeLabel(representative.format),
+      formatId: representative.format.format_id,
       fileSize: fileSizeLabel(representative.format),
     });
   }
-  return options;
+  return mergeBestIntoTopCeiling(options);
+}
+
+/**
+ * When the backend's Best Available clone is exactly the top ceiling's source
+ * format (same `format_id`), the separate Best row is dropped and the top
+ * ceiling row becomes the default: it keeps the `best` key and posts the Best
+ * clone's variant, so the default request and remembered choice are unchanged.
+ * Otherwise (higher than 2160, unknown size, a different format) both stay.
+ */
+function mergeBestIntoTopCeiling(options: VideoQualityOption[]): VideoQualityOption[] {
+  const [bestRow, top, ...rest] = options;
+  if (
+    bestRow == null ||
+    top == null ||
+    bestRow.variantId !== BEST_VIDEO_VARIANT_ID ||
+    top.ceiling == null ||
+    top.formatId !== bestRow.formatId
+  ) {
+    return options;
+  }
+  const merged: VideoQualityOption = {
+    ...top,
+    key: BEST_VIDEO_QUALITY_KEY,
+    label: `${top.label} Best`,
+    variantId: bestRow.variantId,
+    fileSize: bestRow.fileSize,
+    isBest: true,
+  };
+  return [merged, ...rest];
+}
+
+
+/** Ceilings shown before `More qualities` is opened (familiar player set). */
+const COMMON_VIDEO_CEILINGS: readonly number[] = [2160, 1080, 720, 480];
+
+/**
+ * Splits rows into the always-visible set and the extra rows behind the
+ * `More qualities` disclosure. Best Available, the source's top ceiling and
+ * the common ceilings stay visible; every other ceiling is extra, whatever
+ * the row count. Order is unchanged; this is presentation only.
+ */
+export function splitVideoQualityOptions(options: readonly VideoQualityOption[]): {
+  primary: VideoQualityOption[];
+  extra: VideoQualityOption[];
+} {
+  const ceilings = options.filter((option) => option.ceiling != null);
+  const top = ceilings[0]?.ceiling;
+  const primary: VideoQualityOption[] = [];
+  const extra: VideoQualityOption[] = [];
+  for (const option of options) {
+    const visible =
+      option.ceiling == null ||
+      option.ceiling === top ||
+      COMMON_VIDEO_CEILINGS.includes(option.ceiling);
+    (visible ? primary : extra).push(option);
+  }
+  return { primary, extra };
 }

@@ -33,7 +33,7 @@ describe("ActivityPanel", () => {
     );
 
     const toggle = screen.getByRole("button", { name: /Activity/ });
-    expect(toggle).toHaveTextContent("Activity ▸");
+    expect(toggle).toHaveTextContent("Activity ▾");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText("Queued")).not.toBeInTheDocument();
   });
@@ -54,7 +54,7 @@ describe("ActivityPanel", () => {
     await user.click(screen.getByRole("button", { name: /Activity/ }));
 
     const toggle = screen.getByRole("button", { name: /Activity/ });
-    expect(toggle).toHaveTextContent("Activity ▾");
+    expect(toggle).toHaveTextContent("Activity ▴");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     const rows = screen.getAllByRole("listitem");
     expect(rows).toHaveLength(2);

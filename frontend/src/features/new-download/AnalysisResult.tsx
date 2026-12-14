@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { NormalizedAnalysis } from "../../api/analysis";
 import type {
   CollectionMode,
@@ -6,12 +6,13 @@ import type {
   OutputMediaKind,
   OutputProfile,
 } from "../../api/jobs";
+import { DownloadIcon } from "../../components/DownloadIcon";
 import { formatDuration } from "./format";
 import { platformIconUrl } from "./platforms";
 import { CollectionSelection } from "./CollectionSelection";
 import { AudioSourceSelect } from "./AudioSourceSelect";
 import { OutputProfileSelect } from "./OutputProfileSelect";
-import type { VideoQualityOption } from "./videoQuality";
+import { splitVideoQualityOptions, type VideoQualityOption } from "./videoQuality";
 
 /** Plex destination state computed by the page from the backend settings. */
 export interface DestinationOptionState {
@@ -106,6 +107,18 @@ export function AnalysisResult({
   onToggleGroupAlbumFolder,
   onDownload,
 }: AnalysisResultProps) {
+  // `More qualities` is scoped to one analysis snapshot and starts closed.
+  const [moreQualitiesFor, setMoreQualitiesFor] = useState<string | null>(null);
+  const moreQualitiesOpen = moreQualitiesFor === result.analysis_id;
+  const { extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
+  const extraKeys = new Set(extraQualities.map((option) => option.key));
+  // The selected row always stays visible, even when it is an extra row.
+  const visibleQualityOptions = moreQualitiesOpen
+    ? videoQualityOptions
+    : videoQualityOptions.filter(
+        (option) => !extraKeys.has(option.key) || option.key === selectedVideoQualityKey,
+      );
+  const hiddenQualityCount = videoQualityOptions.length - visibleQualityOptions.length;
   const duration = formatDuration(result.duration_seconds);
   const platformIcon = platformIconUrl(result.detected_platform);
   const audioFormats = result.formats.filter((format) => format.kind === "audio_only");
@@ -120,345 +133,361 @@ export function AnalysisResult({
     ? collectionMode != null && selectedCollectionItemIds.length > 0
     : selectedVariantId != null;
 
+  const destinationLabelId = "destination-select-label";
+  const destinationGroup = (
+    <div className="setting-field" role="group" aria-labelledby={destinationLabelId}>
+      <label id={destinationLabelId} htmlFor="destination-select" className="setting-label">
+        Save to
+      </label>
+      <select
+        id="destination-select"
+        className="setting-select"
+        value={destination}
+        disabled={selectionPending}
+        onChange={(event) => onSelectDestination(event.target.value as JobDestination)}
+      >
+        <option value="app_library">App Library</option>
+        {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
+          const option = destinationOptions[target];
+          return (
+            <option key={target} value={target} disabled={!option.available}>
+              {`${label} · ${option.serverSelectable ? kindHint : "Not available — see Settings"}`}
+            </option>
+          );
+        })}
+        <option value="this_device" disabled>
+          This device (coming later)
+        </option>
+      </select>
+      {destination !== "app_library" && (
+        <label className="setting-check">
+          <input
+            type="checkbox"
+            checked={libraryCopy}
+            disabled={selectionPending}
+            onChange={(event) => onToggleLibraryCopy(event.target.checked)}
+          />
+          Keep a copy in App Library
+        </label>
+      )}
+      {offersGroupAlbumFolder && (
+        <label className="setting-check">
+          <input
+            type="checkbox"
+            checked={groupAlbumFolder}
+            disabled={selectionPending}
+            onChange={(event) => onToggleGroupAlbumFolder(event.target.checked)}
+          />
+          Save selected tracks to one album folder
+        </label>
+      )}
+    </div>
+  );
+
+  // Download closes the right-hand settings column, directly under Save to.
+  const downloadAction = (
+    <footer className="result-download">
+      <button
+        type="button"
+        className="button-primary"
+        disabled={!selectionReady || selectionPending}
+        onClick={onDownload}
+      >
+        <DownloadIcon />
+        {isCreatingJob ? "Starting…" : "Download"}
+      </button>
+    </footer>
+  );
+
   return (
     <article className="analysis-result" aria-label="Analysis result">
-      {/* Panel grammar (UI_DIRECTION §4): the New Download flow is genuinely
-          sequential, so the analysis result continues the numbered plates
-          from the Add Media form (01 → 02 → 03). Everything shown is taken
-          from the backend analysis result only. */}
-      <section className="result-panel" aria-labelledby="media-preview-heading">
+      {/* One result panel (UI_DIRECTION §4a): preview and output settings
+          share the `02` plate and heading. DOM order is preview → source →
+          output/destination → Download; CSS never reorders it. Everything
+          shown is taken from the backend analysis result only. */}
+      <section className="result-panel" aria-labelledby="media-output-heading">
         <header className="result-panel-header">
           <span className="result-panel-step" aria-hidden="true">
             02
           </span>
-          <h2 id="media-preview-heading" className="result-panel-title">
-            Media Preview
+          <h2 id="media-output-heading" className="result-panel-title">
+            Media Preview &amp; Output
           </h2>
         </header>
-        <div className="result-panel-body">
-          <header className="result-header">
-            {result.thumbnail_url && (
-              <img
-                className="result-thumb"
-                src={result.thumbnail_url}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.style.display = "none";
-                }}
-              />
-            )}
-            <div className="result-heading">
-              <h3>{result.title ?? "Unknown title"}</h3>
-              <div className="result-meta">
-                <span className="badge badge-platform">
-                  {platformIcon != null && (
-                    <img className="platform-icon" src={platformIcon} alt="" aria-hidden="true" />
-                  )}
-                  {result.detected_platform_label}
-                </span>
-                <span className="badge">
-                  {result.content_type === "collection" ? "Playlist" : "Single item"}
-                </span>
-                {result.uploader && <span className="meta-item">{result.uploader}</span>}
-                {duration && <span className="meta-item">{duration}</span>}
-              </div>
-            </div>
-          </header>
-
-          {collection != null &&
-            (hasSelectableWindow ? (
-              <CollectionSelection
-                collection={collection}
-                selectedItemIds={selectedCollectionItemIds}
-                disabled={selectionPending}
-                onToggleItem={onToggleCollectionItem}
-                onSelectAll={onSelectAllCollectionItems}
-                onDeselectAll={onDeselectAllCollectionItems}
-              />
-            ) : (
-              <section className="collection-preview">
-                <h3>
-                  {collection.total_items} items
-                </h3>
-                <ul>
-                  {collection.preview_items.map((item) => (
-                    <li key={item.source_id ?? item.position}>
-                      <span className="item-position">
-                        {String(item.position ?? 0).padStart(2, "0")}
-                      </span>
-                      <span className="item-title">{item.title ?? "Untitled"}</span>
-                    </li>
-                  ))}
-                </ul>
-                {collection.truncated && (
-                  <p className="muted-note">Only a preview is shown.</p>
-                )}
-                <p className="muted-note">
-                  This analysis predates selectable items. Re-analyze the source
-                  to choose items for a collection download.
-                </p>
-              </section>
-            ))}
-        </div>
-      </section>
-
-      <section className="result-panel" aria-labelledby="format-selection-heading">
-        <header className="result-panel-header">
-          <span className="result-panel-step" aria-hidden="true">
-            03
-          </span>
-          <div className="result-panel-heading">
-            <h2 id="format-selection-heading" className="result-panel-title">
-              Format &amp; Destination
-            </h2>
-            <p className="result-panel-subtitle">
-              Source formats and sizes come from the analysis; the output
-              format is chosen separately.
-            </p>
-          </div>
-        </header>
-        <div className="result-panel-body">
-          {hasSelectableWindow && collection != null ? (
-            <section className="format-group">
-              <h3>Collection output</h3>
-              <fieldset className="destination-group">
-                <legend>Audio / Video</legend>
-                <label className="destination-option">
-                  <input
-                    type="radio"
-                    name="collection-mode"
-                    value="audio"
-                    checked={collectionMode === "audio"}
-                    disabled={selectionPending}
-                    onChange={() => onSelectCollectionMode("audio")}
-                  />
-                  Audio
-                </label>
-                <label className="destination-option">
-                  <input
-                    type="radio"
-                    name="collection-mode"
-                    value="video"
-                    checked={collectionMode === "video"}
-                    disabled={selectionPending}
-                    onChange={() => onSelectCollectionMode("video")}
-                  />
-                  Video
-                </label>
-              </fieldset>
-              {collectionQualityControl}
-              {outputKind != null && (
-                <OutputProfileSelect
-                  kind={outputKind}
-                  value={outputProfile}
-                  disabled={selectionPending}
-                  onChange={onSelectOutputProfile}
+        <div className="result-panel-body result-layout">
+          <section className="result-preview" aria-label="Media Preview">
+            <header className="result-header">
+              {result.thumbnail_url && (
+                <img
+                  className="result-thumb"
+                  src={result.thumbnail_url}
+                  alt=""
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
                 />
               )}
-              <p className="muted-note">
-                One output format applies to the whole collection. Original
-                keeps the best native result each item's own source offers, so
-                containers and codecs may differ between items. Source video
-                quality is never upgraded or upscaled.
-              </p>
-            </section>
-          ) : isCollection ? (
-            <section className="format-group">
-              <h3>Collection output</h3>
-              <p className="muted-note">
-                Re-analyze this source to choose items and start a collection
-                download.
-              </p>
-            </section>
-          ) : (
-            <>
-              <fieldset className="destination-group">
-                <legend>Audio / Video</legend>
-                {(["audio", "video"] as const).map((kind) => {
-                  const hasSource =
-                    kind === "video" ? videoQualityOptions.length > 0 : audioFormats.length > 0;
-                  const checked = singleMode === kind;
-                  return (
-                    <label key={kind} className="destination-option">
+              <div className="result-heading">
+                <h3>{result.title ?? "Unknown title"}</h3>
+                <div className="result-meta">
+                  <span className="badge badge-platform">
+                    {platformIcon != null && (
+                      <img className="platform-icon" src={platformIcon} alt="" aria-hidden="true" />
+                    )}
+                    {result.detected_platform_label}
+                  </span>
+                  <span className="badge">
+                    {result.content_type === "collection" ? "Playlist" : "Single item"}
+                  </span>
+                  {result.uploader && <span className="meta-item">{result.uploader}</span>}
+                  {duration && <span className="meta-item">{duration}</span>}
+                </div>
+              </div>
+            </header>
+
+            {collection != null &&
+              (hasSelectableWindow ? (
+                <CollectionSelection
+                  collection={collection}
+                  selectedItemIds={selectedCollectionItemIds}
+                  disabled={selectionPending}
+                  onToggleItem={onToggleCollectionItem}
+                  onSelectAll={onSelectAllCollectionItems}
+                  onDeselectAll={onDeselectAllCollectionItems}
+                />
+              ) : (
+                <section className="collection-preview">
+                  <h3>
+                    {collection.total_items} items
+                  </h3>
+                  <ul>
+                    {collection.preview_items.map((item) => (
+                      <li key={item.source_id ?? item.position}>
+                        <span className="item-position">
+                          {String(item.position ?? 0).padStart(2, "0")}
+                        </span>
+                        <span className="item-title">{item.title ?? "Untitled"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {collection.truncated && (
+                    <p className="muted-note">Only a preview is shown.</p>
+                  )}
+                  <p className="muted-note">
+                    This analysis predates selectable items. Re-analyze the source
+                    to choose items for a collection download.
+                  </p>
+                </section>
+              ))}
+          </section>
+
+          <section className="result-output" aria-labelledby="format-selection-heading">
+            <h3 id="format-selection-heading" className="visually-hidden">
+              Format &amp; Destination
+            </h3>
+            {hasSelectableWindow && collection != null ? (
+              <section className="format-group result-settings">
+                <div className="result-column">
+                  <h3 className="setting-label">Collection output</h3>
+                  <fieldset className="segmented mode-group">
+                    <legend className="visually-hidden">Audio / Video</legend>
+                    <label className="segmented-option">
                       <input
                         type="radio"
-                        name="single-mode"
-                        value={kind}
-                        checked={checked}
-                        disabled={selectionPending || (!hasSource && !checked)}
-                        onChange={() => onSelectSingleMode(kind)}
+                        name="collection-mode"
+                        value="video"
+                        checked={collectionMode === "video"}
+                        disabled={selectionPending}
+                        onChange={() => onSelectCollectionMode("video")}
                       />
-                      {kind === "audio" ? "Audio" : "Video"}
+                      Video
                     </label>
-                  );
-                })}
-              </fieldset>
-
-              {singleMode === "audio" && audioFormats.length === 0 && (
-                <p className="muted-note">
-                  {videoQualityOptions.length > 0
-                    ? "This source offers no audio-only stream. Choose Video to download its video."
-                    : "This source offers no audio-only stream."}
-                </p>
-              )}
-              {singleMode === "video" && videoQualityOptions.length === 0 && (
-                <p className="muted-note">This source offers no video stream.</p>
-              )}
-
-              {singleMode === "video" && videoQualityOptions.length > 0 && (
-                <section
-                  className="format-group"
-                  role="group"
-                  aria-labelledby="video-formats-heading"
-                >
-                  <h3 id="video-formats-heading">Video formats</h3>
-                  <ul>
-                    {videoQualityOptions.map((option) => {
-                      const checked = selectedVideoQualityKey === option.key;
-                      const sizeId = `quality-${option.key}-size`;
-                      const sourceId = `quality-${option.key}-source`;
-                      const showSource = checked && option.sourceSize != null;
-                      const describedBy = [
-                        option.fileSize != null ? sizeId : "",
-                        showSource ? sourceId : "",
-                      ].join(" ").trim();
+                    <label className="segmented-option">
+                      <input
+                        type="radio"
+                        name="collection-mode"
+                        value="audio"
+                        checked={collectionMode === "audio"}
+                        disabled={selectionPending}
+                        onChange={() => onSelectCollectionMode("audio")}
+                      />
+                      Audio
+                    </label>
+                  </fieldset>
+                  {collectionQualityControl}
+                </div>
+                <div className="result-column">
+                  {outputKind != null && (
+                    <OutputProfileSelect
+                      kind={outputKind}
+                      value={outputProfile}
+                      disabled={selectionPending}
+                      onChange={onSelectOutputProfile}
+                    />
+                  )}
+                  <p className="muted-note">
+                    One output format applies to the whole collection. Original
+                    keeps the best native result each item's own source offers, so
+                    containers and codecs may differ between items. Source video
+                    quality is never upgraded or upscaled.
+                  </p>
+                  {destinationGroup}
+                  {downloadAction}
+                </div>
+              </section>
+            ) : isCollection ? (
+              <div className="result-settings">
+                <section className="format-group result-column">
+                  <h3 className="setting-label">Collection output</h3>
+                  <p className="muted-note">
+                    Re-analyze this source to choose items and start a collection
+                    download.
+                  </p>
+                </section>
+                <div className="result-column">
+                  {destinationGroup}
+                  {downloadAction}
+                </div>
+              </div>
+            ) : (
+              <div className="result-settings">
+                <div className="result-column">
+                  <fieldset className="segmented mode-group">
+                    <legend className="visually-hidden">Audio / Video</legend>
+                    {(["video", "audio"] as const).map((kind) => {
+                      const hasSource =
+                        kind === "video" ? videoQualityOptions.length > 0 : audioFormats.length > 0;
+                      const checked = singleMode === kind;
                       return (
-                        <li key={option.key} className="format-item">
-                          <label className="format-option">
-                            <input
-                              type="radio"
-                              name="variant"
-                              value={option.key}
-                              checked={checked}
-                              disabled={selectionPending}
-                              aria-describedby={describedBy.length > 0 ? describedBy : undefined}
-                              onChange={() => onSelectVideoQuality(option.key)}
-                            />
-                            <span className="format-label">
-                              {option.labelPrefix && (
-                                <>
-                                  <span className="quality-prefix">{option.labelPrefix}</span>{" "}
-                                </>
-                              )}
-                              {option.labelMain}
-                            </span>
-                          </label>
-                          {option.fileSize != null && (
-                            <span className="quality-detail" id={sizeId}>{option.fileSize}</span>
-                          )}
-                          {showSource && (
-                            <span className="quality-detail" id={sourceId}>
-                              Source {option.sourceSize}
-                            </span>
-                          )}
-                        </li>
+                        <label key={kind} className="segmented-option">
+                          <input
+                            type="radio"
+                            name="single-mode"
+                            value={kind}
+                            checked={checked}
+                            disabled={selectionPending || (!hasSource && !checked)}
+                            onChange={() => onSelectSingleMode(kind)}
+                          />
+                          {kind === "audio" ? "Audio" : "Video"}
+                        </label>
                       );
                     })}
-                  </ul>
-                </section>
-              )}
+                  </fieldset>
 
-              {singleMode === "audio" && audioFormats.length > 0 && (
-                <AudioSourceSelect
-                  audioFormats={audioFormats}
-                  selectedVariantId={selectedVariantId}
-                  expanded={audioSourceExpanded}
-                  disabled={selectionPending}
-                  onToggleExpanded={onToggleAudioSource}
-                  onSelectVariant={onSelectVariant}
-                />
-              )}
+                  {singleMode === "audio" && audioFormats.length === 0 && (
+                    <p className="muted-note">
+                      {videoQualityOptions.length > 0
+                        ? "This source offers no audio-only stream. Choose Video to download its video."
+                        : "This source offers no audio-only stream."}
+                    </p>
+                  )}
+                  {singleMode === "video" && videoQualityOptions.length === 0 && (
+                    <p className="muted-note">This source offers no video stream.</p>
+                  )}
 
-              {outputKind != null && (
-                <OutputProfileSelect
-                  kind={outputKind}
-                  value={outputProfile}
-                  disabled={selectionPending}
-                  onChange={onSelectOutputProfile}
-                />
-              )}
-            </>
-          )}
+                  {singleMode === "video" && videoQualityOptions.length > 0 && (
+                    <section
+                      className="format-group"
+                      role="group"
+                      aria-labelledby="video-formats-heading"
+                    >
+                      <h3 id="video-formats-heading" className="setting-label">Video formats</h3>
+                      <ul className="quality-grid" id="video-quality-list">
+                        {visibleQualityOptions.map((option) => {
+                          const checked = selectedVideoQualityKey === option.key;
+                          const sizeId = `quality-${option.key}-size`;
+                          return (
+                            <li key={option.key} className="format-item quality-item">
+                              <label className="format-option">
+                                <input
+                                  type="radio"
+                                  name="variant"
+                                  value={option.key}
+                                  checked={checked}
+                                  disabled={selectionPending}
+                                  aria-describedby={option.fileSize != null ? sizeId : undefined}
+                                  onChange={() => onSelectVideoQuality(option.key)}
+                                />
+                                <span className="format-label">
+                                  {option.labelPrefix && (
+                                    <>
+                                      <span className="quality-prefix">{option.labelPrefix}</span>{" "}
+                                    </>
+                                  )}
+                                  {option.labelMain}
+                                  {option.badge && (
+                                    <>
+                                      {" "}
+                                      <sup className="quality-badge">{option.badge}</sup>
+                                    </>
+                                  )}
+                                  {option.isBest && option.ceiling != null && (
+                                    <>
+                                      {" "}
+                                      <span className="quality-best">Best</span>
+                                    </>
+                                  )}
+                                </span>
+                              </label>
+                              {option.fileSize != null && (
+                                <span className="quality-detail" id={sizeId}>{option.fileSize}</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                        {extraQualities.length > 0 && (
+                          <li className="quality-toggle-row">
+                            <button
+                              type="button"
+                              className="quality-toggle"
+                              aria-expanded={moreQualitiesOpen}
+                              aria-controls="video-quality-list"
+                              onClick={() =>
+                                setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
+                              }
+                            >
+                              <span className="quality-toggle-marker" aria-hidden="true">
+                                {moreQualitiesOpen ? "▴" : "▾"}
+                              </span>
+                              {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
+                              {!moreQualitiesOpen && hiddenQualityCount > 0 && (
+                                <span className="quality-toggle-count" aria-hidden="true">
+                                  {` (${hiddenQualityCount})`}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        )}
+                      </ul>
+                    </section>
+                  )}
 
-          <fieldset className="destination-group">
-            <legend>Save to</legend>
-            <label className="destination-option">
-              <input
-                type="radio"
-                name="destination"
-                value="app_library"
-                checked={destination === "app_library"}
-                disabled={selectionPending}
-                onChange={() => onSelectDestination("app_library")}
-              />
-              App Library
-            </label>
-            {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
-              const option = destinationOptions[target];
-              const nameId = `destination-${target}-name`;
-              const hintId = `destination-${target}-hint`;
-              return (
-                <label
-                  key={target}
-                  className={
-                    option.available ? "destination-option" : "destination-option destination-disabled"
-                  }
-                >
-                  <input
-                    type="radio"
-                    name="destination"
-                    value={target}
-                    checked={destination === target}
-                    disabled={selectionPending || !option.available}
-                    aria-labelledby={nameId}
-                    aria-describedby={hintId}
-                    onChange={() => onSelectDestination(target)}
-                  />
-                  <span id={nameId}>{label}</span>
-                  <span id={hintId} className="quality-detail">
-                    {option.serverSelectable ? kindHint : "Not available — see Settings"}
-                  </span>
-                </label>
-              );
-            })}
-            <label className="destination-option destination-disabled">
-              <input type="radio" name="destination" disabled />
-              This device (coming later)
-            </label>
-            {destination !== "app_library" && (
-              <label className="destination-option">
-                <input
-                  type="checkbox"
-                  checked={libraryCopy}
-                  disabled={selectionPending}
-                  onChange={(event) => onToggleLibraryCopy(event.target.checked)}
-                />
-                Keep a copy in App Library
-              </label>
+                  {singleMode === "audio" && audioFormats.length > 0 && (
+                    <AudioSourceSelect
+                      audioFormats={audioFormats}
+                      selectedVariantId={selectedVariantId}
+                      expanded={audioSourceExpanded}
+                      disabled={selectionPending}
+                      onToggleExpanded={onToggleAudioSource}
+                      onSelectVariant={onSelectVariant}
+                    />
+                  )}
+                </div>
+                <div className="result-column">
+                  {outputKind != null && (
+                    <OutputProfileSelect
+                      kind={outputKind}
+                      value={outputProfile}
+                      disabled={selectionPending}
+                      onChange={onSelectOutputProfile}
+                    />
+                  )}
+                  {destinationGroup}
+                  {downloadAction}
+                </div>
+              </div>
             )}
-            {offersGroupAlbumFolder && (
-              <label className="destination-option">
-                <input
-                  type="checkbox"
-                  checked={groupAlbumFolder}
-                  disabled={selectionPending}
-                  onChange={(event) => onToggleGroupAlbumFolder(event.target.checked)}
-                />
-                Save selected tracks to one album folder
-              </label>
-            )}
-          </fieldset>
-
-          <footer className="result-actions">
-            <button
-              type="button"
-              className="button-primary"
-              disabled={!selectionReady || selectionPending}
-              onClick={onDownload}
-            >
-              {isCreatingJob ? "Starting…" : "Download"}
-            </button>
-          </footer>
+          </section>
         </div>
       </section>
     </article>
