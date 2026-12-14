@@ -142,8 +142,11 @@ closed on a missing or non-hex token.
 
 ## 3. Typography
 
-- **No external web-font dependency.** System fallback stacks only
-  (`--font-body`, `--font-display`, `--font-mono` above).
+- **No external web-font requests.** Fonts load only from the app itself.
+  System stacks remain for `--font-body`, `--font-display` and `--font-mono`.
+  Media titles use bundled Roboto Bold (`--font-media-title`, Latin + Latin
+  Extended, OFL) to match YouTube (approved user decision,
+  UI-NEW-DOWNLOAD-LAYOUT). Further bundled fonts need a user decision.
 - Display/headings: condensed-feel system stack, uppercase or strongly
   weighted section titles with letter-spacing; keep hierarchy from `h1`–`h3`
   semantics.
@@ -197,11 +200,13 @@ layout slice does not implement them.
 common heading, `Media Preview & Output`. They must not look like two
 independent cards.
 
-- **Wide screens:** make better use of the available width. The left side holds
-  a larger artwork and the media information. The right side holds compact
-  controls: Audio / Video and quality form one group, with output format and
-  destination beside it when there is enough width. Download is a prominent,
-  wide button at the bottom of the right side.
+- **Wide screens (approved user decision, UI-NEW-DOWNLOAD-LAYOUT):** a title
+  strip runs edge to edge right under the panel heading, in the heading's
+  tint, holding the media title, source badges, channel and duration. Below
+  it, three columns split by hairlines: artwork (with a collection list under
+  it) | Audio / Video and quality | output format, destination and Download.
+  Download sits directly under Save to, so a growing quality list never
+  moves it away from the settings.
 - **Narrow screens:** within the same panel, preview, settings and Download
   stack in that natural order, with no horizontal overflow.
 - **Long titles:** media titles and collection item titles wrap in full; they

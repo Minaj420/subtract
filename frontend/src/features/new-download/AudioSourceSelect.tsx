@@ -78,7 +78,7 @@ export function AudioSourceSelect({
       role="group"
       aria-labelledby="audio-source-heading"
     >
-      <h3 id="audio-source-heading">Audio source</h3>
+      <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
       <div className="audio-source-summary">
         <p className="audio-source-current" id="audio-source-summary" aria-live="polite">
           {`${mode != null ? `${mode}: ` : ""}${
@@ -87,7 +87,7 @@ export function AudioSourceSelect({
         </p>
         <button
           type="button"
-          className="button-quiet audio-source-toggle"
+          className="quality-more audio-source-toggle"
           aria-expanded={expanded}
           aria-controls="audio-source-options"
           aria-describedby="audio-source-summary"
@@ -95,11 +95,12 @@ export function AudioSourceSelect({
           onClick={onToggleExpanded}
         >
           {expanded ? "Hide sources" : "Change source"}
+          <span aria-hidden="true">{expanded ? " ▴" : " ▾"}</span>
         </button>
       </div>
       <div id="audio-source-options" className="audio-source-options" hidden={!expanded}>
         {automatic != null && (
-          <label className="format-option audio-source-auto">
+          <label className="format-option quality-item audio-source-auto">
             <input
               type="radio"
               name="audio-source"
@@ -114,7 +115,7 @@ export function AudioSourceSelect({
         {groups.map((group) => (
           <fieldset key={group.codec} className="audio-source-codec">
             <legend>{group.codec}</legend>
-            <ul>
+            <ul className="quality-grid">
               {group.formats.map((format) => {
                 const size = fileSizeLabel(format);
                 const name = [bitrateLabel(format) ?? "Unknown bitrate", size]
@@ -122,7 +123,7 @@ export function AudioSourceSelect({
                   .join(" · ");
                 const containerId = `audio-source-${format.variant_id}-container`;
                 return (
-                  <li key={format.variant_id} className="format-item">
+                  <li key={format.variant_id} className="format-item quality-item">
                     <label className="format-option">
                       <input
                         type="radio"

@@ -182,6 +182,20 @@ export function AnalysisResult({
     </div>
   );
 
+  // Download closes the right-hand settings column, directly under Save to.
+  const downloadAction = (
+    <footer className="result-download">
+      <button
+        type="button"
+        className="button-primary"
+        disabled={!selectionReady || selectionPending}
+        onClick={onDownload}
+      >
+        {isCreatingJob ? "Starting…" : "Download"}
+      </button>
+    </footer>
+  );
+
   return (
     <article className="analysis-result" aria-label="Analysis result">
       {/* One result panel (UI_DIRECTION §4a): preview and output settings
@@ -315,6 +329,7 @@ export function AnalysisResult({
                     quality is never upgraded or upscaled.
                   </p>
                   {destinationGroup}
+                  {downloadAction}
                 </div>
               </section>
             ) : isCollection ? (
@@ -326,7 +341,10 @@ export function AnalysisResult({
                     download.
                   </p>
                 </section>
-                <div className="result-column">{destinationGroup}</div>
+                <div className="result-column">
+                  {destinationGroup}
+                  {downloadAction}
+                </div>
               </div>
             ) : (
               <div className="result-settings">
@@ -453,20 +471,10 @@ export function AnalysisResult({
                     />
                   )}
                   {destinationGroup}
+                  {downloadAction}
                 </div>
               </div>
             )}
-
-            <footer className="result-download">
-              <button
-                type="button"
-                className="button-primary"
-                disabled={!selectionReady || selectionPending}
-                onClick={onDownload}
-              >
-                {isCreatingJob ? "Starting…" : "Download"}
-              </button>
-            </footer>
           </section>
         </div>
       </section>
