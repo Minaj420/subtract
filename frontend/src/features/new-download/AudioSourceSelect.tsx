@@ -79,25 +79,18 @@ export function AudioSourceSelect({
       aria-labelledby="audio-source-heading"
     >
       <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
-      <div className="audio-source-summary">
-        <p className="audio-source-current" id="audio-source-summary" aria-live="polite">
-          {`${mode != null ? `${mode}: ` : ""}${
-            selected != null ? sourceSummary(selected) : "No source selected"
-          }`}
-        </p>
-        <button
-          type="button"
-          className="button-quiet button-toggle audio-source-toggle"
-          aria-expanded={expanded}
-          aria-controls="audio-source-options"
-          aria-describedby="audio-source-summary"
-          disabled={disabled}
-          onClick={onToggleExpanded}
-        >
-          {expanded ? "Hide sources" : "Change source"}
-          <span aria-hidden="true">{expanded ? " ▴" : " ▾"}</span>
-        </button>
-      </div>
+      {/* Collapsed, the selected source reads like the selected quality row
+          of Video; expanded, the radios show the choice and this summary stays
+          for assistive technology only (it still describes the toggle). */}
+      <p
+        className={expanded ? "visually-hidden" : "audio-source-current"}
+        id="audio-source-summary"
+        aria-live="polite"
+      >
+        {`${mode != null ? `${mode}: ` : ""}${
+          selected != null ? sourceSummary(selected) : "No source selected"
+        }`}
+      </p>
       <div id="audio-source-options" className="audio-source-options" hidden={!expanded}>
         {automatic != null && (
           <label className="format-option quality-item audio-source-auto">
@@ -148,6 +141,18 @@ export function AudioSourceSelect({
           </fieldset>
         ))}
       </div>
+      <button
+        type="button"
+        className="button-quiet button-toggle audio-source-toggle"
+        aria-expanded={expanded}
+        aria-controls="audio-source-options"
+        aria-describedby="audio-source-summary"
+        disabled={disabled}
+        onClick={onToggleExpanded}
+      >
+        {expanded ? "Hide sources" : "Change source"}
+        <span aria-hidden="true">{expanded ? " ▴" : " ▾"}</span>
+      </button>
     </section>
   );
 }

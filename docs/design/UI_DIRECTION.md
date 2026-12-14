@@ -224,6 +224,10 @@ independent cards.
   first; the rest sit behind a `More qualities` disclosure that grows the
   list downward (no side column, no inner scrollbar). The selected row always
   stays visible.
+- The single Audio source selector (PRODUCT_SPEC §8) mirrors it: collapsed,
+  the selected source shows as a selected-looking row (`Automatic:` or
+  `Manual:`, codec, bitrate) with `Change source` under it; expanded, the
+  automatic row and codec groups use the same rows, the toggle moves below.
 - Output format and Save to are native selects; unavailable destinations stay
   as disabled options with their reason, and the extra checkboxes follow.
 - The page title is visually hidden and the Add Media subtitle is removed.

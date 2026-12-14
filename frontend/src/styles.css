@@ -921,29 +921,43 @@ button:disabled {
 }
 
 /* Single Audio source selector: compact summary + disclosure (PRODUCT_SPEC §8). */
-.audio-source-summary {
+.audio-source {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
 }
 
-/* Change / Hide sources uses the standard disclosure toggle (.button-toggle). */
-.audio-source-summary .audio-source-toggle {
-  margin-top: 0;
-}
-
+/* Collapsed summary drawn as the selected quality row (orange, filled dot);
+   it is text, not a control: the radios appear only when expanded. */
 .audio-source-current {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 0.95rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-ink-950);
+  font-weight: 700;
+}
+
+.audio-source-current::before {
+  content: "";
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--color-ink-950);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-ink-950) 0 38%, transparent 42%);
+}
+
+.audio-source-toggle {
+  margin-top: var(--space-2);
 }
 
 .audio-source-options {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-1);
 }
 
 .audio-source-options[hidden] {
