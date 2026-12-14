@@ -177,15 +177,14 @@ const COMMON_VIDEO_CEILINGS: readonly number[] = [2160, 1080, 720, 480];
 /**
  * Splits rows into the always-visible set and the extra rows behind the
  * `More qualities` disclosure. Best Available, the source's top ceiling and
- * the common ceilings stay visible; with four or fewer ceilings nothing is
- * hidden. Order is unchanged; this is presentation only.
+ * the common ceilings stay visible; every other ceiling is extra, whatever
+ * the row count. Order is unchanged; this is presentation only.
  */
 export function splitVideoQualityOptions(options: readonly VideoQualityOption[]): {
   primary: VideoQualityOption[];
   extra: VideoQualityOption[];
 } {
   const ceilings = options.filter((option) => option.ceiling != null);
-  if (ceilings.length <= 4) return { primary: [...options], extra: [] };
   const top = ceilings[0]?.ceiling;
   const primary: VideoQualityOption[] = [];
   const extra: VideoQualityOption[] = [];

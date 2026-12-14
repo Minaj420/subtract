@@ -1,10 +1,10 @@
 # Durum — iş akışı: `docs/WORKFLOW.md`
 ## Şu an
-- Mod: Claude-only; GPT review başlangıcı: 0f1214f8516aac850be2b725ebcdea8a9cae33b8
+- Mod: Normal.
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
-- **UI-NEW-DOWNLOAD-LAYOUT** (dal `ui-new-download`, eski UI-OVERHAUL-LAYOUT'un devamı): panel 02 III. referansa yaklaştırıldı; 497 test, build ve Firefox görsel kontrolü geçti. Bekleyen: GPT review ve Compose kullanıcı smoke'u (tekil/playlist, More qualities, dropdown'lar, dar ekran). Queue/Recent henüz yok; Library'de kaynak boyutu gösterimi doğrulanmadı. Diğer toplu smoke: sekmeler, UI/API docs sürümleri, Plex uyarısı. Yayın ertelendi.
+- **UI-NEW-DOWNLOAD-LAYOUT** (`ui-new-download`): bekleyen GPT review düzeltmeleri doğrulandı (227 hedefli test, build, kontrast 20/20). Compose kullanıcı smoke'u açık: tekil/playlist, More qualities/Change source, dropdown, klavye odağı, dar/dokunmatik ekran; diğer toplu smoke: sekmeler, UI/API docs sürümleri, Plex uyarısı. Should-fix: Roboto OFL dağıtım bildirimi ve CHANGELOG'daki kalite istisnası ifadesi. Queue/Recent henüz yok; Library kaynak boyutu doğrulanmadı. Yayın ertelendi.
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.

@@ -59,6 +59,9 @@ export function AudioSourceSelect({
   const selected = audioFormats.find((format) => format.variant_id === selectedVariantId) ?? null;
   const isAutomatic = automatic != null && selected?.variant_id === BEST_AUDIO_VARIANT_ID;
 
+  // Radios hidden while collapsed: manual sources plus the automatic one.
+  const hiddenSourceCount = manual.length + (automatic != null ? 1 : 0);
+
   // Codec groups in first-appearance order of the backend's manual list.
   const groups: { codec: string; formats: NormalizedFormat[] }[] = [];
   for (const format of manual) {
@@ -154,6 +157,11 @@ export function AudioSourceSelect({
           {expanded ? "▴" : "▾"}
         </span>
         {expanded ? "Hide sources" : "Change source"}
+        {!expanded && hiddenSourceCount > 0 && (
+          <span className="quality-toggle-count" aria-hidden="true">
+            {` (${hiddenSourceCount})`}
+          </span>
+        )}
       </button>
     </section>
   );

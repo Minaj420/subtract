@@ -1698,7 +1698,7 @@ describe("NewDownloadPage", () => {
     });
 
     it("marks 4K and HD like a familiar player and never describes a row with its source size", async () => {
-      await analyzeWith(
+      const { user } = await analyzeWith(
         resultWith(
           video("video-best", 3840, 2160),
           video("video-2160", 3840, 2160),
@@ -1707,6 +1707,9 @@ describe("NewDownloadPage", () => {
           video("video-720", 1280, 720),
         ),
       );
+      // 1440 is not a common ceiling: it sits behind More qualities.
+      expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p"]);
+      await user.click(screen.getByRole("button", { name: "More qualities" }));
       expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p"]);
       expect(quality("Best Available")).not.toHaveAccessibleDescription(/Source/);
       expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
@@ -1720,6 +1723,8 @@ describe("NewDownloadPage", () => {
           { ...video("video-1080", 1920, 1080), format_id: "270" },
         ),
       );
+      expect(videoRows()).toEqual(["2160p 4K Best", "1080p HD"]);
+      await user.click(screen.getByRole("button", { name: "More qualities" }));
       expect(videoRows()).toEqual(["2160p 4K Best", "Up to 1440p HD", "1080p HD"]);
       expect(quality("2160p 4K Best")).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -1793,6 +1798,22 @@ describe("NewDownloadPage", () => {
         expect(videoRows()).toEqual(["Best Available", "1440p HD", "1080p HD", "720p", "480p"]);
         await user.click(moreButton()!);
         expect(videoRows()).toContain("360p");
+      });
+
+      it("hides a non-common ceiling even when the source has only four ceilings", async () => {
+        const { user } = await analyzeWith(
+          resultWith(
+            video("video-best", 1920, 1080),
+            video("video-1080", 1920, 1080),
+            video("video-720", 1280, 720),
+            video("video-480", 854, 480),
+            video("video-360", 640, 360),
+          ),
+        );
+        expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p"]);
+        expect(moreButton()).toHaveAccessibleName("More qualities");
+        await user.click(moreButton()!);
+        expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p", "360p"]);
       });
 
       it("offers no More button when every ceiling already fits", async () => {
@@ -2709,6 +2730,9 @@ describe("NewDownloadPage", () => {
       expect(audioSourceToggle()).toHaveAttribute("aria-expanded", "false");
       expect(audioSourceToggle()).toHaveAccessibleDescription("Automatic: Opus · ~96 kbps");
       expect(within(audioSource()).queryAllByRole("radio")).toHaveLength(0);
+      // Hidden radios: 3 manual + automatic; the count is visual only.
+      expect(audioSourceToggle()).toHaveTextContent("Change source (4)");
+      expect(audioSourceToggle()).toHaveAccessibleName("Change source");
       // The output format stays a separate choice.
       expect(isSelected(screen.getByRole("option", { name: optionName("Original / Best Available") }))).toBe(true);
       await download(user);
@@ -2720,6 +2744,7 @@ describe("NewDownloadPage", () => {
       await openAudioSources(user);
       expect(audioSourceToggle()).toHaveAttribute("aria-expanded", "true");
       expect(audioSourceToggle()).toHaveTextContent("Hide sources");
+      expect(audioSourceToggle()).not.toHaveTextContent("(");
       expect(automaticRadio()).toBeChecked();
       const groups = within(audioSource()).getAllByRole("group").map((group) =>
         within(group).getAllByRole("radio").map((radio) => radio.getAttribute("value")));
@@ -2793,6 +2818,8 @@ describe("NewDownloadPage", () => {
       await analyzeSingleResult(user);
       // Fallback unchanged: the first listed source, labelled Manual.
       expect(audioSourceToggle()).toHaveAccessibleDescription("Manual: Opus · ~160 kbps");
+      // Legacy: 2 manual radios, no automatic one.
+      expect(audioSourceToggle()).toHaveTextContent("Change source (2)");
       await openAudioSources(user);
       expect(within(audioSource()).queryByRole("radio", { name: /Automatic/ })).not.toBeInTheDocument();
       await user.click(audioCodecRadio("AAC", /^~128 kbps/));

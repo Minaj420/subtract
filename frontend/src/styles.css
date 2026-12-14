@@ -1270,6 +1270,19 @@ button:disabled {
   accent-color: var(--color-ink-950);
 }
 
+/* The global accent outline vanishes on the orange selected row: draw the
+   focus indicator in ink-950 (both themes) inside the row's edge instead.
+   Unselected rows keep the global outline. */
+.quality-item:has(input:checked:focus-visible) {
+  outline: 2px solid var(--color-ink-950);
+  outline-offset: -4px;
+}
+
+.quality-item input[type="radio"]:checked:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 /* ------------------------------------------------------------------ */
 /* Job progress                                                        */
 /* ------------------------------------------------------------------ */
@@ -1943,7 +1956,13 @@ button:disabled {
 
   .segmented-option,
   .quality-item,
-  .quality-toggle {
+  .quality-toggle,
+  .setting-check {
+    min-height: 44px;
+  }
+
+  /* Outranks `.analyze-form-controls .button-primary` (2.6rem) above. */
+  .analyze-form-controls .button-primary {
     min-height: 44px;
   }
 }
