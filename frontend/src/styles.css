@@ -929,7 +929,7 @@ button:disabled {
   gap: var(--space-2);
 }
 
-/* Change / Hide sources reads like `More qualities`: a quiet text action. */
+/* Change / Hide sources uses the standard disclosure toggle (.button-toggle). */
 .audio-source-summary .audio-source-toggle {
   margin-top: 0;
 }
@@ -1163,18 +1163,10 @@ button:disabled {
   gap: 0.2rem;
 }
 
-/* `More qualities` disclosure: a quiet text action under the one-column list;
-   the list grows downward, never sideways. */
+/* `More qualities` (a .button-toggle) under the one-column list; the list
+   grows downward, never sideways. */
 .quality-more {
-  align-self: flex-start;
-  margin-top: 0.35rem;
-  padding: 0.25rem 0.5rem;
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-text);
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  margin-top: var(--space-2);
 }
 
 
@@ -1327,10 +1319,16 @@ button:disabled {
   gap: var(--space-2);
 }
 
-.activity-toggle {
+/* Standard disclosure toggle (UI_DIRECTION §5): the quiet button with a
+   short uppercase label and a ▾ / ▴ marker. Used by More qualities, Change
+   source and Activity. */
+.button-toggle {
   align-self: flex-start;
   padding: 0.3rem 0.7rem;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .activity-list {
@@ -1860,7 +1858,7 @@ button:disabled {
   }
 
   button,
-  .activity-toggle {
+  .button-toggle {
     min-height: 44px;
   }
 

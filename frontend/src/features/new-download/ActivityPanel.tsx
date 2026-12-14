@@ -46,12 +46,12 @@ export function ActivityPanel({
     <section className="activity-panel" aria-label="Job activity">
       <button
         type="button"
-        className="button-quiet activity-toggle"
+        className="button-quiet button-toggle activity-toggle"
         aria-expanded={expanded}
         aria-controls={listId}
         onClick={() => setExpanded(!expanded)}
       >
-        Activity {expanded ? "▾" : "▸"}
+        Activity<span aria-hidden="true">{expanded ? " ▴" : " ▾"}</span>
       </button>
       {expanded && (
         <ol className="activity-list" id={listId}>

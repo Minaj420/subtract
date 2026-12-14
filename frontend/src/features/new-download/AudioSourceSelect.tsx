@@ -87,7 +87,7 @@ export function AudioSourceSelect({
         </p>
         <button
           type="button"
-          className="quality-more audio-source-toggle"
+          className="button-quiet button-toggle audio-source-toggle"
           aria-expanded={expanded}
           aria-controls="audio-source-options"
           aria-describedby="audio-source-summary"

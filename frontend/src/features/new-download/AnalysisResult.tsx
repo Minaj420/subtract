@@ -436,7 +436,7 @@ export function AnalysisResult({
                       {extraQualities.length > 0 && (
                         <button
                           type="button"
-                          className="quality-more"
+                          className="button-quiet button-toggle quality-more"
                           aria-expanded={moreQualitiesOpen}
                           aria-controls="video-quality-list"
                           onClick={() =>

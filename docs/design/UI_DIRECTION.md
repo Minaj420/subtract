@@ -253,7 +253,10 @@ Buttons (single visual family, small radius `--radius-control`):
   per view (Analyze, Download).
 - `secondary` — cool-blue tinted/outline fill for supporting actions
   (Use detected platform, Open Library).
-- `quiet` — transparent/ghost for toggles like Activity disclosure.
+- `quiet` — transparent/ghost for toggles like Activity disclosure. Every
+  disclosure toggle (Activity, More qualities, Change source) uses the same
+  quiet toggle: short uppercase label, `▾` when closed and `▴` when open,
+  with the marker hidden from the accessible name.
 - `danger` — red system, reserved for destructive flows (Cancel is
   conservative; Delete File is destructive).
 - All buttons: visible `:focus-visible` ring (`--focus-ring`), disabled at
