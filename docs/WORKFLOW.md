@@ -62,8 +62,9 @@ teşhisinde `git branch -avv` kullanılabilir. Otomatik switch hâlâ yoktur.
 ### Lead Git yazma arayüzü (KARAR)
 
 Kullanıcı kararıdır; yetkili tek kaynak burasıdır. Yalnız lead kullanır; worker ve reviewer
-izinleri değişmez. Dal oluşturma, push ve PR açmanın tek yolu `bash scripts/lead-git.sh`'tir;
-doğrudan `git push`, `git branch <ad>`, `git switch -c` veya `gh pr create` izni yoktur.
+izinleri değişmez. Dal oluşturma, push, PR, issue ve etiket işlemlerinin tek yolu
+`bash scripts/lead-git.sh`'tir; doğrudan `git push`, `git branch <ad>`, `git switch -c`,
+`gh pr create`, `gh issue` veya `gh label` izni yoktur.
 Adım 8'deki `git add -- <dosya>` / `git commit -m` akışı ve mevcut dala switch kuralı
 değişmez. Betik yalnız
 aşağıdaki işlemleri ve argümanları kabul eder; diğer her şeyi reddeder. Merge, dal silme,
@@ -89,6 +90,22 @@ doğrudandır. Dal/taban adları yukarıdaki switch kuralındaki karakter sını
   origin'deki dal yerel HEAD'den farklıysa betik durur; PR için kendiliğinden push yapılmaz,
   lead kullanıcıya push gerektiğini söyler. Hedef dal origin'de yoksa durur. Başlık ve
   gövde boş olamaz; tek argüman olarak quote edilir. Hedef belirsizse sor.
+- **Issue (bulgu takibi):** Çözülmemiş should-fix'ler ve doğrulama/takip eksikleri GitHub
+  issue olarak tutulur; lead onay sormaz, iş raporunda açtığı/kapattığı numaraları bildirir.
+  `issue create <should-fix|follow-up> <başlık> <gövde>` (başlık iş koduyla başlar),
+  `issue list [<etiket>]`, `issue comment <no> <gövde>`, `issue close <no> [<yorum>]`.
+  Düzeltme commit'i ilgili numarayı gövdede anar ve lead issue'yu kapatır. Silme, düzenleme,
+  taşıma, yeniden açma ve başka etiket yoktur. STATE'te bulgu listesi tutulmaz; yalnız
+  “Açık bulgular: GitHub issue (`should-fix`, `follow-up`)” gösterge satırı kalır.
+- **Etiket:** `label ensure` yalnız `should-fix` ve `follow-up` etiketlerini, eksikse oluşturur;
+  varsa dokunmaz. İlk kullanımdan sonra kullanıcı etiketleri GitHub'da bir kez kontrol eder.
+- **Gizli güvenlik bulgusu (KARAR):** Repo herkese açıktır. Düzeltilmemiş ve tehdit modelinde
+  somut tetikleyicisi olan istismar edilebilir güvenlik bulgusu (ör. kaynak URL/meta veriyle
+  path escape, shell injection) issue'ya, STATE'e, commit'e veya PR'a ayrıntısıyla yazılmaz.
+  Lead kullanıcıya chat'te bildirir; STATE'e yalnız “gizli güvenlik bulgusu var, kullanıcıya
+  bildirildi” genel satırı yazılır; düzeltme commit'i istismar ayrıntısı vermez. Yayın sonrası
+  duyuru kullanıcının kararıdır (`SECURITY.md`). Accepted-risk ve sertleştirme notları bu
+  kuralın dışındadır.
 
 STATE seçili dalın yerel devam noktasıdır; başka daldaki eski işi varsayma. Komut son
 satırı "Yerel kontrol tamam" yalnız yerel rapordur; uzak, test/gate, runtime veya Claude
@@ -244,7 +261,7 @@ must-fix ile accepted-risk sınırı netleşir.
   eksikleri should-fix'tir; açıkça should-fix olarak yazılır, commit'i durdurmaz.
 - **accepted-risk:** güvenli yönde kalan sonuçlar (yanlış negatif, gereksiz kopya, bir
   özelliğin devreye girmeyip varsayılan davranışa düşmesi) ve zararsız sonuçlu nadir köşe
-  vakaları. Commit'i durdurmaz; STATE.md'ye bilinen sınır olarak yazılır.
+  vakaları. Commit'i durdurmaz; `docs/ACCEPTED_RISKS.md`'ye bilinen sınır olarak yazılır.
   Accepted-risk örnekleri, bulgu must-fix ölçütlerinden hiçbirine girmiyorsa geçerlidir.
 - Reviewer her must-fix için tek cümleyle "tek kullanıcılı homelab için neden gerekli"
   gerekçesi yazar.
@@ -254,7 +271,12 @@ must-fix ile accepted-risk sınırı netleşir.
 - Güvenlik veya veri bütünlüğü bulgusu, `AGENTS.md` → Proportionality bölümündeki tehdit
   modeli içinde somut bir tetikleyicisi varsa must-fix olur. Tetikleyici kapsam dışıysa
   (kabuk erişimi, bağlı klasöre yazma yetkisi veya dosya işlemleriyle yarış) accepted-risk
-  olarak `STATE.md` dosyasına tek satır yazılır.
+  olarak `docs/ACCEPTED_RISKS.md` dosyasına tek satır yazılır.
+- **Accepted-risk kaydı:** Kabul edilmiş riskler yalnız `docs/ACCEPTED_RISKS.md`'dedir; her
+  madde tek satır ve iş koduyla, yalnız lead yazar. Dosya her işte okunmaz: bir review bulgusu
+  (fix) çıktığında lead ve reviewer sınıflandırmadan önce onu okur. Orada kayıtlı bir risk,
+  yeni bir somut tetikleyici gösterilmeden yeniden must-fix yapılmaz; geçersizleşen madde
+  silinir. Kabul edilmemiş doğrulama eksikleri buraya değil `follow-up` issue'ya gider.
 
 ## Düzeltme öncesi etki analizi (KARAR)
 
@@ -504,10 +526,19 @@ yeniden başlatılır (ilk denemede doğrulanacak). `/claude-only` ve `/normal-m
 tarafından çağrılır; model bu geçişi kendiliğinden başlatmaz. Ardından `/devam-claude` döngüyü yürütür.
 
 **Roller.** lead: Claude Code ana oturumu. danışman ve implementer: değişmez (adapter, Opus/Sonnet).
-reviewer: Sonnet kodunu Opus `scripts/claude-review.sh` ile inceler; **Opus kodu bu modda
-review edilmez**, commit gövdesinde "GPT review pending" yazılır ve kullanıcıya bildirilir.
+reviewer: `scripts/claude-review.sh` ile ayrı, bu oturumun bağlamını görmeyen salt-okunur Opus
+oturumu. **İnceleme yükümlülüğü (kullanıcı kararı):** her commit (Sonnet/Opus işi, yalnız STATE
+değişikliği veya kullanıcının doğrudan istediği düzenleme) commit'ten önce bu yolla bağımsız
+incelenir; model ailesi şartı yoktur. Gövdeye
+"Reviewed: Opus (independent session)" yazılır. İnceleme yapılamadıysa "review pending" yazılır
+ve kullanıcıya bildirilir. Commit sonrası incelemede reviewer Bash ile diff göremez: `git show
+<sha>` çıktısı gitignored `tmp/claude/` altına dosya olarak verilir; diff'siz review geçersizdir.
 STATE'te iş başına review/hash listesi yok. Luna/checker yoktur; lead hedefli kontrolleri
-ve milestone gate'lerini kendisi çalıştırır. Diğer tüm kurallar (riske göre Opus danışması, tek yazıcı, bir review
+ve milestone gate'lerini kendisi çalıştırır. Döngü adım 4–5'teki çapraz model ve "Opus kendi koduna
+rutin reviewer değildir" şartları bu modda yerini yukarıdaki inceleme yükümlülüğüne bırakır; saf karar
+kaydı istisnası sürer. Kullanıcının doğrudan Claude Code'a verdiği workflow/skill düzenlemeleri
+(ajanların yazamadığı `.claude/**` dahil) lead'in "yalnız STATE yazar" sınırının dışındadır ama aynı
+yükümlülüğe tabidir. Diğer tüm kurallar (riske göre Opus danışması, tek yazıcı, bir review
 düzeltme turu, “Uygulayıcı: ...” duyurusu, otomatik commit, push yalnız kullanıcı) aynen geçerlidir.
 
 **STATE işareti.** İlk gerçek işten önce mevcut HEAD'in tam SHA'sı tek başlangıç sınırıdır;
@@ -521,9 +552,14 @@ veya mod izni değildir. Yalnız lead yazar.
 Sonraki ilk OpenCode `/devam`'da lead başlangıç sınırının mevcut HEAD'in atası olduğunu izinli
 git log/show ile doğrular (kısa SHA, dal/etiket adı veya başka seçenek kabul edilmez): salt `git log <sha>..HEAD` başarısı atalık kanıtı değildir; tam SHA
 HEAD geçmişinde bulunmalıdır. Aralıkta merge/pull veya açıklanamayan geçmiş varsa dur, işareti koru.
-Sınırdan sonraki bütün commit'ler (Sonnet/Opus dahil) bağımsız GPT review'a girer; bulgular normal
-sınıflara göre işlenir. Temiz review ve gerekli düzeltmelerin doğrulaması bitmeden işaret kalkmaz;
-review eksik veya must-fix varsa başlangıç korunur. İşareti kaldırmak gerçek STATE-only kapanış
+Sınırdan sonraki her commit GPT review'a girer; istisna yalnız gövdesinde "Reviewed: Opus
+(independent session)" veya eski kuralla yazılmış açık bir Claude review sonucu ("Opus review")
+bulunanlar ile işaret satırındaki `; sonradan incelendi: <iş kodları>` ekinde anılanlardır
+(kullanıcı kararı; bunlara ek GPT review zorunlu değildir). Ek, yalnız must-fix kalmayan bağımsız
+incelemeden sonra yazılır, hash taşımaz ve o iş kodlu sınır-sonrası tüm commit'lerin incelendiğini
+beyan eder. Bulgular normal sınıflara göre işlenir. Bekleyen (istisna dışı) commit yoksa işaret review'suz kaldırılır. Bekleyen varsa temiz review ve
+gerekli düzeltmelerin doğrulaması bitmeden işaret kalkmaz; review eksik veya must-fix varsa
+başlangıç korunur. İşareti kaldırmak gerçek STATE-only kapanış
 commit'i olabilir.
 
 ## Gate ve STATE
@@ -553,16 +589,25 @@ Bu saf karar kaydı review istisnasıdır; istisnayı lead yönetir.
 
 STATE kısa, tek kaynaklı aktif durumdur: hedef ~60, kapanış üst sınırı 80 fiziksel satır.
 İçerik yalnız: aktif durum/devam noktası, sıradaki bounded iş, gerçekten açık karar/engel,
-çözülmemiş bulgu ve hâlâ geçerli kısa risk, en son ilgili gate özeti. Eski sonuçlara ekleme
+açık bulgular için issue gösterge satırı, en son ilgili gate özeti. Accepted-risk'ler `docs/ACCEPTED_RISKS.md`'dedir. Eski sonuçlara ekleme
 değil yerine yazılır; gate özeti tarih + makine/sınır taşır ve kaynak değişince bayattır.
 İş geçmişi commit gövdesindedir; onaylı kalıcı karar yetkili spec/mimaride, kalıcı iletişim
 tercihi AGENTS'te durur; git status, probe listesi, hash eşlemeleri, log/session kimliği ve ham
 çıktı STATE'te yoktur. İş kodu görev/session kimliği değildir; STATE aktif iş için kullanabilir.
 Lead ve bağımsız reviewer (saf karar kaydı istisnasında yalnız lead) her kapanışta STATE'i
-Read ile satır sayısı ve güncelliği için kontrol eder; sığmazsa canlı bulguyu silmek veya
-dev satıra sıkıştırmak yerine sınıflandırma/karar için dur. Yeni journal/backlog/history dosyası ve kalıcı sayaç yoktur. Yalnız lead yazar.
+Read ile satır sayısı ve güncelliği için kontrol eder.
+Erken uyarı (kullanıcı kararı): lead oturum başında (`/oturumabasla`), `/devam` (Claude-only
+modunda `/devam-claude`) başında ve iş kapanışında STATE'in fiziksel satırlarını Read ile sayar;
+70 veya üzeriyse kullanıcıyı “STATE N/80 satır” diye Türkçe uyarır, budanabilecek 2–3 satır önerir
+ve durmadan devam eder. Önerilen budamayı uygulama kararı kullanıcınındır; lead'in yerine yazma ve
+güncelleme kuralları değişmez; script, hook veya sayaç yoktur. 80 aşımında mevcut dur kuralı aynen
+kalır.
+Sığmazsa canlı bulguyu silmek veya dev satıra sıkıştırmak yerine sınıflandırma/karar için dur.
+Yeni journal/backlog/history dosyası ve kalıcı sayaç yoktur; çözülmemiş bulgular dosya değil GitHub issue'dur ("Lead Git yazma arayüzü"). Yalnız lead yazar.
 Yeni smoke/kapanış anlatıları ARCHITECTURE.md'ye yazılmaz; aktif durum STATE.md'de, iş geçmişi mevcut kısa commit gövdesinde kalır.
 
 Dar istisna (kullanıcı onaylı, DOCS-ARCH-SPLIT): yalnız §59 M0–M4 mevcut içeriğinin `docs/design/M0-M4.md` dosyasına tek seferlik taşınması history dosyası yasağının dışındadır; başka milestone veya düzenli geçmiş kaydı için emsal/izin değildir.
 
 Dar istisna (kullanıcı onaylı, DOCS-ARCH-SPLIT-M5): yalnız §59 M5 mevcut içeriğinin `docs/design/M5.md` dosyasına tek seferlik taşınması history dosyası yasağının dışındadır; başka milestone veya günlük için yetki yoktur.
+
+Dar istisna (kullanıcı onaylı, WF-ACCEPTED-RISKS): `docs/ACCEPTED_RISKS.md` yeni dosya yasağının dışındadır; yalnız geçerli accepted-risk satırlarını tutar, journal/backlog/geçmiş değildir.

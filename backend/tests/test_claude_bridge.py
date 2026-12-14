@@ -124,6 +124,7 @@ def test_resume_sends_current_role_settings_to_cli(bridge, role, model):
         assert "Bash(.venv/bin/ruff check *)" in allow
         assert "Bash(.venv/bin/mypy *)" in allow and "Bash(npm test)" in allow
         assert "Edit(./STATE.md)" in settings["permissions"]["deny"]
+        assert "Write(./docs/ACCEPTED_RISKS.md)" in settings["permissions"]["deny"]
     else:
         assert tools == ["Read", "Grep", "Glob"]
         assert not any(x.startswith("Bash") or x in {"Edit", "Write"} for x in allow)
@@ -292,7 +293,9 @@ BASE_TEST_PERMISSIONS = [
     "Bash(rtk test .venv/bin/pytest *)", "Bash(rtk recall *)",
 ]
 IMPLEMENT_DENY = ENV_DENY + [
-    "Edit(./STATE.md)", "Write(./STATE.md)", "Edit(./.claude/**)", "Write(./.claude/**)",
+    "Edit(./STATE.md)", "Write(./STATE.md)",
+    "Edit(./docs/ACCEPTED_RISKS.md)", "Write(./docs/ACCEPTED_RISKS.md)",
+    "Edit(./.claude/**)", "Write(./.claude/**)",
     "Edit(./.opencode/**)", "Write(./.opencode/**)", "Edit(./.git/**)", "Write(./.git/**)",
 ]
 MAINT_ALLOW = [
@@ -300,7 +303,8 @@ MAINT_ALLOW = [
     "Edit(./.opencode/commands/devam.md)", "Edit(./.opencode/commands/oturumabasla.md)",
 ]
 MAINT_DENY = ENV_DENY + [
-    "Edit(./STATE.md)", "Edit(./.claude/**)", "Edit(./.git/**)", "Edit(./.opencode/agents/**)",
+    "Edit(./STATE.md)", "Edit(./docs/ACCEPTED_RISKS.md)",
+    "Edit(./.claude/**)", "Edit(./.git/**)", "Edit(./.opencode/agents/**)",
 ]
 
 

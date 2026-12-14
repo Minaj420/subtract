@@ -38,7 +38,8 @@ MAINTENANCE_ALLOW = [
 ]
 MAINTENANCE_DENY = [
     "Read(./.env)", "Read(./.env.*)", "Read(./**/.env)", "Read(./**/.env.*)",
-    "Edit(./STATE.md)", "Edit(./.claude/**)", "Edit(./.git/**)", "Edit(./.opencode/agents/**)",
+    "Edit(./STATE.md)", "Edit(./docs/ACCEPTED_RISKS.md)",
+    "Edit(./.claude/**)", "Edit(./.git/**)", "Edit(./.opencode/agents/**)",
 ]
 MAINTENANCE_DISALLOWED = "Agent,Task,Skill,mcp__*,Bash,Write"
 MAINTENANCE_INSTRUCTION = (
@@ -246,6 +247,7 @@ def command(role, resume=None, model=None, *, maintain_commands=False):
         tools += ["Edit", "Write", "Bash"]
         allow += ["Edit", "Write", *TEST_PERMISSIONS]
         deny += ["Edit(./STATE.md)", "Write(./STATE.md)",
+                 "Edit(./docs/ACCEPTED_RISKS.md)", "Write(./docs/ACCEPTED_RISKS.md)",
                  "Edit(./.claude/**)", "Write(./.claude/**)",
                  "Edit(./.opencode/**)", "Write(./.opencode/**)",
                  "Edit(./.git/**)", "Write(./.git/**)"]
@@ -321,7 +323,9 @@ def run(role, prompt, resume=None, log=None, model=None, *, maintain_commands=Fa
         if role == "implement" else
         "Salt-okunur çalış. Öneri/gerekçe/alternatif-risk yaz. Review ise bulguları "
         "must-fix/should-fix/accepted-risk/over-engineering sınıfla; dosya:satır ve somut "
-        "düzeltme ver. Son satır: must-fix yok veya must-fix var (N). "
+        "düzeltme ver. Bulgu çıktığında sınıflandırmadan önce docs/ACCEPTED_RISKS.md "
+        "oku; orada kayıtlı riski yeni somut tetikleyici olmadan must-fix yapma. "
+        "Son satır: must-fix yok veya must-fix var (N). "
     )
     if npm_updates:
         instruction += npm_instruction(npm_updates)

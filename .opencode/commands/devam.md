@@ -7,7 +7,7 @@ Türkçe cevap ver.
 
 Önce `docs/WORKFLOW.md` "Oturum başlangıcı ve yerel Git kontrolü" bölümünü uygula. Repo kökünü araç `workdir` parametresiyle vererek `git status --short --branch` ve `git log --oneline -n1` komutlarını ayrı, doğrudan çağrılarla çalıştır. Açıklanmayan değişiklik, detached HEAD, beklenmedik dal veya açıklanamayan HEAD'de iş seçmeden dur; göreve ilişkin kullanıcı değişiklikleri korunur. Uzak senkronizasyonu kullanıcı yönetir: fetch yapma, fetch çıktısı/kanıt/onay isteme; cached ahead/behind veya upstream yokluğu tek başına engel değildir. Yerel komut hata veya izin reddinde dur; retry, fallback veya yol aşma yok. Otomatik pull/merge/rebase/reset/stash/push/dal değiştirme yok. `/oturumabasla` komutunun atlanması yerel kontrolü atlatmaz.
 
-`STATE.md` ve `docs/WORKFLOW.md`'yi oku ve döngüyü uygula. Argüman bir sayıysa
+`STATE.md` ve `docs/WORKFLOW.md`'yi oku ve döngüyü uygula. STATE 70 satır veya üzerindeyse WORKFLOW "Gate ve STATE" erken uyarısını ver ve işe devam et; aynı kontrol iş kapanışında da yapılır. Argüman bir sayıysa
 en fazla o kadar iş yap (üst sınır 5); boşsa tek iş. Ek talimat varsa kapsamı
 ona göre daralt:
 
