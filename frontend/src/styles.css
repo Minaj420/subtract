@@ -686,6 +686,7 @@ button:disabled {
   .result-preview .collection-preview {
     grid-area: list;
     min-width: 0;
+    margin-top: var(--space-3);
   }
 
   .result-output {
@@ -695,8 +696,13 @@ button:disabled {
   /* Title band: a second strip of the panel itself, edge to edge right under
      the heading strip (same tint, split by the heading's hairline), holding
      the title, source badges, channel and duration. */
+  /* Symmetric rhythm: the same space above the columns (under the title
+     strip) as below them (panel padding). No row gaps, so an empty
+     collection-list row never adds hidden space under the artwork. */
   .result-panel-body.result-layout {
+    row-gap: 0;
     padding-top: 0;
+    padding-bottom: var(--space-4);
   }
 
   .result-preview .result-heading {
@@ -705,7 +711,7 @@ button:disabled {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-4);
-    margin-inline: calc(-1 * var(--space-4));
+    margin: 0 calc(-1 * var(--space-4)) var(--space-4);
     padding: var(--space-3) var(--space-4);
     border-bottom: var(--border-default);
     background: var(--color-surface-tint);
@@ -716,7 +722,10 @@ button:disabled {
     margin: 0;
   }
 
+  /* The settings grid fills the output column, so the hairline between
+     quality and output runs as long as the one beside the artwork. */
   .result-settings {
+    flex: 1 1 auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-4);
