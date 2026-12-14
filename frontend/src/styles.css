@@ -1126,11 +1126,12 @@ button:disabled {
   border-left-width: 0;
 }
 
-.segmented-option:first-child {
+/* :first/last-of-type, not -child: the fieldset's hidden legend comes first. */
+.segmented-option:first-of-type {
   border-radius: var(--radius-control) 0 0 var(--radius-control);
 }
 
-.segmented-option:last-child {
+.segmented-option:last-of-type {
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
