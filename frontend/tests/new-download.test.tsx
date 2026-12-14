@@ -932,6 +932,10 @@ describe("NewDownloadPage", () => {
     expect(within(selection).getByRole("option", { name: optionName("Plex Videos") })).toBeDisabled();
     const download = within(selection).getByRole("button", { name: "Download" });
     expect(download).toBeEnabled();
+    // The stepped download glyph is decorative: hidden, never in the name.
+    const icon = download.querySelector("svg");
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
 
     // Semantic DOM / keyboard order stays URL → Analyze → preview → output →
     // Download; placement is CSS-only (geometry is not asserted here).

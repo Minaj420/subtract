@@ -143,15 +143,17 @@ export function AudioSourceSelect({
       </div>
       <button
         type="button"
-        className="button-quiet button-toggle audio-source-toggle"
+        className="quality-toggle audio-source-toggle"
         aria-expanded={expanded}
         aria-controls="audio-source-options"
         aria-describedby="audio-source-summary"
         disabled={disabled}
         onClick={onToggleExpanded}
       >
+        <span className="quality-toggle-marker" aria-hidden="true">
+          {expanded ? "▴" : "▾"}
+        </span>
         {expanded ? "Hide sources" : "Change source"}
-        <span aria-hidden="true">{expanded ? " ▴" : " ▾"}</span>
       </button>
     </section>
   );

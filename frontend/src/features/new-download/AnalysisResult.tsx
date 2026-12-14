@@ -6,6 +6,7 @@ import type {
   OutputMediaKind,
   OutputProfile,
 } from "../../api/jobs";
+import { DownloadIcon } from "../../components/DownloadIcon";
 import { formatDuration } from "./format";
 import { platformIconUrl } from "./platforms";
 import { CollectionSelection } from "./CollectionSelection";
@@ -117,6 +118,7 @@ export function AnalysisResult({
     : videoQualityOptions.filter(
         (option) => !extraKeys.has(option.key) || option.key === selectedVideoQualityKey,
       );
+  const hiddenQualityCount = videoQualityOptions.length - visibleQualityOptions.length;
   const duration = formatDuration(result.duration_seconds);
   const platformIcon = platformIconUrl(result.detected_platform);
   const audioFormats = result.formats.filter((format) => format.kind === "audio_only");
@@ -191,6 +193,7 @@ export function AnalysisResult({
         disabled={!selectionReady || selectionPending}
         onClick={onDownload}
       >
+        <DownloadIcon />
         {isCreatingJob ? "Starting…" : "Download"}
       </button>
     </footer>
@@ -432,21 +435,30 @@ export function AnalysisResult({
                             </li>
                           );
                         })}
+                        {extraQualities.length > 0 && (
+                          <li className="quality-toggle-row">
+                            <button
+                              type="button"
+                              className="quality-toggle"
+                              aria-expanded={moreQualitiesOpen}
+                              aria-controls="video-quality-list"
+                              onClick={() =>
+                                setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
+                              }
+                            >
+                              <span className="quality-toggle-marker" aria-hidden="true">
+                                {moreQualitiesOpen ? "▴" : "▾"}
+                              </span>
+                              {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
+                              {!moreQualitiesOpen && hiddenQualityCount > 0 && (
+                                <span className="quality-toggle-count" aria-hidden="true">
+                                  {` (${hiddenQualityCount})`}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        )}
                       </ul>
-                      {extraQualities.length > 0 && (
-                        <button
-                          type="button"
-                          className="button-quiet button-toggle quality-more"
-                          aria-expanded={moreQualitiesOpen}
-                          aria-controls="video-quality-list"
-                          onClick={() =>
-                            setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
-                          }
-                        >
-                          {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
-                          <span aria-hidden="true">{moreQualitiesOpen ? " ▴" : " ▾"}</span>
-                        </button>
-                      )}
                     </section>
                   )}
 

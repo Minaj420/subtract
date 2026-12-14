@@ -602,7 +602,18 @@ button:disabled {
   margin-top: var(--space-2);
 }
 
+/* Inline icon before a button label; sized to the label's text. */
+.button-icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
 .result-download .button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
   width: 100%;
   min-height: 3rem;
   font-size: 1.1rem;
@@ -959,8 +970,9 @@ button:disabled {
   background: radial-gradient(circle, var(--color-ink-950) 0 38%, transparent 42%);
 }
 
+/* Change / Hide sources: the list's last row, like `More qualities`. */
 .audio-source-toggle {
-  margin-top: var(--space-2);
+  margin-top: 0.2rem;
 }
 
 .audio-source-options {
@@ -1189,8 +1201,34 @@ button:disabled {
 
 /* `More qualities` (a .button-toggle) under the one-column list; the list
    grows downward, never sideways. */
-.quality-more {
-  margin-top: var(--space-2);
+/* `More qualities` as the last row of the quality list: same size and
+   alignment as a quality row, with ▾ / ▴ where the radio would be. */
+.quality-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.quality-toggle:hover:not(:disabled) {
+  background: var(--color-surface-tint);
+}
+
+/* Same footprint as the radio input so labels line up with the rows above. */
+.quality-toggle-marker {
+  flex: none;
+  width: 1rem;
+  text-align: center;
 }
 
 
@@ -1904,7 +1942,8 @@ button:disabled {
   }
 
   .segmented-option,
-  .quality-item {
+  .quality-item,
+  .quality-toggle {
     min-height: 44px;
   }
 }
