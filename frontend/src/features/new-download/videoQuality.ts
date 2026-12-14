@@ -23,8 +23,15 @@ export interface VideoQualityOption {
   labelMain: string;
   /** Familiar quality marker (`4K`, `HD`), or null. */
   badge: string | null;
+  /**
+   * Best Available merged into this ceiling row: the backend's Best clone is
+   * the very same source format, so one row carries both meanings.
+   */
+  isBest: boolean;
   /** Concrete analysis variant posted when this row is selected. */
   variantId: string;
+  /** Raw source format behind the row; only used to detect the Best merge. */
+  formatId: string;
   /** Exact or `~` approximate file size of the representative, if known. */
   fileSize: string | null;
 }
@@ -92,7 +99,9 @@ export function buildVideoQualityOptions(
       labelPrefix: "",
       labelMain: "Best Available",
       badge: null,
+      isBest: true,
       variantId: best.variant_id,
+      formatId: best.format_id,
       fileSize: fileSizeLabel(best),
     },
   ];
@@ -123,12 +132,44 @@ export function buildVideoQualityOptions(
       labelPrefix: prefix,
       labelMain: `${ceiling}p`,
       badge,
+      isBest: false,
       variantId: representative.format.variant_id,
+      formatId: representative.format.format_id,
       fileSize: fileSizeLabel(representative.format),
     });
   }
-  return options;
+  return mergeBestIntoTopCeiling(options);
 }
+
+/**
+ * When the backend's Best Available clone is exactly the top ceiling's source
+ * format (same `format_id`), the separate Best row is dropped and the top
+ * ceiling row becomes the default: it keeps the `best` key and posts the Best
+ * clone's variant, so the default request and remembered choice are unchanged.
+ * Otherwise (higher than 2160, unknown size, a different format) both stay.
+ */
+function mergeBestIntoTopCeiling(options: VideoQualityOption[]): VideoQualityOption[] {
+  const [bestRow, top, ...rest] = options;
+  if (
+    bestRow == null ||
+    top == null ||
+    bestRow.variantId !== BEST_VIDEO_VARIANT_ID ||
+    top.ceiling == null ||
+    top.formatId !== bestRow.formatId
+  ) {
+    return options;
+  }
+  const merged: VideoQualityOption = {
+    ...top,
+    key: BEST_VIDEO_QUALITY_KEY,
+    label: `${top.label} Best`,
+    variantId: bestRow.variantId,
+    fileSize: bestRow.fileSize,
+    isBest: true,
+  };
+  return [merged, ...rest];
+}
+
 
 /** Ceilings shown before `More qualities` is opened (familiar player set). */
 const COMMON_VIDEO_CEILINGS: readonly number[] = [2160, 1080, 720, 480];

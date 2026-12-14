@@ -400,6 +400,12 @@ export function AnalysisResult({
                                       <sup className="quality-badge">{option.badge}</sup>
                                     </>
                                   )}
+                                  {option.isBest && option.ceiling != null && (
+                                    <>
+                                      {" "}
+                                      <span className="quality-best">Best</span>
+                                    </>
+                                  )}
                                 </span>
                               </label>
                               {option.fileSize != null && (

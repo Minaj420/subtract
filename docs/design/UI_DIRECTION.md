@@ -212,7 +212,9 @@ independent cards.
 - Audio / Video is a segmented two-button control over real radios, with
   Video on the left and Audio on the right.
 - Video quality is one column of rows (labels per PRODUCT_SPEC §9: plain `Xp`
-  when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers). Single
+  when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers; Best
+  Available merges into the top row, marked `Best`, when it is the same source
+  format). Single
   video shows Best Available, the source's top ceiling and 2160/1080/720/480
   first; the rest sit behind a `More qualities` disclosure that grows the
   list downward (no side column, no inner scrollbar). The selected row always

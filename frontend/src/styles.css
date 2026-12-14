@@ -821,6 +821,19 @@ button:disabled {
   letter-spacing: 0.04em;
 }
 
+/* Marks the ceiling row that is also Best Available (the default). */
+.quality-best {
+  margin-left: 0.35em;
+  padding: 0 0.35em;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-control);
+  font-size: 0.7em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  vertical-align: 0.1em;
+}
+
 .quality-detail {
   font-size: 0.875rem;
   color: var(--color-text);
