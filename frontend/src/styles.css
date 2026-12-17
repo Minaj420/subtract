@@ -1292,6 +1292,20 @@ button:disabled {
   accent-color: var(--color-accent-ui);
 }
 
+/* The whole card selects: the label stretches over its row, size and padding
+   included, while those facts stay outside the input's accessible name. */
+.format-item.quality-item,
+.collection-item {
+  position: relative;
+}
+
+.format-item.quality-item > .format-option::after,
+.collection-item > .format-option::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
 /* Radio and label stay on one line; a narrow column drops the grid to one
    track instead of breaking a cell. Secondary facts may still wrap. */
 .quality-item.format-option,

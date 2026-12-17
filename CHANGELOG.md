@@ -9,6 +9,7 @@
 - Playlists without their own cover, such as YouTube Mixes, now show the first available item's thumbnail on New Download. Analyze the link again to see it.
 - Playlists on New Download now behave like single videos: Audio or Video is already selected (Audio for YouTube Music, SoundCloud and Bandcamp, Video for other sources), so Download is available right away. Quality rows read `1080p HD` or `2160p 4K` without `Up to`, and the notes are shorter. Which quality is downloaded is unchanged.
 - On New Download, the quality and audio source toggles are now short text buttons beside their section title (`Lower [2]`, `Change [3]`) instead of a dashed row in the list, and one more quality is shown without opening the list (1440p for 4K videos, 360p for 1440p and 1080p ones).
+- On New Download, a click anywhere on a quality, audio source or playlist item row now selects it, not only on its text.
 - On New Download, the audio source toggle shows how many sources it hides. The selected quality row has a visible keyboard focus outline, and Analyze and the setting checkboxes are at least 44 px tall on touch screens.
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
 

@@ -238,6 +238,9 @@ independent cards.
   the selected source shows as a selected-looking row (`Automatic:` or
   `Manual:`, codec, bitrate); expanded, the automatic row and codec groups
   use the same rows. `Change [n]` sits on the section's label line.
+- The whole row of a quality, audio source or collection item is its click
+  target, including its size text and padding (approved user decision,
+  UI-ROW-CLICK).
 - Output format and Save to are native selects; unavailable destinations stay
   as disabled options with their reason, and the extra checkboxes follow.
 - The page title is visually hidden and the Add Media subtitle is removed.

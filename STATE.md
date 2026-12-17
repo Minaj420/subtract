@@ -9,6 +9,7 @@
 - **UI-MIX-COVER** (`ui-new-download`): kendi kapağı olmayan listelerde (YouTube Mix) ilk seçilebilir parçanın görseli kapak olur; ayrı "Mix" ibaresi yok. Toplu Compose smoke listesinde bekliyor: bir Mix linki.
 - **UI-COLLECTION-PARITY** (`ui-new-download`): playlistlerde mod seçili gelir (YT Music/SoundCloud/Bandcamp Audio, diğerleri Video), kalite etiketleri `Up to` içermez. Toplu Compose smoke listesinde bekliyor: YouTube ve SoundCloud listesi, 1080p seçimiyle indirme.
 - **UI-HEADING-TOGGLE** (`ui-new-download`): `Lower [n]` ve `Change [n]` tuşları başlık satırında; bir kalite satırı daha görünür. Toplu Compose smoke listesinde bekliyor: ikisini geniş ekranda ve telefonda açıp kapama.
+- **UI-ROW-CLICK** (`ui-new-download`): kalite, ses kaynağı ve playlist satırının her yeri seçer. Toplu Compose smoke listesinde bekliyor: satırın sağ boşluğuna tıklama ve dokunma.
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
