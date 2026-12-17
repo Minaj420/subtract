@@ -1734,7 +1734,7 @@ describe("NewDownloadPage", () => {
     });
 
     it("marks 4K and HD like a familiar player and never describes a row with its source size", async () => {
-      await analyzeWith(
+      const { user } = await analyzeWith(
         resultWith(
           video("video-best", 3840, 2160),
           video("video-2160", 3840, 2160),
@@ -1743,7 +1743,7 @@ describe("NewDownloadPage", () => {
           video("video-720", 1280, 720),
         ),
       );
-      // 1440 is the only uncommon ceiling, so nothing is left to hide.
+      await user.click(screen.getByRole("button", { name: "Lower qualities" }));
       expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p"]);
       expect(quality("Best Available")).not.toHaveAccessibleDescription(/Source/);
       expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
@@ -1790,11 +1790,11 @@ describe("NewDownloadPage", () => {
         );
       const lowerButton = () => screen.queryByRole("button", { name: /qualities/ });
 
-      it("shows the common qualities and the highest uncommon one, then reveals the rest in the same column", async () => {
+      it("shows four rows first and reveals the lower ones in the same column", async () => {
         const { user } = await analyzeWith(fullLadder());
-        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p"]);
+        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD"]);
         expect(lowerButton()).toHaveAccessibleName("Lower qualities");
-        expect(lowerButton()).toHaveTextContent("Lower qualities [3]");
+        expect(lowerButton()).toHaveTextContent("Lower qualities [5]");
         expect(lowerButton()).toHaveAttribute("aria-expanded", "false");
 
         await user.click(lowerButton()!);
@@ -1805,53 +1805,101 @@ describe("NewDownloadPage", () => {
         expect(lowerButton()).toHaveAttribute("aria-expanded", "true");
       });
 
-      it("keeps a selected extra row visible after closing and posts it", async () => {
+      it("puts a selected lower row in the last place after closing and posts it", async () => {
         const { fetchMock, user } = await analyzeWith(fullLadder());
         await user.click(lowerButton()!);
         await user.click(quality("240p"));
         await user.click(lowerButton()!);
-        expect(videoRows()).toEqual([
-          "Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p", "240p",
-        ]);
+        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "240p"]);
         expect(quality("240p")).toBeChecked();
-        expect(lowerButton()).toHaveTextContent("Lower qualities [2]");
+        expect(lowerButton()).toHaveTextContent("Lower qualities [5]");
         await user.click(screen.getByRole("button", { name: "Download" }));
         await screen.findByText("Queued");
         expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-240" });
       });
 
-      it("keeps the source's top ceiling visible when it is not a common quality", async () => {
+      it("selects from a row click itself, not from the browser's label activation", async () => {
+        await analyzeWith(fullLadder());
+        // Firefox drops label activation when the mouse moves while pressed.
+        const notPrevented = fireEvent.click(quality("1080p HD").closest("label")!);
+        expect(notPrevented).toBe(false);
+        expect(quality("1080p HD")).toBeChecked();
+      });
+
+      it("scrolls a row cut off by the open list's edge fully into view when chosen", async () => {
+        const { user } = await analyzeWith(fullLadder());
+        await user.click(lowerButton()!);
+        const list = quality("240p").closest("ul")!;
+        // jsdom has no layout: 40px rows in a 160px window, scrolled between rows.
+        Object.defineProperty(list, "clientHeight", { value: 160 });
+        Array.from(list.children).forEach((row, index) => {
+          Object.defineProperty(row, "offsetTop", { value: index * 40 });
+          Object.defineProperty(row, "offsetHeight", { value: 40 });
+        });
+        list.scrollTop = 100;
+        await user.click(quality("360p")); // row 7 (240–280), cut off at the bottom
+        expect(list.scrollTop).toBe(120);
+        list.scrollTop = 100;
+        await user.click(quality("1440p HD")); // row 3 (80–120), cut off at the top
+        expect(list.scrollTop).toBe(80);
+      });
+
+      it("opens at the first row the closed list hid, and only when opening", async () => {
+        // jsdom has no layout: every list row is 40px tall in a 160px window.
+        const layout = {
+          offsetTop(this: HTMLElement) {
+            return Array.from(this.parentElement?.children ?? []).indexOf(this) * 40;
+          },
+          offsetHeight: () => 40,
+          clientHeight: () => 160,
+        };
+        const originals = Object.keys(layout).map(
+          (name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const,
+        );
+        Object.entries(layout).forEach(([name, get]) =>
+          Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get }),
+        );
+        try {
+          const { user } = await analyzeWith(fullLadder());
+          await user.click(lowerButton()!);
+          const list = quality("240p").closest("ul")!;
+          expect(list.scrollTop).toBe(160); // 720p, the fifth row
+          await user.click(quality("240p"));
+          await user.click(lowerButton()!);
+          list.scrollTop = 0;
+          await user.click(lowerButton()!);
+          expect(list.scrollTop).toBe(120); // 1080p, displaced by the selected 240p
+          // A choice made while open reveals its row but does not reopen.
+          list.scrollTop = 100;
+          await user.click(quality("1080p HD"));
+          expect(list.scrollTop).toBe(100);
+        } finally {
+          originals.forEach(([name, descriptor]) => {
+            if (descriptor) Object.defineProperty(HTMLElement.prototype, name, descriptor);
+            else Reflect.deleteProperty(HTMLElement.prototype, name);
+          });
+        }
+      });
+
+      it("counts the merged Best row as one of the four", async () => {
+        const merged = (video_: ReturnType<typeof video>) => ({ ...video_, format_id: "top" });
         const { user } = await analyzeWith(
           resultWith(
-            video("video-best", 2560, 1440),
-            video("video-1440", 2560, 1440),
-            video("video-1080", 1920, 1080),
+            merged(video("video-best", 1920, 1080)),
+            merged(video("video-1080", 1920, 1080)),
             video("video-720", 1280, 720),
             video("video-480", 854, 480),
             video("video-360", 640, 360),
             video("video-240", 426, 240),
+            video("video-144", 256, 144),
           ),
         );
-        expect(videoRows()).toEqual(["Best Available", "1440p HD", "1080p HD", "720p", "480p", "360p"]);
+        expect(videoRows()).toEqual(["1080p HD Best", "720p", "480p", "360p"]);
         await user.click(lowerButton()!);
-        expect(videoRows()).toContain("240p");
+        expect(videoRows()).toContain("144p");
       });
 
-      it("shows a lone uncommon ceiling without a Lower button", async () => {
-        await analyzeWith(
-          resultWith(
-            video("video-best", 1920, 1080),
-            video("video-1080", 1920, 1080),
-            video("video-720", 1280, 720),
-            video("video-480", 854, 480),
-            video("video-360", 640, 360),
-          ),
-        );
-        expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p", "360p"]);
-        expect(lowerButton()).not.toBeInTheDocument();
-      });
-
-      it("offers no Lower button when every ceiling already fits", async () => {
+      it("offers no Lower button for four rows or fewer", async () => {
         await analyzeWith(singleResult);
         expect(lowerButton()).not.toBeInTheDocument();
       });
@@ -2785,10 +2833,34 @@ describe("NewDownloadPage", () => {
       expect(within(audioSource()).getAllByRole("group").map((group) => group.querySelector("legend")?.textContent))
         .toEqual(["Opus", "AAC"]);
       expect(groups).toEqual([["audio-opus-160", "audio-opus-96"], ["audio-aac-128"]]);
+      // Every row names its codec on screen; the group name carries it for AT.
+      expect(audioCodecRadio("AAC", /^~128 kbps/).closest("label")).toHaveTextContent(/^AAC · ~128 kbps · ~\d/);
       // Exact size plain, estimated size marked with "~".
       expect(audioCodecRadio("Opus", /^~160 kbps · \d.* MiB$/)).toHaveAccessibleDescription("WEBM");
       expect(audioCodecRadio("AAC", /^~128 kbps · ~\d.* MiB$/)).toHaveAccessibleDescription("M4A");
       expect(audioCodecRadio("Opus", /^~96 kbps$/)).not.toBeChecked();
+    });
+
+    it("keeps codec, missing bitrate and known size as separately wrapping parts", async () => {
+      const lossless: NormalizedAnalysis = {
+        ...modern,
+        formats: [audio("audio-pcm", "1", "wav", "pcm_s24le", null, { exact: 4_100_000 })],
+      };
+      stubEventSource();
+      stubFetch((url) => {
+        if (url === "/api/v1/health") return Promise.resolve(jsonResponse({ status: "ok", database: "ok" }));
+        if (url === "/api/v1/analysis") return Promise.resolve(jsonResponse(lossless));
+        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+      });
+      const { user } = await renderNewDownload();
+      await analyzeSingleResult(user);
+      await openAudioSources(user);
+      const radio = audioCodecRadio("PCM_S24LE", /^Unknown bitrate · 3\.9 MiB$/);
+      expect(radio).toHaveAccessibleDescription("WAV");
+      const label = radio.closest("label")!;
+      expect(label).toHaveTextContent("PCM_S24LE · Unknown bitrate · 3.9 MiB");
+      expect(Array.from(label.querySelectorAll(".audio-source-part"), (part) => part.textContent))
+        .toEqual(["PCM_S24LE ·", "Unknown bitrate ·", "3.9 MiB"]);
     });
 
     it.each([

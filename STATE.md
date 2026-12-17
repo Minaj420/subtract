@@ -1,6 +1,5 @@
 # Durum — iş akışı: `docs/WORKFLOW.md`
 ## Şu an
-- Mod: Claude-only; GPT review başlangıcı: 9300dbeab428a0b55dd895114da5af32623ebf75
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
@@ -10,7 +9,9 @@
 - **UI-COLLECTION-PARITY** (`ui-new-download`): playlistlerde mod seçili gelir (YT Music/SoundCloud/Bandcamp Audio, diğerleri Video), kalite etiketleri `Up to` içermez. Toplu Compose smoke listesinde bekliyor: YouTube ve SoundCloud listesi, 1080p seçimiyle indirme.
 - **UI-HEADING-TOGGLE** (`ui-new-download`): `Lower [n]` ve `Change [n]` tuşları başlık satırında; bir kalite satırı daha görünür. Toplu Compose smoke listesinde bekliyor: ikisini geniş ekranda ve telefonda açıp kapama.
 - **UI-ROW-CLICK** (`ui-new-download`): kalite, ses kaynağı ve playlist satırının her yeri seçer. Toplu Compose smoke listesinde bekliyor: satırın sağ boşluğuna tıklama ve dokunma.
+- **UI-COLUMN-ALIGN** (`ui-new-download`): geniş ekranda dört satırlık kalite/ses görünümü, kapak ve Download hizası, geniş kapak rozeti; GPT review temiz, 221 hedefli test geçti. Toplu Compose smoke bekliyor (tarayıcı ölçülmedi): geniş/dar ekranda `Lower` ve `Change`, yatay tablette küçük 16:9 kapak ve uzun ses satırı, 2.39:1 kapak rozeti, Firefox'ta fareyi kaydırarak tıklama.
 ## Sıradaki iş
+- **UI-VIDEO-SIZE (ilk iş; kullanıcı kararı 2026-12-17):** Tekil video kalite satırlarında yaklaşık toplam boyut (`~`, görüntü + ses). Neden boş: YouTube'da seçilen HLS (m3u8) akışları boyut bildirmez; seçim `tbr`'ye göre ve HLS `tbr`'si tepe değer. Yol: boyutu aynı çözünürlük ve codec'teki doğrudan (https) formattan al, sesi ekle; karşılığı yoksa boş bırak. `tbr × süre` kullanılmaz (240p: hesap 22,6, https 9,9 MiB; inen dosya sesle 19,6 MiB). İndirilen akış değişmez. Önce birkaç videoda daha doğrula; PRODUCT_SPEC §9 boyut maddesi (yalnız temsilci formatın boyutu) güncellenir.
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
 - **OPS-PY-LOCK kapandı:** 2026-12-05 macOS arm64 izole Compose ve kullanıcı gerçek YouTube indirme PASS. GitHub Actions henüz çalışmadı.

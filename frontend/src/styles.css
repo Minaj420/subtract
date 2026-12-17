@@ -558,7 +558,7 @@ button:disabled {
 
 /* Only the New Download page may use a wider shell; other routes keep 72rem. */
 .app-main:has(> .new-download-page) {
-  max-width: 96rem;
+  max-width: 78.15rem;
 }
 
 /* One column by default: preview, settings, Download in DOM order. No `order`
@@ -673,7 +673,7 @@ button:disabled {
     display: grid;
     /* Three reading columns: media | Audio-Video and quality | output,
        destination and Download. The output side holds two equal columns. */
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1.476fr) minmax(0, 2fr);
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "info info"
@@ -757,7 +757,7 @@ button:disabled {
   .result-settings {
     flex: 1 1 auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.102fr);
     gap: var(--space-4);
     align-items: start;
   }
@@ -774,6 +774,155 @@ button:disabled {
     border-left: var(--border-default);
   }
 
+  /* Shared column geometry. One fixed height for every choice row and
+     Download, and a cover exactly as tall as the mode row, the list heading and
+     four rows: they end on one line, the fourth row level with Download, and
+     opening a list never resizes its rows. */
+  .result-layout {
+    /* The cover column's share of the two tracks above; keep them in step. */
+    --cover-fraction: calc(1.476 / 3.476);
+    --mode-row: 2.4rem;
+    --heading-row: 1.25rem;
+    --heading-space: 0.35rem;
+    --choice-row: 3rem;
+    --choice-gap: 0.2rem;
+    --cover-height: calc(
+      var(--mode-row) + var(--space-3) + var(--heading-row) + var(--heading-space) +
+        4 * var(--choice-row) + 3 * var(--choice-gap)
+    );
+  }
+
+  /* Touch screens keep the 16px root and 44px targets, so the column is taller;
+     the wider cover track lets a 16:9 cover reach it at full page width. */
+  @media (pointer: coarse) {
+    .result-layout:has(.result-settings-single) {
+      --mode-row: 44px;
+      --heading-row: 44px;
+      --cover-fraction: calc(1.768 / 3.768);
+      grid-template-columns: minmax(0, 1.768fr) minmax(0, 2fr);
+    }
+  }
+
+  /* A single item's cover is sized from its column and the shared height, never
+     from the image's own pixels, so a small source image still reaches the
+     line. The box keeps the image's ratio; in a narrower column the cover
+     shrinks and Download follows it. */
+  .result-layout:has(.result-settings-single) {
+    container-type: inline-size;
+  }
+
+  .result-layout:has(.result-settings-single) .result-preview .result-thumb {
+    height: min(
+      var(--cover-height),
+      (100cqi - var(--space-4)) * var(--cover-fraction) * 9 / 16
+    );
+    /* Only a source wider than its column is letterboxed, never stretched;
+       the image sits on the box's bottom-right corner, where the badges are. */
+    object-fit: contain;
+    object-position: right bottom;
+  }
+
+  .result-settings-single .segmented-option {
+    min-height: var(--mode-row);
+  }
+
+  .result-settings-single .setting-heading {
+    min-height: var(--heading-row);
+    margin-bottom: var(--heading-space);
+  }
+
+  .result-output .quality-item,
+  .audio-source-current,
+  .result-download .button-primary {
+    box-sizing: border-box;
+    min-height: var(--choice-row);
+  }
+
+  /* Single item: Download ends on the cover's bottom line. The settings share
+     the panel's rows (subgrid): the output column takes only the cover's row,
+     while a growing quality list runs on into the next one, so opening it
+     moves nothing. Collections keep plain top-aligned columns. */
+  .result-output:has(> .result-settings-single) {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .result-settings-single {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .result-settings-single > .result-column:first-child {
+    grid-row: 1 / -1;
+    align-self: stretch;
+    position: relative;
+  }
+
+  /* The hairline belongs to the taller list column here, so it still runs the
+     full height beside a shorter output column. */
+  .result-settings-single > .result-column:first-child::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(-1 * var(--space-4) - 1px);
+    border-left: var(--border-default);
+  }
+
+  .result-settings-single > .result-column + .result-column {
+    grid-row: 1;
+    border-left-color: transparent;
+  }
+
+  /* Facts that wrap in a narrower column still fit the fixed row height. */
+  .result-output .quality-item {
+    align-content: center;
+    row-gap: 0;
+    padding-block: 0;
+  }
+
+  /* An open list (`Lower`, `Change`) scrolls inside the same four-row window.
+     The scrollbar sits in the gap beside the rows, which keep the closed
+     list's width. */
+  .result-settings-single .format-group:has(.choice-scroll) {
+    container-type: inline-size;
+  }
+
+  .result-settings-single .format-group .choice-scroll {
+    position: relative;
+    gap: var(--choice-gap);
+    max-height: calc(4 * var(--choice-row) + 3 * var(--choice-gap));
+    margin-right: calc(-1 * var(--space-4));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Scrolling always comes to rest on whole rows. */
+    scroll-snap-type: y mandatory;
+  }
+
+  .result-settings-single .format-group .choice-scroll > * {
+    flex: none;
+    width: 100cqi;
+  }
+
+  .result-settings-single .format-group .choice-scroll .quality-item {
+    scroll-snap-align: start;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .result-settings-single .format-group .choice-scroll {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .result-settings-single .result-download {
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
   /* Artwork fills its column at its own aspect ratio. Beyond its small
      minimum, the box follows the visible image, so the badges sit on the
      cover's own corner. */
@@ -781,7 +930,7 @@ button:disabled {
     width: auto;
     max-width: 100%;
     height: auto;
-    max-height: 16rem;
+    max-height: var(--cover-height);
   }
 }
 
@@ -1027,7 +1176,7 @@ button:disabled {
 .audio-source-options {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0.2rem;
 }
 
 .audio-source-options[hidden] {
@@ -1041,20 +1190,44 @@ button:disabled {
   min-width: 0;
 }
 
-.audio-source-codec legend {
-  margin-bottom: 0.2rem;
-  padding: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
 /* Container is secondary information next to bitrate and size; like
    .quality-detail it keeps normal text colour on the tinted row. */
-.audio-source-container {
+.audio-source-container,
+.audio-source-size {
   font-size: 0.8rem;
+}
+
+.audio-source-container {
   color: var(--color-text);
+}
+
+/* Codec, bitrate and size may break between each other, so none is cut off in
+   a narrow row; the container keeps its place at the row's end. */
+.audio-source .format-item.quality-item {
+  flex-wrap: nowrap;
+}
+
+.audio-source .format-item .format-option {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.audio-source .format-item .format-label {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.audio-source-part {
+  white-space: nowrap;
+}
+
+/* Wide columns hold rows at one height: at this size even three lines of facts
+   (codec, bitrate, size) fit it, with a fine or a coarse pointer. */
+@media (min-width: 64rem) {
+  .audio-source .format-item .format-label {
+    font-size: 0.8rem;
+  }
 }
 
 .quality-item:has(input:checked) .audio-source-container {
@@ -1297,6 +1470,8 @@ button:disabled {
 .format-item.quality-item,
 .collection-item {
   position: relative;
+  /* Moving the mouse while clicking must not select text. */
+  user-select: none;
 }
 
 .format-item.quality-item > .format-option::after,

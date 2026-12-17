@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { NormalizedAnalysis } from "../../api/analysis";
 import type {
   CollectionMode,
@@ -9,9 +9,11 @@ import type {
 import { DownloadIcon } from "../../components/DownloadIcon";
 import { formatDuration } from "./format";
 import { platformIconUrl } from "./platforms";
+import { activateChoiceOnClick } from "./choiceClick";
 import { CollectionSelection } from "./CollectionSelection";
 import { AudioSourceSelect } from "./AudioSourceSelect";
 import { OutputProfileSelect } from "./OutputProfileSelect";
+import { revealRow } from "./revealRow";
 import { splitVideoQualityOptions, type VideoQualityOption } from "./videoQuality";
 
 /** Plex destination state computed by the page from the backend settings. */
@@ -116,15 +118,33 @@ export function AnalysisResult({
     result.thumbnail_url && result.thumbnail_url !== failedThumbnailUrl
       ? result.thumbnail_url
       : null;
-  const { extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
-  const extraKeys = new Set(extraQualities.map((option) => option.key));
-  // The selected row always stays visible, even when it is an extra row.
-  const visibleQualityOptions = moreQualitiesOpen
-    ? videoQualityOptions
-    : videoQualityOptions.filter(
-        (option) => !extraKeys.has(option.key) || option.key === selectedVideoQualityKey,
-      );
+  const { primary: primaryQualities, extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
+  const selectedExtra = extraQualities.find((option) => option.key === selectedVideoQualityKey);
+  // The closed list keeps its row count: a selected lower row takes the last place.
+  const closedQualities = selectedExtra
+    ? [...primaryQualities.slice(0, -1), selectedExtra]
+    : primaryQualities;
+  const visibleQualityOptions = moreQualitiesOpen ? videoQualityOptions : closedQualities;
   const hiddenQualityCount = videoQualityOptions.length - visibleQualityOptions.length;
+  const qualityListRef = useRef<HTMLUListElement>(null);
+  // Index of the first row the closed list did not show, fixed when it opens:
+  // a later choice in the open list must not move it.
+  const revealIndexRef = useRef(0);
+  const toggleMoreQualities = () => {
+    if (!moreQualitiesOpen) {
+      revealIndexRef.current = videoQualityOptions.findIndex(
+        (option) => !closedQualities.includes(option),
+      );
+    }
+    setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id);
+  };
+  // On wide screens the open list scrolls in place, so `Lower` brings the
+  // rows it revealed into view.
+  useEffect(() => {
+    const list = qualityListRef.current;
+    const row = list?.children[revealIndexRef.current];
+    if (moreQualitiesOpen && list && row instanceof HTMLElement) list.scrollTop = row.offsetTop;
+  }, [moreQualitiesOpen]);
   const duration = formatDuration(result.duration_seconds);
   const platformIcon = platformIconUrl(result.detected_platform);
   const audioFormats = result.formats.filter((format) => format.kind === "audio_only");
@@ -233,7 +253,7 @@ export function AnalysisResult({
             Media Preview &amp; Output
           </h2>
         </header>
-        <div className="result-panel-body result-layout">
+        <div className="result-panel-body result-layout" onClick={activateChoiceOnClick}>
           <section className="result-preview" aria-label="Media Preview">
             <header className="result-header">
               <div className="result-heading">
@@ -361,7 +381,7 @@ export function AnalysisResult({
                 </div>
               </div>
             ) : (
-              <div className="result-settings">
+              <div className="result-settings result-settings-single">
                 <div className="result-column">
                   <fieldset className="segmented mode-group">
                     <legend className="visually-hidden">Audio / Video</legend>
@@ -410,9 +430,7 @@ export function AnalysisResult({
                             className="heading-toggle"
                             aria-expanded={moreQualitiesOpen}
                             aria-controls="video-quality-list"
-                            onClick={() =>
-                              setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
-                            }
+                            onClick={toggleMoreQualities}
                           >
                             {moreQualitiesOpen ? "Less" : "Lower"}{" "}
                             <span className="visually-hidden">
@@ -427,7 +445,11 @@ export function AnalysisResult({
                           </button>
                         )}
                       </div>
-                      <ul className="quality-grid" id="video-quality-list">
+                      <ul
+                        className={`quality-grid${moreQualitiesOpen ? " choice-scroll" : ""}`}
+                        id="video-quality-list"
+                        ref={qualityListRef}
+                      >
                         {visibleQualityOptions.map((option) => {
                           const checked = selectedVideoQualityKey === option.key;
                           const sizeId = `quality-${option.key}-size`;
@@ -441,7 +463,10 @@ export function AnalysisResult({
                                   checked={checked}
                                   disabled={selectionPending}
                                   aria-describedby={option.fileSize != null ? sizeId : undefined}
-                                  onChange={() => onSelectVideoQuality(option.key)}
+                                  onChange={(event) => {
+                                    onSelectVideoQuality(option.key);
+                                    revealRow(qualityListRef.current, event.currentTarget.closest("li"));
+                                  }}
                                 />
                                 <span className="format-label">
                                   {option.labelPrefix && (

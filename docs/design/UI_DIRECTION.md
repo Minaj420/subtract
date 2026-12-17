@@ -205,8 +205,14 @@ independent cards.
   tint, holding the media title and channel. Below
   it, three columns split by hairlines: artwork (with a collection list under
   it) | Audio / Video and quality | output format, destination and Download.
-  Download sits directly under Save to, so a growing quality list never
-  moves it away from the settings.
+  Opening a list never moves Download.
+- **Column alignment (approved user decision, UI-COLUMN-ALIGN):** for a single
+  item the fourth quality row, Download and a 16:9 cover end on one line at
+  full page width; quality rows, audio rows and Download share one fixed
+  height. The quality and output columns are only as wide as their content
+  needs. On narrower wide windows the cover shrinks and Download follows it.
+  Collections stay top-aligned, with Download directly under Save to, because
+  their item list would drag it down the page.
 - **Cover badges (approved user decision, UI-COVER-BADGES):** the source badge,
   then `Playlist` for collections, then the duration when known, sit on the
   cover's bottom-right corner as opaque badges. A single item has no type
@@ -225,22 +231,28 @@ independent cards.
   when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers; Best
   Available merges into the top row, marked `Best`, when it is the same source
   format). Single
-  video shows Best Available, the source's top ceiling, 2160/1080/720/480 and
-  the highest remaining ceiling first (1440 for a 4K source, 360 for a 1440p
-  or 1080p one); the rest sit behind a `Lower [n]` disclosure that grows
-  the list downward (no side column, no inner scrollbar). The selected row always
-  stays visible.
+  video shows its four highest rows first; the rest sit behind a `Lower [n]`
+  disclosure. On wide screens the open list scrolls inside the same four-row
+  area, starting at the rows it revealed, and no row changes size; scrolling
+  rests on whole rows, and choosing a cut-off row brings it into view. On narrow
+  screens it grows downward, without a nested scroll area (approved user
+  decision, UI-COLUMN-ALIGN; supersedes the common-ceiling set). In the closed
+  list a selected lower row takes the fourth place.
 - Collections use the same controls and labels (approved user decision,
   UI-COLLECTION-PARITY): a mode is preselected and the quality rows read plain
   `Xp` with the same markers. All of their few fixed rows stay visible, so
   there is no `Lower` toggle.
 - The single Audio source selector (PRODUCT_SPEC §8) mirrors it: collapsed,
   the selected source shows as a selected-looking row (`Automatic:` or
-  `Manual:`, codec, bitrate); expanded, the automatic row and codec groups
-  use the same rows. `Change [n]` sits on the section's label line.
+  `Manual:`, codec, bitrate); expanded, the automatic row and the sources,
+  still ordered by codec, use the same rows. Each row starts with its codec
+  instead of a visible group heading, so on wide screens the open list scrolls
+  in the same four-row area as Video and opens at the chosen source.
+  `Change [n]` sits on the section's label line.
 - The whole row of a quality, audio source or collection item is its click
   target, including its size text and padding (approved user decision,
-  UI-ROW-CLICK).
+  UI-ROW-CLICK). Moving the mouse while pressed still selects, as long as it
+  is released on the same row; row text is therefore not selectable.
 - Output format and Save to are native selects; unavailable destinations stay
   as disabled options with their reason, and the extra checkboxes follow.
 - The page title is visually hidden and the Add Media subtitle is removed.

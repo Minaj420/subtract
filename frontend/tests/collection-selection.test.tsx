@@ -1073,7 +1073,8 @@ describe("CollectionSelection", () => {
     });
     const { user } = await renderNewDownload();
     await analyzeCollection(user);
-    await user.click(screen.getByRole("checkbox", { name: /Track One/ }));
+    // Through the row label: one click toggles the box exactly once.
+    await user.click(screen.getByRole("checkbox", { name: /Track One/ }).closest("label")!);
     await user.click(screen.getByRole("radio", { name: "Audio" }));
     await user.click(screen.getByRole("button", { name: "Download" }));
 
