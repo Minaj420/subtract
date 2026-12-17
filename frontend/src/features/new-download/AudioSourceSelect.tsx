@@ -92,9 +92,10 @@ export function AudioSourceSelect({
           disabled={disabled}
           onClick={onToggleExpanded}
         >
-          {expanded ? "Hide sources" : "Change source"}
+          {expanded ? "Hide" : "Change"}{" "}
+          <span className="visually-hidden">{expanded ? "sources" : "source"}</span>
           <span aria-hidden="true">
-            {!expanded && hiddenSourceCount > 0 ? ` (${hiddenSourceCount})` : ""}
+            {!expanded && hiddenSourceCount > 0 ? ` [${hiddenSourceCount}]` : ""}
             {expanded ? " ▴" : " ▾"}
           </span>
         </button>

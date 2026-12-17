@@ -1248,7 +1248,7 @@ button:disabled {
   gap: 0.2rem;
 }
 
-/* Section label with its list's disclosure (`More qualities`, `Change source`)
+/* Section label with its list's disclosure (`Lower`, `Change`)
    at the right edge; the list itself holds choices only. */
 .setting-heading {
   display: flex;
@@ -1440,8 +1440,7 @@ button:disabled {
 }
 
 /* Standard disclosure toggle (UI_DIRECTION §5): the quiet button with a
-   short uppercase label and a ▾ / ▴ marker. Used by More qualities, Change
-   source and Activity. */
+   short uppercase label and a ▾ / ▴ marker. Used by Activity. */
 .button-toggle {
   align-self: flex-start;
   padding: 0.3rem 0.7rem;

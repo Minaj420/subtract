@@ -107,7 +107,7 @@ export function AnalysisResult({
   onToggleGroupAlbumFolder,
   onDownload,
 }: AnalysisResultProps) {
-  // `More qualities` is scoped to one analysis snapshot and starts closed.
+  // The `Lower` qualities disclosure is scoped to one analysis snapshot and starts closed.
   const [moreQualitiesFor, setMoreQualitiesFor] = useState<string | null>(null);
   const moreQualitiesOpen = moreQualitiesFor === result.analysis_id;
   // A cover that failed to load; its badges fall back to the title's meta row.
@@ -414,10 +414,13 @@ export function AnalysisResult({
                               setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
                             }
                           >
-                            {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
+                            {moreQualitiesOpen ? "Less" : "Lower"}{" "}
+                            <span className="visually-hidden">
+                              {moreQualitiesOpen ? "(hide lower qualities)" : "qualities"}
+                            </span>
                             <span aria-hidden="true">
                               {!moreQualitiesOpen && hiddenQualityCount > 0
-                                ? ` (${hiddenQualityCount})`
+                                ? ` [${hiddenQualityCount}]`
                                 : ""}
                               {moreQualitiesOpen ? " ▴" : " ▾"}
                             </span>

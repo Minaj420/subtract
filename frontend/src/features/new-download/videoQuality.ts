@@ -171,12 +171,12 @@ function mergeBestIntoTopCeiling(options: VideoQualityOption[]): VideoQualityOpt
 }
 
 
-/** Ceilings always shown before `More qualities` is opened (familiar player set). */
+/** Ceilings always shown before `Lower` is opened (familiar player set). */
 const COMMON_VIDEO_CEILINGS: readonly number[] = [2160, 1080, 720, 480];
 
 /**
  * Splits rows into the always-visible set and the extra rows behind the
- * `More qualities` disclosure. Best Available, the source's top ceiling, the
+ * `Lower` disclosure. Best Available, the source's top ceiling, the
  * common ceilings and the highest of the remaining ceilings stay visible; the
  * others are extra. Order is unchanged; this is presentation only.
  */

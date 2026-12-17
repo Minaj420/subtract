@@ -1775,7 +1775,7 @@ describe("NewDownloadPage", () => {
       expect(screen.queryByText("Best", { selector: ".quality-best" })).not.toBeInTheDocument();
     });
 
-    describe("More qualities", () => {
+    describe("Lower qualities", () => {
       const fullLadder = () =>
         resultWith(
           video("video-best", 3840, 2160),
@@ -1788,33 +1788,33 @@ describe("NewDownloadPage", () => {
           video("video-240", 426, 240),
           video("video-144", 256, 144),
         );
-      const moreButton = () => screen.queryByRole("button", { name: /qualities/ });
+      const lowerButton = () => screen.queryByRole("button", { name: /qualities/ });
 
       it("shows the common qualities and the highest uncommon one, then reveals the rest in the same column", async () => {
         const { user } = await analyzeWith(fullLadder());
         expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p"]);
-        expect(moreButton()).toHaveAccessibleName("More qualities");
-        expect(moreButton()).toHaveTextContent("More qualities (3)");
-        expect(moreButton()).toHaveAttribute("aria-expanded", "false");
+        expect(lowerButton()).toHaveAccessibleName("Lower qualities");
+        expect(lowerButton()).toHaveTextContent("Lower qualities [3]");
+        expect(lowerButton()).toHaveAttribute("aria-expanded", "false");
 
-        await user.click(moreButton()!);
+        await user.click(lowerButton()!);
         expect(videoRows()).toEqual([
           "Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p", "360p", "240p", "144p",
         ]);
-        expect(moreButton()).toHaveAccessibleName("Fewer qualities");
-        expect(moreButton()).toHaveAttribute("aria-expanded", "true");
+        expect(lowerButton()).toHaveAccessibleName("Less (hide lower qualities)");
+        expect(lowerButton()).toHaveAttribute("aria-expanded", "true");
       });
 
       it("keeps a selected extra row visible after closing and posts it", async () => {
         const { fetchMock, user } = await analyzeWith(fullLadder());
-        await user.click(moreButton()!);
+        await user.click(lowerButton()!);
         await user.click(quality("240p"));
-        await user.click(moreButton()!);
+        await user.click(lowerButton()!);
         expect(videoRows()).toEqual([
           "Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p", "240p",
         ]);
         expect(quality("240p")).toBeChecked();
-        expect(moreButton()).toHaveTextContent("More qualities (2)");
+        expect(lowerButton()).toHaveTextContent("Lower qualities [2]");
         await user.click(screen.getByRole("button", { name: "Download" }));
         await screen.findByText("Queued");
         expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-240" });
@@ -1833,11 +1833,11 @@ describe("NewDownloadPage", () => {
           ),
         );
         expect(videoRows()).toEqual(["Best Available", "1440p HD", "1080p HD", "720p", "480p", "360p"]);
-        await user.click(moreButton()!);
+        await user.click(lowerButton()!);
         expect(videoRows()).toContain("240p");
       });
 
-      it("shows a lone uncommon ceiling without a More button", async () => {
+      it("shows a lone uncommon ceiling without a Lower button", async () => {
         await analyzeWith(
           resultWith(
             video("video-best", 1920, 1080),
@@ -1848,12 +1848,12 @@ describe("NewDownloadPage", () => {
           ),
         );
         expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p", "360p"]);
-        expect(moreButton()).not.toBeInTheDocument();
+        expect(lowerButton()).not.toBeInTheDocument();
       });
 
-      it("offers no More button when every ceiling already fits", async () => {
+      it("offers no Lower button when every ceiling already fits", async () => {
         await analyzeWith(singleResult);
-        expect(moreButton()).not.toBeInTheDocument();
+        expect(lowerButton()).not.toBeInTheDocument();
       });
     });
 
@@ -2765,7 +2765,7 @@ describe("NewDownloadPage", () => {
       expect(audioSourceToggle()).toHaveAccessibleDescription("Automatic: Opus · ~96 kbps");
       expect(within(audioSource()).queryAllByRole("radio")).toHaveLength(0);
       // Hidden radios: 3 manual + automatic; the count is visual only.
-      expect(audioSourceToggle()).toHaveTextContent("Change source (4)");
+      expect(audioSourceToggle()).toHaveTextContent("Change source [4]");
       expect(audioSourceToggle()).toHaveAccessibleName("Change source");
       // The output format stays a separate choice.
       expect(isSelected(screen.getByRole("option", { name: optionName("Original / Best Available") }))).toBe(true);
@@ -2853,7 +2853,7 @@ describe("NewDownloadPage", () => {
       // Fallback unchanged: the first listed source, labelled Manual.
       expect(audioSourceToggle()).toHaveAccessibleDescription("Manual: Opus · ~160 kbps");
       // Legacy: 2 manual radios, no automatic one.
-      expect(audioSourceToggle()).toHaveTextContent("Change source (2)");
+      expect(audioSourceToggle()).toHaveTextContent("Change source [2]");
       await openAudioSources(user);
       expect(within(audioSource()).queryByRole("radio", { name: /Automatic/ })).not.toBeInTheDocument();
       await user.click(audioCodecRadio("AAC", /^~128 kbps/));
