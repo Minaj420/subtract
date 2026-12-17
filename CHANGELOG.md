@@ -7,6 +7,7 @@
 - On wide screens the New Download result now shows the media title in a strip under the panel heading, with the artwork, quality choices and output settings in three columns and Download under the destination. The audio source picker matches the quality list, playlist rows stay on one line on phones, and media titles use the bundled Roboto font (no external font request).
 - On New Download, the source and duration now appear as badges on the cover's bottom-right corner on wide screens and beside the cover on narrow ones. The `Single item` badge is gone; playlists keep their `Playlist` badge.
 - Playlists without their own cover, such as YouTube Mixes, now show the first available item's thumbnail on New Download. Analyze the link again to see it.
+- Playlists on New Download now behave like single videos: Audio or Video is already selected (Audio for YouTube Music, SoundCloud and Bandcamp, Video for other sources), so Download is available right away. Quality rows read `1080p HD` or `2160p 4K` without `Up to`, and the notes are shorter. Which quality is downloaded is unchanged.
 - On New Download, `Change source` shows how many audio sources it hides. The selected quality row has a visible keyboard focus outline, and Analyze and the setting checkboxes are at least 44 px tall on touch screens.
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
 

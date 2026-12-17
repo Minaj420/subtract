@@ -229,6 +229,10 @@ independent cards.
   first; the rest sit behind a `More qualities` disclosure that grows the
   list downward (no side column, no inner scrollbar). The selected row always
   stays visible.
+- Collections use the same controls and labels (approved user decision,
+  UI-COLLECTION-PARITY): a mode is preselected and the quality rows read plain
+  `Xp` with the same markers. All of their few fixed rows stay visible, so
+  there is no `More qualities`.
 - The single Audio source selector (PRODUCT_SPEC §8) mirrors it: collapsed,
   the selected source shows as a selected-looking row (`Automatic:` or
   `Manual:`, codec, bitrate) with `Change source` under it; expanded, the

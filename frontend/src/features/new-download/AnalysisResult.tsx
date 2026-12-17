@@ -37,7 +37,7 @@ interface AnalysisResultProps {
   onSelectVideoQuality: (key: string) => void;
   /** Snapshot-scoped collection selection; empty for single media. */
   selectedCollectionItemIds: readonly string[];
-  /** Explicit collection-level mode; null until the user chooses one. */
+  /** Collection-level mode; null only for a legacy read-only preview. */
   collectionMode: CollectionMode | null;
   /** Effective single-item Audio / Video mode; null for collections. */
   singleMode: OutputMediaKind | null;
@@ -301,7 +301,7 @@ export function AnalysisResult({
             {hasSelectableWindow && collection != null ? (
               <section className="format-group result-settings">
                 <div className="result-column">
-                  <h3 className="setting-label">Collection output</h3>
+                  <h3 className="visually-hidden">Collection output</h3>
                   <fieldset className="segmented mode-group">
                     <legend className="visually-hidden">Audio / Video</legend>
                     <label className="segmented-option">
@@ -339,10 +339,8 @@ export function AnalysisResult({
                     />
                   )}
                   <p className="muted-note">
-                    One output format applies to the whole collection. Original
-                    keeps the best native result each item's own source offers, so
-                    containers and codecs may differ between items. Source video
-                    quality is never upgraded or upscaled.
+                    Applies to every item. With Original, file types may differ
+                    between items.
                   </p>
                   {destinationGroup}
                   {downloadAction}

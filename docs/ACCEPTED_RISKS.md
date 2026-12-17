@@ -10,6 +10,7 @@ exploitable security findings follow the private-finding rule (`docs/WORKFLOW.md
 
 ## Items
 
+- UI-COLLECTION-PARITY — Tanınmayan, yalnız ses sunan bir liste (`other`) Video ile başlar; mod değiştirilmeden indirilirse öğeler görünür hatayla başarısız olur, Audio tek tık uzaktadır.
 - M7-LibraryCopyUI — Plex yeniden seçilebilir olursa aynı taslaktaki eski ek kopya işareti kendiliğinden geri gelebilir; ayar yanıtı canlandırılarak gözlendi.
 - M7-PlexDownload — Doğrulanamayan kopya diskte kalabilir; yayın ile katalog commit'i arasında kesinti olursa Retry dosyaları ezmeden fazladan fiziksel kopya bırakabilir.
 - M6.5-T2 — Düşen/yinelenen TXXX değişmeden reddedilebilir (ID3v2.4 dahil).

@@ -2481,7 +2481,6 @@ describe("NewDownloadPage", () => {
       expect(modeRadio("Audio")).not.toBeChecked();
       expect(screen.getByRole("group", { name: "Video formats" })).toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "Audio source" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("group", { name: "Video quality" })).not.toBeInTheDocument();
       await user.click(download());
       await screen.findByText("Queued");
       expect(bodies(fetchMock)).toEqual([
@@ -2929,19 +2928,21 @@ describe("NewDownloadPage", () => {
         selection_truncated: false,
       },
     };
-    const qualityGroup = () => screen.getByRole("group", { name: "Video quality" });
-    const queryQualityGroup = () => screen.queryByRole("group", { name: "Video quality" });
+    const qualityGroup = () => screen.getByRole("group", { name: "Video formats" });
+    const queryQualityGroup = () => screen.queryByRole("group", { name: "Video formats" });
     const qualityRadio = (name: string) => within(qualityGroup()).getByRole("radio", { name });
     const createBodies = (fetchMock: ReturnType<typeof stubFetch>) =>
       fetchMock.mock.calls
         .filter(([url, init]) => url === "/api/v1/jobs" && init?.method === "POST")
         .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
 
-    function collectionHandler() {
+    function collectionHandler(platform = windowResult.detected_platform) {
       stubEventSource();
       return stubFetch((url, init) => {
         if (url === "/api/v1/health") return Promise.resolve(jsonResponse({ status: "ok", database: "ok" }));
-        if (url === "/api/v1/analysis") return Promise.resolve(jsonResponse(windowResult));
+        if (url === "/api/v1/analysis") {
+          return Promise.resolve(jsonResponse({ ...windowResult, detected_platform: platform }));
+        }
         if (url === "/api/v1/jobs" && init?.method === "POST") return Promise.resolve(jsonResponse(queuedJob));
         return Promise.reject(new Error(`Unexpected fetch: ${url} ${init?.method ?? "GET"}`));
       });
@@ -2973,15 +2974,15 @@ describe("NewDownloadPage", () => {
           .map((radio) => radio.closest("label")?.textContent),
       ).toEqual([
         "Best Available",
-        "Up to 2160p",
-        "Up to 1440p",
-        "Up to 1080p",
-        "Up to 720p",
-        "Up to 480p",
+        "2160p 4K",
+        "1440p HD",
+        "1080p HD",
+        "720p",
+        "480p",
       ]);
       expect(qualityRadio("Best Available")).toBeChecked();
-      expect(screen.getByText(/Best Available source is used instead/)).toBeInTheDocument();
-      expect(screen.getByText(/shorter side/)).toBeInTheDocument();
+      expect(screen.getByText(/or its Best Available source if none fits/)).toBeInTheDocument();
+      expect(screen.queryByText(/Up to/)).not.toBeInTheDocument();
       // The output format stays a separate control; Download stays available.
       expect(screen.getByRole("group", { name: "Output format" })).not.toContainElement(qualityGroup());
       expect(isSelected(screen.getByRole("option", { name: optionName("Original") }))).toBe(true);
@@ -3018,7 +3019,7 @@ describe("NewDownloadPage", () => {
       jobFlowHandler();
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
-      expect(queryQualityGroup()).not.toBeInTheDocument();
+      expect(document.querySelector('input[name="collection-video-ceiling"]')).toBeNull();
     });
 
     it("posts the selected ceiling as max_height", async () => {
@@ -3027,8 +3028,8 @@ describe("NewDownloadPage", () => {
       await analyzeWindow(user);
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      await user.click(qualityRadio("Up to 1080p"));
-      expect(qualityRadio("Up to 1080p")).toBeChecked();
+      await user.click(qualityRadio("1080p HD"));
+      expect(qualityRadio("1080p HD")).toBeChecked();
       await download(user);
 
       expect(createBodies(fetchMock)).toEqual([{
@@ -3047,7 +3048,7 @@ describe("NewDownloadPage", () => {
       await analyzeWindow(user);
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      await user.click(qualityRadio("Up to 720p"));
+      await user.click(qualityRadio("720p"));
       await user.click(qualityRadio("Best Available"));
       await download(user);
 
@@ -3062,13 +3063,13 @@ describe("NewDownloadPage", () => {
       await analyzeWindow(user);
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      await user.click(qualityRadio("Up to 720p"));
+      await user.click(qualityRadio("720p"));
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       expect(queryQualityGroup()).not.toBeInTheDocument();
       await user.click(screen.getByRole("radio", { name: "Video" }));
       expect(qualityRadio("Best Available")).toBeChecked();
-      expect(qualityRadio("Up to 720p")).not.toBeChecked();
-      await user.click(qualityRadio("Up to 480p"));
+      expect(qualityRadio("720p")).not.toBeChecked();
+      await user.click(qualityRadio("480p"));
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await download(user);
 
@@ -3084,7 +3085,7 @@ describe("NewDownloadPage", () => {
       await analyzeWindow(user);
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      await user.click(qualityRadio("Up to 2160p"));
+      await user.click(qualityRadio("2160p 4K"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       await waitFor(() => expect(queryQualityGroup()).not.toBeInTheDocument());
       await waitFor(() =>
@@ -3097,7 +3098,7 @@ describe("NewDownloadPage", () => {
       });
       await user.click(screen.getByRole("radio", { name: "Video" }));
       expect(qualityRadio("Best Available")).toBeChecked();
-      expect(qualityRadio("Up to 2160p")).not.toBeChecked();
+      expect(qualityRadio("2160p 4K")).not.toBeChecked();
       await download(user);
 
       expect(createBodies(fetchMock)[0]?.collection_profile).toEqual({
@@ -3116,12 +3117,12 @@ describe("NewDownloadPage", () => {
       const outputRadio = (name: string) =>
         within(screen.getByRole("group", { name: "Output format" })).getByRole("option", { name: optionName(name) });
 
-      it("starts without a mode, applies the remembered ceiling and profile on the first explicit Video, and stores no snapshot identity", async () => {
+      it("starts on the default mode, applies the remembered ceiling and profile on the first explicit Video, and stores no snapshot identity", async () => {
         collectionHandler();
         let { user } = await renderNewDownload();
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Video" }));
-        await user.click(qualityRadio("Up to 1080p"));
+        await user.click(qualityRadio("1080p HD"));
         await chooseOption(user, outputRadio("MP4 (compatible)"));
         const raw = window.localStorage.getItem(STORAGE_KEY) ?? "";
         expect(JSON.parse(raw)).toEqual(stored(1080, "mp4"));
@@ -3133,12 +3134,11 @@ describe("NewDownloadPage", () => {
         const fetchMock = collectionHandler();
         ({ user } = await renderNewDownload());
         await analyzeWindow(user);
-        // No remembered mode, ceiling group or output set before the explicit mode.
-        expect(screen.getByRole("radio", { name: "Video" })).not.toBeChecked();
-        expect(screen.getByRole("radio", { name: "Audio" })).not.toBeChecked();
+        // The mode is not remembered: SoundCloud starts on Audio again.
+        expect(screen.getByRole("radio", { name: "Audio" })).toBeChecked();
         expect(queryQualityGroup()).not.toBeInTheDocument();
         await user.click(screen.getByRole("radio", { name: "Video" }));
-        expect(qualityRadio("Up to 1080p")).toBeChecked();
+        expect(qualityRadio("1080p HD")).toBeChecked();
         expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)).toEqual([{
@@ -3149,6 +3149,22 @@ describe("NewDownloadPage", () => {
           output_profile: "mp4",
           destination: "app_library",
         }]);
+      });
+
+      it("applies and posts the remembered ceiling and profile on a default Video collection", async () => {
+        seed(stored(720, "mp4"));
+        const fetchMock = collectionHandler("youtube");
+        const { user } = await renderNewDownload();
+        await analyzeWindow(user);
+        expect(screen.getByRole("radio", { name: "Video" })).toBeChecked();
+        expect(qualityRadio("720p")).toBeChecked();
+        expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
+        await download(user);
+        expect(createBodies(fetchMock)[0]).toMatchObject({
+          collection_mode: "video",
+          collection_profile: { kind: "original_best_available", max_height: 720 },
+          output_profile: "mp4",
+        });
       });
 
       it("never applies a video ceiling or MP4 to an audio collection", async () => {
@@ -3182,15 +3198,29 @@ describe("NewDownloadPage", () => {
         expect(createBodies(fetchMock)[0]).toMatchObject({ collection_mode: "audio", output_profile: "original" });
       });
 
-      it("applies a remembered audio profile on a first Audio selection", async () => {
+      it("keeps a remembered audio profile when leaving the default Video for Audio", async () => {
         seed(stored(null, "flac"));
-        const fetchMock = collectionHandler();
+        const fetchMock = collectionHandler("youtube");
         const { user } = await renderNewDownload();
         await analyzeWindow(user);
+        // FLAC was never applied to Video, so leaving the default keeps it.
+        expect(isSelected(outputRadio("Original"))).toBe(true);
         await user.click(screen.getByRole("radio", { name: "Audio" }));
         expect(isSelected(outputRadio("FLAC"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)[0]).toMatchObject({ collection_mode: "audio", output_profile: "flac" });
+      });
+
+      it("drops an applied remembered MP4 and ceiling when leaving the default Video", async () => {
+        seed(stored(720, "mp4"));
+        collectionHandler("youtube");
+        const { user } = await renderNewDownload();
+        await analyzeWindow(user);
+        expect(qualityRadio("720p")).toBeChecked();
+        await user.click(screen.getByRole("radio", { name: "Audio" }));
+        await user.click(screen.getByRole("radio", { name: "Video" }));
+        expect(qualityRadio("Best Available")).toBeChecked();
+        expect(isSelected(outputRadio("Original"))).toBe(true);
       });
 
       it("keeps explicit Best Available from letting the remembered ceiling return", async () => {
@@ -3199,7 +3229,7 @@ describe("NewDownloadPage", () => {
         const { user } = await renderNewDownload();
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Video" }));
-        expect(qualityRadio("Up to 720p")).toBeChecked();
+        expect(qualityRadio("720p")).toBeChecked();
         await user.click(qualityRadio("Best Available"));
         expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(stored(null, null));
         await user.click(screen.getByRole("button", { name: "Analyze" }));
@@ -3223,8 +3253,8 @@ describe("NewDownloadPage", () => {
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Video" }));
         expect(qualityRadio("Best Available")).toBeChecked();
-        await user.click(qualityRadio("Up to 480p"));
-        expect(qualityRadio("Up to 480p")).toBeChecked();
+        await user.click(qualityRadio("480p"));
+        expect(qualityRadio("480p")).toBeChecked();
         await download(user);
         expect(createBodies(fetchMock)[0]?.collection_profile).toEqual({
           kind: "original_best_available",

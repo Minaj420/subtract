@@ -535,19 +535,19 @@ describe("CollectionSelection", () => {
     const saveTo = () => screen.getByRole("group", { name: "Save to" });
     const radio = (name: string) => within(saveTo()).getByRole("option", { name: optionName(name) });
 
-    it("needs an explicit mode before a Plex destination is offered", async () => {
+    it("offers only the Plex destination that fits the current mode", async () => {
       collectionFlowHandler({ settings: plexSettings() });
       const { user } = await renderNewDownload();
       await analyzeCollection(user);
 
-      // No mode yet: no media kind, so neither Plex destination fits.
+      // The SoundCloud fixture starts on Audio.
       expect(isSelected(radio("App Library"))).toBe(true);
-      expect(radio("Plex Music")).toBeDisabled();
-      expect(radio("Plex Videos")).toBeDisabled();
-
-      await user.click(screen.getByRole("radio", { name: "Audio" }));
       await waitFor(() => expect(radio("Plex Music")).toBeEnabled());
       expect(radio("Plex Videos")).toBeDisabled();
+
+      await user.click(screen.getByRole("radio", { name: "Video" }));
+      expect(radio("Plex Videos")).toBeEnabled();
+      expect(radio("Plex Music")).toBeDisabled();
     });
 
     it.each([
@@ -858,30 +858,31 @@ describe("CollectionSelection", () => {
     expect(screen.queryByRole("group", { name: "Output format" })).not.toBeInTheDocument();
   });
 
-  it("requires an explicit collection mode and shows no output choice until one is chosen", async () => {
-    const fetchMock = collectionFlowHandler();
+  it.each([
+    ["youtube", "Video", "video"],
+    ["other", "Video", "video"],
+    ["youtube_music", "Audio", "audio"],
+    ["soundcloud", "Audio", "audio"],
+    ["bandcamp", "Audio", "audio"],
+  ])("starts a %s collection on %s and posts it without a mode click", async (platform, label, mode) => {
+    const fetchMock = collectionFlowHandler({
+      analysis: () => Promise.resolve(jsonResponse({ ...analysis, detected_platform: platform })),
+    });
     const { user } = await renderNewDownload();
     await analyzeCollection(user);
 
-    const audio = screen.getByRole("radio", { name: "Audio" });
-    const video = screen.getByRole("radio", { name: "Video" });
-    // No implicit default: the backend receives a mode only when chosen.
-    expect(audio).not.toBeChecked();
-    expect(video).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
+    expect(screen.getByRole("radio", { name: label })).toBeChecked();
+    expect(screen.getByRole("radio", { name: label === "Video" ? "Audio" : "Video" })).toBeEnabled();
+    expect(screen.getByRole("group", { name: "Output format" })).toBeInTheDocument();
+    expect(screen.getByText(/Applies to every item/)).toBeInTheDocument();
 
-    expect(screen.getByText(/One output format applies to the whole collection/)).toBeInTheDocument();
-    expect(screen.getByText(/never upgraded or upscaled/)).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Output format" })).not.toBeInTheDocument();
-    expect(screen.queryByText(/mp3/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/wav/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/flac/i)).not.toBeInTheDocument();
-
-    await user.click(video);
-    expect(video).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Download" }));
     await screen.findByText("Queued");
-    expect(createBody(createRequests(fetchMock)[0]).collection_mode).toBe("video");
+    expect(createBody(createRequests(fetchMock)[0])).toMatchObject({
+      collection_mode: mode,
+      collection_profile: { kind: "original_best_available" },
+      output_profile: "original",
+    });
   });
 
   it("resets snapshot selection and mode when a new analysis arrives", async () => {
@@ -907,9 +908,8 @@ describe("CollectionSelection", () => {
     await screen.findByText("New Track One");
 
     // The mode is never reused across snapshots.
-    expect(screen.getByRole("radio", { name: "Audio" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "Audio" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Video" })).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
     // New snapshot defaults come from the new item ids only.
     expect(screen.getByRole("checkbox", { name: /New Track One/ })).toBeChecked();
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
@@ -1121,7 +1121,7 @@ describe("CollectionSelection", () => {
       expect(outputLabels()).toEqual(["Original", "MP4 (compatible)"]);
       expect(isSelected(outputRadio("Original"))).toBe(true);
       // Source quality / no-upscale information stays alongside the choice.
-      expect(screen.getByText(/never upgraded or upscaled/)).toBeInTheDocument();
+      expect(screen.getByText(/never upscaled/)).toBeInTheDocument();
     });
 
     it.each([
@@ -1173,7 +1173,7 @@ describe("CollectionSelection", () => {
     it.each([
       ["a different", secondAnalysis],
       ["the same", analysis],
-    ])("resets mode on a new analysis with %s analysis id and restores the persisted FLAC on re-selecting Audio", async (_label, next) => {
+    ])("resets mode on a new analysis with %s analysis id and restores the persisted FLAC with the Audio default", async (_label, next) => {
       let calls = 0;
       const fetchMock = collectionFlowHandler({
         analysis: () =>
@@ -1184,15 +1184,11 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       await chooseOption(user, outputRadio("FLAC"));
+      await user.click(screen.getByRole("radio", { name: "Video" }));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
-      // The stale Audio mode is still checked until the new analysis lands.
-      await waitFor(() => expect(screen.getByRole("radio", { name: "Audio" })).not.toBeChecked());
-      // Mode and draft are reset: no mode, so no Output format until Audio is chosen again.
-      expect(screen.getByRole("radio", { name: "Video" })).not.toBeChecked();
-      expect(screen.queryByRole("group", { name: "Output format" })).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole("radio", { name: "Audio" })).toBeChecked());
 
-      // Re-selecting Audio applies the persisted last choice (FLAC), not Original.
-      await user.click(screen.getByRole("radio", { name: "Audio" }));
+      // The Audio default applies the persisted last choice (FLAC), not Original.
       expect(isSelected(outputRadio("FLAC"))).toBe(true);
       expect(isSelected(outputRadio("Original / Best Available"))).toBe(false);
 
@@ -1247,7 +1243,7 @@ describe("CollectionSelection", () => {
       detected_platform_label: "YouTube Music",
       extractor: "YoutubeTab",
     };
-    const qualityGroup = () => screen.queryByRole("group", { name: "Video quality" });
+    const qualityGroup = () => screen.queryByRole("group", { name: "Video formats" });
     const outputGroup = () => screen.getByRole("group", { name: "Output format" });
     const musicHandler = (options: CollectionFlowOptions = {}) =>
       collectionFlowHandler({ analysis: () => Promise.resolve(jsonResponse(musicAnalysis)), ...options });
@@ -1288,13 +1284,13 @@ describe("CollectionSelection", () => {
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
       expect(qualityGroup()).toBeInTheDocument();
-      await user.click(screen.getByRole("radio", { name: "Up to 720p" }));
+      await user.click(screen.getByRole("radio", { name: "720p" }));
       await user.click(screen.getByRole("radio", { name: "Audio" }));
       expect(qualityGroup()).not.toBeInTheDocument();
       await user.click(screen.getByRole("radio", { name: "Video" }));
       // The dropped ceiling never returns on the next Video choice.
       expect(screen.getByRole("radio", { name: "Best Available" })).toBeChecked();
-      await user.click(screen.getByRole("radio", { name: "Up to 480p" }));
+      await user.click(screen.getByRole("radio", { name: "480p" }));
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
       expect(createBody(createRequests(fetchMock)[0])).toEqual({
@@ -1342,17 +1338,6 @@ describe("CollectionSelection", () => {
       await waitFor(() => expect(screen.getByRole("radio", { name: "Audio" })).toBeChecked());
       expect(screen.getByRole("radio", { name: "Video" })).not.toBeChecked();
       expect(qualityGroup()).not.toBeInTheDocument();
-    });
-
-    it("does not preselect a mode for a non-YouTube-Music collection or a legacy YouTube Music preview", async () => {
-      collectionFlowHandler({
-        analysis: () => Promise.resolve(jsonResponse({ ...analysis, detected_platform: "youtube" })),
-      });
-      const first = await renderNewDownload();
-      await analyzeCollection(first.user);
-      expect(screen.getByRole("radio", { name: "Audio" })).not.toBeChecked();
-      expect(screen.getByRole("radio", { name: "Video" })).not.toBeChecked();
-      expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
     });
 
     it("keeps a legacy YouTube Music preview read-only without a default mode", async () => {
