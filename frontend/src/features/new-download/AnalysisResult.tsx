@@ -110,6 +110,12 @@ export function AnalysisResult({
   // `More qualities` is scoped to one analysis snapshot and starts closed.
   const [moreQualitiesFor, setMoreQualitiesFor] = useState<string | null>(null);
   const moreQualitiesOpen = moreQualitiesFor === result.analysis_id;
+  // A cover that failed to load; its badges fall back to the title's meta row.
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(null);
+  const thumbnailUrl =
+    result.thumbnail_url && result.thumbnail_url !== failedThumbnailUrl
+      ? result.thumbnail_url
+      : null;
   const { extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
   const extraKeys = new Set(extraQualities.map((option) => option.key));
   // The selected row always stays visible, even when it is an extra row.
@@ -132,6 +138,19 @@ export function AnalysisResult({
   const selectionReady = isCollection
     ? collectionMode != null && selectedCollectionItemIds.length > 0
     : selectedVariantId != null;
+
+  const sourceBadges = (
+    <>
+      <span className="badge badge-platform">
+        {platformIcon != null && (
+          <img className="platform-icon" src={platformIcon} alt="" aria-hidden="true" />
+        )}
+        {result.detected_platform_label}
+      </span>
+      {isCollection && <span className="badge">Playlist</span>}
+      {duration && <span className="badge">{duration}</span>}
+    </>
+  );
 
   const destinationLabelId = "destination-select-label";
   const destinationGroup = (
@@ -217,32 +236,26 @@ export function AnalysisResult({
         <div className="result-panel-body result-layout">
           <section className="result-preview" aria-label="Media Preview">
             <header className="result-header">
-              {result.thumbnail_url && (
-                <img
-                  className="result-thumb"
-                  src={result.thumbnail_url}
-                  alt=""
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                  }}
-                />
-              )}
               <div className="result-heading">
                 <h3>{result.title ?? "Unknown title"}</h3>
-                <div className="result-meta">
-                  <span className="badge badge-platform">
-                    {platformIcon != null && (
-                      <img className="platform-icon" src={platformIcon} alt="" aria-hidden="true" />
-                    )}
-                    {result.detected_platform_label}
-                  </span>
-                  <span className="badge">
-                    {result.content_type === "collection" ? "Playlist" : "Single item"}
-                  </span>
-                  {result.uploader && <span className="meta-item">{result.uploader}</span>}
-                  {duration && <span className="meta-item">{duration}</span>}
-                </div>
+                {(thumbnailUrl == null || result.uploader) && (
+                  <div className="result-meta">
+                    {thumbnailUrl == null && sourceBadges}
+                    {result.uploader && <span className="meta-item">{result.uploader}</span>}
+                  </div>
+                )}
               </div>
+              {thumbnailUrl != null && (
+                <div className="result-artwork">
+                  <img
+                    className="result-thumb"
+                    src={thumbnailUrl}
+                    alt=""
+                    onError={() => setFailedThumbnailUrl(thumbnailUrl)}
+                  />
+                  <div className="result-artwork-badges">{sourceBadges}</div>
+                </div>
+              )}
             </header>
 
             {collection != null &&

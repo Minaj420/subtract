@@ -657,7 +657,7 @@ button:disabled {
   accent-color: var(--color-accent-ui);
 }
 
-/* Preview metadata only (uploader / duration in .result-meta): may wrap,
+/* Preview metadata only (uploader in .result-meta): may wrap,
    with long words broken. Collection-row durations keep nowrap. */
 .analysis-result .result-meta .meta-item {
   min-width: 0;
@@ -686,12 +686,30 @@ button:disabled {
      panel width first, then artwork top left with a collection list under
      it. Visual order matches the DOM (title, artwork, list, controls). */
   .result-layout > .result-preview,
-  .result-preview > .result-header {
+  .result-layout > .result-preview > .result-header {
     display: contents;
   }
 
-  .result-preview .result-thumb {
+  .result-preview .result-artwork {
     grid-area: thumb;
+    display: block;
+    position: relative;
+    justify-self: center;
+    /* Room for the badges while the cover is still loading. */
+    min-width: 9rem;
+    min-height: 6rem;
+    max-width: 100%;
+  }
+
+  /* Source and duration badges on the cover's bottom-right corner; they wrap upwards and
+     stay opaque, so they read the same on any image. */
+  .result-preview .result-artwork-badges {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    justify-content: flex-end;
+    gap: var(--space-1);
   }
 
   .result-preview .collection-preview {
@@ -706,7 +724,8 @@ button:disabled {
 
   /* Title band: a second strip of the panel itself, edge to edge right under
      the heading strip (same tint, split by the heading's hairline), holding
-     the title, source badges, channel and duration. */
+     the title and channel (plus the badges when there is no cover to carry
+     them). */
   /* Symmetric rhythm: the same space above the columns (under the title
      strip) as below them (panel padding). No row gaps, so an empty
      collection-list row never adds hidden space under the artwork. */
@@ -755,13 +774,14 @@ button:disabled {
     border-left: var(--border-default);
   }
 
-  /* Artwork fills its column at its own aspect ratio. */
+  /* Artwork fills its column at its own aspect ratio. Beyond its small
+     minimum, the box follows the visible image, so the badges sit on the
+     cover's own corner. */
   .result-preview .result-thumb {
-    width: 100%;
+    width: auto;
     max-width: 100%;
     height: auto;
     max-height: 16rem;
-    object-fit: contain;
   }
 }
 
@@ -771,14 +791,40 @@ button:disabled {
   align-items: flex-start;
 }
 
+/* Narrow screens: the cover is too small to carry the badges, so they sit
+   beside it under the title and channel instead. */
+.result-header:has(> .result-artwork) {
+  display: grid;
+  grid-template-columns: min(10rem, 40%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "cover heading"
+    "cover badges";
+  row-gap: var(--space-2);
+}
+
+.result-artwork {
+  display: contents;
+}
+
+.result-artwork-badges {
+  grid-area: badges;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .result-thumb {
+  grid-area: cover;
+  display: block;
   width: 10rem;
-  max-width: 40%;
+  max-width: 100%;
   border-radius: var(--radius-control);
   border: var(--border-default);
 }
 
 .result-heading {
+  grid-area: heading;
   min-width: 0;
 }
 

@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../src/app/App";
 import type { AnalyzeRequest, NormalizedAnalysis } from "../src/api/analysis";
@@ -875,6 +875,40 @@ describe("NewDownloadPage", () => {
     expect(badge.querySelector("img")).toBeNull();
   });
 
+  it("puts the source and duration badges on the cover and keeps them when the cover fails", async () => {
+    let response: NormalizedAnalysis = {
+      ...singleResult,
+      thumbnail_url: "https://img.example/cover.jpg",
+    };
+    okHealthHandler(() => Promise.resolve(jsonResponse(response)));
+    const { user } = await renderNewDownload();
+
+    await fillAndSubmit(user, singleResult.original_url);
+    await screen.findByText("Test Video");
+
+    const preview = screen.getByRole("region", { name: "Media Preview" });
+    const cover = preview.querySelector("img.result-thumb") as HTMLImageElement;
+    const artwork = cover.parentElement as HTMLElement;
+    expect(within(artwork).getByText("YouTube")).toBeInTheDocument();
+    expect(within(artwork).getByText("3:25")).toBeInTheDocument();
+    expect(within(preview).getAllByText("YouTube")).toHaveLength(1);
+
+    fireEvent.error(cover);
+
+    expect(preview.querySelector("img.result-thumb")).toBeNull();
+    const meta = within(preview).getByText("Test Channel").parentElement as HTMLElement;
+    expect(within(meta).getByText("YouTube")).toBeInTheDocument();
+    expect(within(meta).getByText("3:25")).toBeInTheDocument();
+
+    // The next analysis shows its own cover again, here with a Playlist badge.
+    response = { ...collectionResult, thumbnail_url: "https://img.example/album.jpg" };
+    await fillAndSubmit(user, collectionResult.original_url);
+    await screen.findByText("Test Album");
+    const nextCover = document.querySelector("img.result-thumb") as HTMLImageElement;
+    expect(nextCover).toHaveAttribute("src", "https://img.example/album.jpg");
+    expect(within(nextCover.parentElement as HTMLElement).getByText("Playlist")).toBeInTheDocument();
+  });
+
   it("organizes preview and output settings inside one result panel", async () => {
     okHealthHandler(() => Promise.resolve(jsonResponse(singleResult)));
     const { user } = await renderNewDownload();
@@ -898,7 +932,9 @@ describe("NewDownloadPage", () => {
     expect(
       within(preview).getByText("YouTube", { selector: ".badge-platform" }),
     ).toBeInTheDocument();
-    expect(within(preview).getByText("Single item")).toBeInTheDocument();
+    expect(within(preview).getByText("3:25", { selector: ".badge" })).toBeInTheDocument();
+    // A single item is the default case and carries no type badge.
+    expect(within(preview).queryByText("Single item")).not.toBeInTheDocument();
     expect(within(preview).getByText("Test Channel")).toBeInTheDocument();
     // Media Preview only describes the media; no selection controls or
     // download action live there.

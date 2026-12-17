@@ -202,11 +202,16 @@ independent cards.
 
 - **Wide screens (approved user decision, UI-NEW-DOWNLOAD-LAYOUT):** a title
   strip runs edge to edge right under the panel heading, in the heading's
-  tint, holding the media title, source badges, channel and duration. Below
+  tint, holding the media title and channel. Below
   it, three columns split by hairlines: artwork (with a collection list under
   it) | Audio / Video and quality | output format, destination and Download.
   Download sits directly under Save to, so a growing quality list never
   moves it away from the settings.
+- **Cover badges (approved user decision, UI-COVER-BADGES):** the source badge,
+  then `Playlist` for collections, then the duration when known, sit on the
+  cover's bottom-right corner as opaque badges. A single item has no type
+  badge. On narrow screens the cover is too small, so they sit beside it under
+  the title and channel; without a usable cover they stay in the title strip.
 - **Narrow screens:** within the same panel, preview, settings and Download
   stack in that natural order, with no horizontal overflow.
 - **Long titles:** media titles and collection item titles wrap in full; they
