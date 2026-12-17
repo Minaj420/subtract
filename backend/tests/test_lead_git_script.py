@@ -433,7 +433,7 @@ def decide(command: str) -> str:
      "bash scripts/lead-git.sh issue list", "bash scripts/lead-git.sh issue list follow-up",
      "bash scripts/lead-git.sh issue comment 3 'B'",
      "bash scripts/lead-git.sh issue close 3 'C'",
-     "bash scripts/lead-git.sh label ensure"],
+     "bash scripts/lead-git.sh label ensure", "bash scripts/vite-preview.sh"],
 )
 def test_lead_allows_interface(command: str) -> None:
     assert decide(command) == "allow"
@@ -448,7 +448,8 @@ def test_lead_allows_interface(command: str) -> None:
      "bash scripts/lead-git.sh merge main", "bash scripts/lead-git.sh",
      "gh issue create --title t", "gh issue delete 3", "gh issue close 3",
      "gh label create x", "gh label delete should-fix", "gh api repos/o/r/issues",
-     "bash scripts/lead-git.sh label delete should-fix"],
+     "bash scripts/lead-git.sh label delete should-fix",
+     "bash scripts/vite-preview.sh x", "uvicorn app.main:app"],
 )
 def test_lead_denies_direct_writes(command: str) -> None:
     assert decide(command) == "deny"

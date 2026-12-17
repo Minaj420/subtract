@@ -578,12 +578,15 @@ Uygulama gate komutları aynen geçerlidir; yalnız belge işi uygulama gate'i g
 Milestone kapanış checklist'i şu soruyu içerir: “Herhangi bir v0.1-required spec maddesi
 plansız kaldı mı?” Cevap kapanış raporuna yazılır; yeni gate/araç/config değildir.
 
-Vite canlı önizleme (kullanıcı kararı): UI işinin başında lead mevcut yerel Vite
-önizlemesini kullanır veya `frontend` dizininde `npm run dev -- --host localhost` ile
-başlatır; doğrulanan yerel adresi doğrudan kullanıcıya verir. Önizleme için build
-alınmaz. CI, kapanış gate'i ve Compose smoke kuralları değişmez. Vite (dev sunucusu)
-ile Vitest (test) ayrıdır; yeni izin, script, yapılandırma, bağımlılık, STATE veya Git
-değişikliği getirmez.
+Vite canlı önizleme (kullanıcı kararı): UI işinin başında lead `/vite` komutundaki
+`bash scripts/vite-preview.sh` ile önizlemeyi hazırlar; betik çalışan izole önizlemeyi
+yeniden kullanır, yalnız eksik Vite'ı veya test backend'ini başlatır. Lead adresi yalnız
+`HAZIR` çıktısında kullanıcıya verir; `ENGEL` çıktısında nedeni bildirip durur. Test verisi
+`tmp/vite-preview/` altındadır; canlı veri ve Plex kullanılmaz. Kullanıcı bu betiği ve
+lead'e yalnız bu argümansız komut için tek izin satırını onayladı; başka izin eklenmez.
+Önizleme için build alınmaz. CI, kapanış gate'i ve Compose smoke kuralları değişmez. Vite
+(dev sunucusu) ile Vitest (test) ayrıdır; önizleme bağımlılık, STATE veya Git değişikliği
+getirmez.
 
 ### Compose smoke zamanlaması (kullanıcı kararı)
 

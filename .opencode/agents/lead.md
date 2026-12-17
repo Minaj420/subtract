@@ -49,6 +49,7 @@ permission:
     "npm audit --package-lock-only --json": allow
     "npm audit --package-lock-only --omit=dev --json": allow
     "bash scripts/py-audit.sh": allow
+    "bash scripts/vite-preview.sh": allow
     "git add -- *": allow
     "git commit -m *": allow
     "git remote -v": allow
