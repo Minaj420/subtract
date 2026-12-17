@@ -851,6 +851,24 @@ def _first_thumbnail(raw_info: dict[str, Any]) -> str | None:
     return None
 
 
+def _collection_thumbnail(
+    raw_info: dict[str, Any], collection: CollectionInfo | None
+) -> str | None:
+    """The collection's own cover, else the first selectable item's thumbnail.
+
+    Generated lists such as a YouTube Mix have no cover of their own.
+    Unselectable items are skipped: deleted or private ones may only carry a
+    generic placeholder picture.
+    """
+    own = _first_thumbnail(raw_info)
+    if own is not None or collection is None:
+        return own
+    for entry, item in zip(raw_info["entries"], collection.items, strict=False):
+        if item.selectable and (thumbnail := _first_thumbnail(entry)) is not None:
+            return thumbnail
+    return None
+
+
 def _metadata_text(value: object) -> str | None:
     """Stripped non-empty source string; over-long values are dropped, never cut.
 
@@ -961,6 +979,9 @@ def build_normalized_analysis(
     detected = detect_platform(raw_info, original_url)
     is_collection = raw_info.get("_type") == "playlist"
     title = _optional_str(raw_info.get("title"))
+    collection = (
+        normalize_collection(raw_info, analysis_id=analysis_id) if is_collection else None
+    )
 
     return NormalizedAnalysis(
         analysis_id=analysis_id,
@@ -975,12 +996,10 @@ def build_normalized_analysis(
         or _optional_str(raw_info.get("channel"))
         or _optional_str(raw_info.get("uploader_id")),
         duration_seconds=_optional_number(raw_info.get("duration")),
-        thumbnail_url=_first_thumbnail(raw_info),
+        thumbnail_url=_collection_thumbnail(raw_info, collection),
         content_type="collection" if is_collection else "single",
         formats=[] if is_collection else normalize_single_formats(raw_info.get("formats")),
-        collection=(
-            normalize_collection(raw_info, analysis_id=analysis_id) if is_collection else None
-        ),
+        collection=collection,
         source_metadata=None if is_collection else normalize_source_metadata(raw_info),
         platform_hint=platform_hint,
         platform_mismatch=has_platform_mismatch(platform_hint, detected),

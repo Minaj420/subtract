@@ -1280,6 +1280,46 @@ def test_build_normalized_analysis_reports_hint_mismatch() -> None:
     assert analysis.platform_mismatch is True
 
 
+def _mix_item(video_id: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": video_id,
+        "ie_key": "Youtube",
+        "title": video_id,
+        "url": f"https://www.youtube.com/watch?v={video_id}",
+        "thumbnails": [
+            {"url": f"https://img.example/{video_id}-small.jpg", "width": 168},
+            {"url": f"https://img.example/{video_id}.jpg", "width": 336},
+        ],
+        **extra,
+    }
+
+
+@pytest.mark.parametrize("own, entries, expected", [
+    # The collection's own cover always wins.
+    ({"thumbnails": [{"url": "https://img.example/own.jpg"}]}, [_mix_item("a")],
+     "https://img.example/own.jpg"),
+    # A Mix has no cover: the first item's largest thumbnail is used.
+    ({}, [_mix_item("a"), _mix_item("b")], "https://img.example/a.jpg"),
+    # Deleted, malformed and thumbnail-less entries are skipped.
+    ({}, [_mix_item("a", title="[Deleted video]"), None, _mix_item("b", thumbnails=None),
+          _mix_item("c")], "https://img.example/c.jpg"),
+    ({}, [_mix_item("a", thumbnails=None)], None),
+    ({}, [], None),
+])
+def test_collection_thumbnail_falls_back_to_first_selectable_item(
+    own: dict[str, Any], entries: list[Any], expected: str | None,
+) -> None:
+    analysis = build_normalized_analysis(
+        {"_type": "playlist", "id": "RDa", "title": "Mix - a", "extractor_key": "YoutubeTab",
+         "playlist_count": len(entries), "entries": entries, **own},
+        analysis_id="a" * 32,
+        original_url="https://www.youtube.com/watch?v=a&list=RDa",
+        platform_hint=None,
+    )
+
+    assert analysis.thumbnail_url == expected
+
+
 def test_build_normalized_analysis_collection() -> None:
     analysis = build_normalized_analysis(
         playlist_payload(),

@@ -314,7 +314,7 @@ The analysis should attempt to retrieve:
 - detected platform,
 - extractor,
 - media title,
-- thumbnail where available,
+- thumbnail where available (approved user decision, UI-MIX-COVER: a collection without its own cover, such as a YouTube Mix, shows the first selectable item's thumbnail that is available; preview only),
 - uploader / artist,
 - duration,
 - available audio formats,

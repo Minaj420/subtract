@@ -6,6 +6,7 @@
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
 - **UI-NEW-DOWNLOAD-LAYOUT** (`ui-new-download`): GPT review düzeltmeleri doğrulandı (227 hedefli test, build, kontrast 20/20); 2026-12-14 kullanıcı Docker Compose smoke'ları 4/4 ve 3/3 PASS (indirme/etkileşim; sekmeler, UI/API sürümleri, izole Plex uyarısı). OFL/CHANGELOG takibi kapandı: yeni Fedora Compose imajında sağlık ve Roboto lisansı birebir PASS. Library kaynak boyutu doğrulanmadı; yayın ertelendi.
 - **UI-COVER-BADGES** (`ui-new-download`): kaynak, Playlist ve süre rozetleri kapakta; Single item kaldırıldı. Toplu Compose smoke listesinde bekliyor: geniş ve dar ekranda tekil video, playlist ve kapaksız kaynak.
+- **UI-MIX-COVER** (`ui-new-download`): kendi kapağı olmayan listelerde (YouTube Mix) ilk seçilebilir parçanın görseli kapak olur; ayrı "Mix" ibaresi yok. Toplu Compose smoke listesinde bekliyor: bir Mix linki.
 ## Sıradaki iş
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
