@@ -578,6 +578,13 @@ Uygulama gate komutları aynen geçerlidir; yalnız belge işi uygulama gate'i g
 Milestone kapanış checklist'i şu soruyu içerir: “Herhangi bir v0.1-required spec maddesi
 plansız kaldı mı?” Cevap kapanış raporuna yazılır; yeni gate/araç/config değildir.
 
+Vite canlı önizleme (kullanıcı kararı): UI işinin başında lead mevcut yerel Vite
+önizlemesini kullanır veya `frontend` dizininde `npm run dev -- --host localhost` ile
+başlatır; doğrulanan yerel adresi doğrudan kullanıcıya verir. Önizleme için build
+alınmaz. CI, kapanış gate'i ve Compose smoke kuralları değişmez. Vite (dev sunucusu)
+ile Vitest (test) ayrıdır; yeni izin, script, yapılandırma, bağımlılık, STATE veya Git
+değişikliği getirmez.
+
 ### Compose smoke zamanlaması (kullanıcı kararı)
 
 Çalışma ortamına dokunan işlerde (Docker/Compose, kapanış/shutdown, sinyal, ağ,
