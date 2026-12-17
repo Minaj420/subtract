@@ -402,7 +402,28 @@ export function AnalysisResult({
                       role="group"
                       aria-labelledby="video-formats-heading"
                     >
-                      <h3 id="video-formats-heading" className="setting-label">Video formats</h3>
+                      <div className="setting-heading">
+                        <h3 id="video-formats-heading" className="setting-label">Video formats</h3>
+                        {extraQualities.length > 0 && (
+                          <button
+                            type="button"
+                            className="heading-toggle"
+                            aria-expanded={moreQualitiesOpen}
+                            aria-controls="video-quality-list"
+                            onClick={() =>
+                              setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
+                            }
+                          >
+                            {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
+                            <span aria-hidden="true">
+                              {!moreQualitiesOpen && hiddenQualityCount > 0
+                                ? ` (${hiddenQualityCount})`
+                                : ""}
+                              {moreQualitiesOpen ? " ▴" : " ▾"}
+                            </span>
+                          </button>
+                        )}
+                      </div>
                       <ul className="quality-grid" id="video-quality-list">
                         {visibleQualityOptions.map((option) => {
                           const checked = selectedVideoQualityKey === option.key;
@@ -446,29 +467,6 @@ export function AnalysisResult({
                             </li>
                           );
                         })}
-                        {extraQualities.length > 0 && (
-                          <li className="quality-toggle-row">
-                            <button
-                              type="button"
-                              className="quality-toggle"
-                              aria-expanded={moreQualitiesOpen}
-                              aria-controls="video-quality-list"
-                              onClick={() =>
-                                setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
-                              }
-                            >
-                              <span className="quality-toggle-marker" aria-hidden="true">
-                                {moreQualitiesOpen ? "▴" : "▾"}
-                              </span>
-                              {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
-                              {!moreQualitiesOpen && hiddenQualityCount > 0 && (
-                                <span className="quality-toggle-count" aria-hidden="true">
-                                  {` (${hiddenQualityCount})`}
-                                </span>
-                              )}
-                            </button>
-                          </li>
-                        )}
                       </ul>
                     </section>
                   )}

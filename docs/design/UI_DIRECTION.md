@@ -225,9 +225,10 @@ independent cards.
   when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers; Best
   Available merges into the top row, marked `Best`, when it is the same source
   format). Single
-  video shows Best Available, the source's top ceiling and 2160/1080/720/480
-  first; the rest sit behind a `More qualities` disclosure that grows the
-  list downward (no side column, no inner scrollbar). The selected row always
+  video shows Best Available, the source's top ceiling, 2160/1080/720/480 and
+  the highest remaining ceiling first (1440 for a 4K source, 360 for a 1440p
+  or 1080p one); the rest sit behind a `More qualities` disclosure that grows
+  the list downward (no side column, no inner scrollbar). The selected row always
   stays visible.
 - Collections use the same controls and labels (approved user decision,
   UI-COLLECTION-PARITY): a mode is preselected and the quality rows read plain
@@ -235,8 +236,8 @@ independent cards.
   there is no `More qualities`.
 - The single Audio source selector (PRODUCT_SPEC §8) mirrors it: collapsed,
   the selected source shows as a selected-looking row (`Automatic:` or
-  `Manual:`, codec, bitrate) with `Change source` under it; expanded, the
-  automatic row and codec groups use the same rows, the toggle moves below.
+  `Manual:`, codec, bitrate); expanded, the automatic row and codec groups
+  use the same rows. `Change source` sits on the section's label line.
 - Output format and Save to are native selects; unavailable destinations stay
   as disabled options with their reason, and the extra checkboxes follow.
 - The page title is visually hidden and the Add Media subtitle is removed.
@@ -267,13 +268,13 @@ Buttons (single visual family, small radius `--radius-control`):
 - `secondary` — cool-blue tinted/outline fill for supporting actions
   (Use detected platform, Open Library).
 - `quiet` — transparent/ghost for toggles like Activity disclosure.
-- Disclosure toggles share one label rule: short uppercase label, `▾` when
-  closed and `▴` when open, the marker hidden from the accessible name. A
-  toggle that extends a choice list (More qualities, Change source) is the
-  list's last row: same size and alignment as a row, dashed outline, the
-  marker where the radio would be, and the hidden count when closed. Other
-  disclosures (Activity) use the quiet button (approved user decision,
-  UI-NEW-DOWNLOAD-LAYOUT).
+- Disclosure toggles show `▾` when closed and `▴` when open, the marker hidden
+  from the accessible name. A toggle that extends a choice list (More
+  qualities, Change source) is a plain muted text button at the right end of
+  the section's label line, with the hidden count when closed, so the list
+  holds choices only (approved user decision, UI-HEADING-TOGGLE; supersedes
+  the dashed last row). Other disclosures (Activity) use the quiet button with
+  a short uppercase label.
 - Primary action icons are inline, decorative (`aria-hidden`) and take the
   button's text colour: Download shows the stepped download glyph before
   its label.

@@ -1734,7 +1734,7 @@ describe("NewDownloadPage", () => {
     });
 
     it("marks 4K and HD like a familiar player and never describes a row with its source size", async () => {
-      const { user } = await analyzeWith(
+      await analyzeWith(
         resultWith(
           video("video-best", 3840, 2160),
           video("video-2160", 3840, 2160),
@@ -1743,9 +1743,7 @@ describe("NewDownloadPage", () => {
           video("video-720", 1280, 720),
         ),
       );
-      // 1440 is not a common ceiling: it sits behind More qualities.
-      expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p"]);
-      await user.click(screen.getByRole("button", { name: "More qualities" }));
+      // 1440 is the only uncommon ceiling, so nothing is left to hide.
       expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p"]);
       expect(quality("Best Available")).not.toHaveAccessibleDescription(/Source/);
       expect(screen.queryByText(/^Source \d/)).not.toBeInTheDocument();
@@ -1759,8 +1757,6 @@ describe("NewDownloadPage", () => {
           { ...video("video-1080", 1920, 1080), format_id: "270" },
         ),
       );
-      expect(videoRows()).toEqual(["2160p 4K Best", "1080p HD"]);
-      await user.click(screen.getByRole("button", { name: "More qualities" }));
       expect(videoRows()).toEqual(["2160p 4K Best", "Up to 1440p HD", "1080p HD"]);
       expect(quality("2160p 4K Best")).toBeChecked();
       await user.click(screen.getByRole("button", { name: "Download" }));
@@ -1794,10 +1790,11 @@ describe("NewDownloadPage", () => {
         );
       const moreButton = () => screen.queryByRole("button", { name: /qualities/ });
 
-      it("shows the common qualities first and reveals the rest in the same column", async () => {
+      it("shows the common qualities and the highest uncommon one, then reveals the rest in the same column", async () => {
         const { user } = await analyzeWith(fullLadder());
-        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p", "480p"]);
+        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p"]);
         expect(moreButton()).toHaveAccessibleName("More qualities");
+        expect(moreButton()).toHaveTextContent("More qualities (3)");
         expect(moreButton()).toHaveAttribute("aria-expanded", "false");
 
         await user.click(moreButton()!);
@@ -1811,13 +1808,16 @@ describe("NewDownloadPage", () => {
       it("keeps a selected extra row visible after closing and posts it", async () => {
         const { fetchMock, user } = await analyzeWith(fullLadder());
         await user.click(moreButton()!);
-        await user.click(quality("360p"));
+        await user.click(quality("240p"));
         await user.click(moreButton()!);
-        expect(videoRows()).toEqual(["Best Available", "2160p 4K", "1080p HD", "720p", "480p", "360p"]);
-        expect(quality("360p")).toBeChecked();
+        expect(videoRows()).toEqual([
+          "Best Available", "2160p 4K", "1440p HD", "1080p HD", "720p", "480p", "240p",
+        ]);
+        expect(quality("240p")).toBeChecked();
+        expect(moreButton()).toHaveTextContent("More qualities (2)");
         await user.click(screen.getByRole("button", { name: "Download" }));
         await screen.findByText("Queued");
-        expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-360" });
+        expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-240" });
       });
 
       it("keeps the source's top ceiling visible when it is not a common quality", async () => {
@@ -1829,15 +1829,16 @@ describe("NewDownloadPage", () => {
             video("video-720", 1280, 720),
             video("video-480", 854, 480),
             video("video-360", 640, 360),
+            video("video-240", 426, 240),
           ),
         );
-        expect(videoRows()).toEqual(["Best Available", "1440p HD", "1080p HD", "720p", "480p"]);
+        expect(videoRows()).toEqual(["Best Available", "1440p HD", "1080p HD", "720p", "480p", "360p"]);
         await user.click(moreButton()!);
-        expect(videoRows()).toContain("360p");
+        expect(videoRows()).toContain("240p");
       });
 
-      it("hides a non-common ceiling even when the source has only four ceilings", async () => {
-        const { user } = await analyzeWith(
+      it("shows a lone uncommon ceiling without a More button", async () => {
+        await analyzeWith(
           resultWith(
             video("video-best", 1920, 1080),
             video("video-1080", 1920, 1080),
@@ -1846,10 +1847,8 @@ describe("NewDownloadPage", () => {
             video("video-360", 640, 360),
           ),
         );
-        expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p"]);
-        expect(moreButton()).toHaveAccessibleName("More qualities");
-        await user.click(moreButton()!);
         expect(videoRows()).toEqual(["Best Available", "1080p HD", "720p", "480p", "360p"]);
+        expect(moreButton()).not.toBeInTheDocument();
       });
 
       it("offers no More button when every ceiling already fits", async () => {

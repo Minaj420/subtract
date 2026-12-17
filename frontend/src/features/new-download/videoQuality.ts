@@ -171,29 +171,28 @@ function mergeBestIntoTopCeiling(options: VideoQualityOption[]): VideoQualityOpt
 }
 
 
-/** Ceilings shown before `More qualities` is opened (familiar player set). */
+/** Ceilings always shown before `More qualities` is opened (familiar player set). */
 const COMMON_VIDEO_CEILINGS: readonly number[] = [2160, 1080, 720, 480];
 
 /**
  * Splits rows into the always-visible set and the extra rows behind the
- * `More qualities` disclosure. Best Available, the source's top ceiling and
- * the common ceilings stay visible; every other ceiling is extra, whatever
- * the row count. Order is unchanged; this is presentation only.
+ * `More qualities` disclosure. Best Available, the source's top ceiling, the
+ * common ceilings and the highest of the remaining ceilings stay visible; the
+ * others are extra. Order is unchanged; this is presentation only.
  */
 export function splitVideoQualityOptions(options: readonly VideoQualityOption[]): {
   primary: VideoQualityOption[];
   extra: VideoQualityOption[];
 } {
-  const ceilings = options.filter((option) => option.ceiling != null);
-  const top = ceilings[0]?.ceiling;
-  const primary: VideoQualityOption[] = [];
-  const extra: VideoQualityOption[] = [];
-  for (const option of options) {
-    const visible =
-      option.ceiling == null ||
-      option.ceiling === top ||
-      COMMON_VIDEO_CEILINGS.includes(option.ceiling);
-    (visible ? primary : extra).push(option);
-  }
-  return { primary, extra };
+  const top = options.find((option) => option.ceiling != null)?.ceiling;
+  // Rows run high to low, so the first uncommon one is the highest.
+  const extra = options
+    .filter(
+      (option) =>
+        option.ceiling != null &&
+        option.ceiling !== top &&
+        !COMMON_VIDEO_CEILINGS.includes(option.ceiling),
+    )
+    .slice(1);
+  return { primary: options.filter((option) => !extra.includes(option)), extra };
 }

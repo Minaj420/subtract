@@ -894,6 +894,12 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+/* Section labels look the same in single and collection settings. */
+.format-group h3.setting-label {
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+}
+
 .collection-preview li {
   display: flex;
   gap: 0.6rem;
@@ -1009,16 +1015,13 @@ button:disabled {
 .audio-source-current::before {
   content: "";
   flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  margin: 0 3px 0 5px;
   border: 2px solid var(--color-ink-950);
   border-radius: 50%;
   background: radial-gradient(circle, var(--color-ink-950) 0 38%, transparent 42%);
-}
-
-/* Change / Hide sources: the list's last row, like `More qualities`. */
-.audio-source-toggle {
-  margin-top: 0.2rem;
 }
 
 .audio-source-options {
@@ -1245,38 +1248,34 @@ button:disabled {
   gap: 0.2rem;
 }
 
-/* `More qualities` (a .button-toggle) under the one-column list; the list
-   grows downward, never sideways. */
-/* `More qualities` as the last row of the quality list: same size and
-   alignment as a quality row, with ▾ / ▴ where the radio would be. */
-.quality-toggle {
+/* Section label with its list's disclosure (`More qualities`, `Change source`)
+   at the right edge; the list itself holds choices only. */
+.setting-heading {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 0.35rem 0.6rem;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-control);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  margin-bottom: 0.35rem;
+}
+
+.format-group .setting-heading h3.setting-label {
+  margin-bottom: 0;
+}
+
+.heading-toggle {
+  padding: 0;
+  border: 0;
   background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.heading-toggle:hover:not(:disabled) {
   color: var(--color-text);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  text-decoration: underline;
 }
-
-.quality-toggle:hover:not(:disabled) {
-  background: var(--color-surface-tint);
-}
-
-/* Same footprint as the radio input so labels line up with the rows above. */
-.quality-toggle-marker {
-  flex: none;
-  width: 1rem;
-  text-align: center;
-}
-
 
 .quality-item {
   display: flex;
@@ -2002,7 +2001,6 @@ button:disabled {
 
   .segmented-option,
   .quality-item,
-  .quality-toggle,
   .setting-check {
     min-height: 44px;
   }

@@ -81,7 +81,24 @@ export function AudioSourceSelect({
       role="group"
       aria-labelledby="audio-source-heading"
     >
-      <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
+      <div className="setting-heading">
+        <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
+        <button
+          type="button"
+          className="heading-toggle"
+          aria-expanded={expanded}
+          aria-controls="audio-source-options"
+          aria-describedby="audio-source-summary"
+          disabled={disabled}
+          onClick={onToggleExpanded}
+        >
+          {expanded ? "Hide sources" : "Change source"}
+          <span aria-hidden="true">
+            {!expanded && hiddenSourceCount > 0 ? ` (${hiddenSourceCount})` : ""}
+            {expanded ? " ▴" : " ▾"}
+          </span>
+        </button>
+      </div>
       {/* Collapsed, the selected source reads like the selected quality row
           of Video; expanded, the radios show the choice and this summary stays
           for assistive technology only (it still describes the toggle). */}
@@ -144,25 +161,6 @@ export function AudioSourceSelect({
           </fieldset>
         ))}
       </div>
-      <button
-        type="button"
-        className="quality-toggle audio-source-toggle"
-        aria-expanded={expanded}
-        aria-controls="audio-source-options"
-        aria-describedby="audio-source-summary"
-        disabled={disabled}
-        onClick={onToggleExpanded}
-      >
-        <span className="quality-toggle-marker" aria-hidden="true">
-          {expanded ? "▴" : "▾"}
-        </span>
-        {expanded ? "Hide sources" : "Change source"}
-        {!expanded && hiddenSourceCount > 0 && (
-          <span className="quality-toggle-count" aria-hidden="true">
-            {` (${hiddenSourceCount})`}
-          </span>
-        )}
-      </button>
     </section>
   );
 }
