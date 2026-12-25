@@ -51,8 +51,8 @@ describe("video quality row sizes", () => {
   ])("sums picture and audio without ~ (%s)", (_name, video, sound) => {
     // Separate Best row (different format_id) and the 1080p ceiling row.
     expect(sizes(best({ ...video, format_id: "other" }), format(video), audio(sound))).toEqual([
-      "12.0 MiB",
-      "12.0 MiB",
+      "12.6 MB",
+      "12.6 MB",
     ]);
   });
 
@@ -63,7 +63,7 @@ describe("video quality row sizes", () => {
         audio({ filesize_bytes: 2 * MiB }),
         audio({ variant_id: "audio-best", filesize_bytes: 5 * MiB }),
       ),
-    ).toEqual(["12.0 MiB"]);
+    ).toEqual(["12.6 MB"]);
   });
 
   it.each([
@@ -74,8 +74,8 @@ describe("video quality row sizes", () => {
   });
 
   it.each([
-    ["exact", { filesize_bytes: 10 * MiB }, "10.0 MiB"],
-    ["approximate", { filesize_approx_bytes: 10 * MiB }, "10.0 MiB"],
+    ["exact", { filesize_bytes: 10 * MiB }, "10.5 MB"],
+    ["approximate", { filesize_approx_bytes: 10 * MiB }, "10.5 MB"],
   ])("keeps the own %s size without any audio-only stream", (_name, video, label) => {
     expect(sizes(best(video), format(video))).toEqual([label]);
   });
@@ -83,7 +83,7 @@ describe("video quality row sizes", () => {
   it("keeps a muxed format's own size", () => {
     const muxed = { kind: "muxed", audio_codec: "aac", filesize_bytes: 10 * MiB } as const;
     expect(sizes(best(muxed), format(muxed), audio({ filesize_bytes: 2 * MiB }))).toEqual([
-      "10.0 MiB",
+      "10.5 MB",
     ]);
   });
 
@@ -94,6 +94,6 @@ describe("video quality row sizes", () => {
       audio({ filesize_bytes: 2 * MiB }),
     ]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ isBest: true, fileSize: "12.0 MiB" });
+    expect(rows[0]).toMatchObject({ isBest: true, fileSize: "12.6 MB" });
   });
 });

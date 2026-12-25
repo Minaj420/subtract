@@ -1342,8 +1342,8 @@ describe("NewDownloadPage", () => {
     ]);
     // Secondary file size per concrete row (Best is the 1080p format: one merged row).
     // Video-only adds the merged audio (~95 MB + 4.1 MB); muxed keeps its own size.
-    expect(within(selection).getAllByText("94.5 MiB")).toHaveLength(1);
-    expect(within(selection).getAllByText("28.6 MiB")).toHaveLength(1);
+    expect(within(selection).getAllByText("99.1 MB")).toHaveLength(1);
+    expect(within(selection).getAllByText("30.0 MB")).toHaveLength(1);
     // Low-level stream details never reach the primary video list.
     for (const radio of videoGroup) {
       const text = radio.closest("label")?.textContent ?? "";
@@ -1840,10 +1840,10 @@ describe("NewDownloadPage", () => {
       await analyzeWith(resultWith(best, concrete, small));
       expect(videoRows()).toEqual(["Best Available", "1080p HD", "Up to 720p", "480p"]);
       // Best + 1080 use the approximate size; 720 and 480 both resolve to the 480 format.
-      expect(screen.getAllByText("4.8 MiB")).toHaveLength(2);
-      expect(screen.getAllByText("28.6 MiB")).toHaveLength(2);
+      expect(screen.getAllByText("5.0 MB")).toHaveLength(2);
+      expect(screen.getAllByText("30.0 MB")).toHaveLength(2);
       // Size never leaks into the radio's accessible name.
-      expect(quality("Up to 720p")).toHaveAccessibleDescription("28.6 MiB");
+      expect(quality("Up to 720p")).toHaveAccessibleDescription("30.0 MB");
     });
 
     it("marks 4K and HD like a familiar player and never describes a row with its source size", async () => {
@@ -2962,8 +2962,8 @@ describe("NewDownloadPage", () => {
       // Every row names its codec on screen; the group name carries it for AT.
       expect(audioCodecRadio("AAC", /^~128 kbps/).closest("label")).toHaveTextContent(/^AAC · ~128 kbps · ~\d/);
       // Exact size plain, estimated size marked with "~".
-      expect(audioCodecRadio("Opus", /^~160 kbps · \d.* MiB$/)).toHaveAccessibleDescription("WEBM");
-      expect(audioCodecRadio("AAC", /^~128 kbps · ~\d.* MiB$/)).toHaveAccessibleDescription("M4A");
+      expect(audioCodecRadio("Opus", /^~160 kbps · 4\.1 MB$/)).toHaveAccessibleDescription("WEBM");
+      expect(audioCodecRadio("AAC", /^~128 kbps · ~3\.3 MB$/)).toHaveAccessibleDescription("M4A");
       expect(audioCodecRadio("Opus", /^~96 kbps$/)).not.toBeChecked();
     });
 
@@ -2981,12 +2981,12 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
       await openAudioSources(user);
-      const radio = audioCodecRadio("PCM_S24LE", /^Unknown bitrate · 3\.9 MiB$/);
+      const radio = audioCodecRadio("PCM_S24LE", /^Unknown bitrate · 4\.1 MB$/);
       expect(radio).toHaveAccessibleDescription("WAV");
       const label = radio.closest("label")!;
-      expect(label).toHaveTextContent("PCM_S24LE · Unknown bitrate · 3.9 MiB");
+      expect(label).toHaveTextContent("PCM_S24LE · Unknown bitrate · 4.1 MB");
       expect(Array.from(label.querySelectorAll(".audio-source-part"), (part) => part.textContent))
-        .toEqual(["PCM_S24LE ·", "Unknown bitrate ·", "3.9 MiB"]);
+        .toEqual(["PCM_S24LE ·", "Unknown bitrate ·", "4.1 MB"]);
     });
 
     it.each([
@@ -3485,6 +3485,7 @@ describe("NewDownloadPage", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "42");
     expect(screen.getByText("42%")).toBeInTheDocument();
     expect(screen.getByText("ETA 0:29")).toBeInTheDocument();
+    expect(screen.getByText("2.0 MB/s")).toBeInTheDocument();
   });
 
   it("shows a failed job received from SSE", async () => {

@@ -2490,7 +2490,7 @@ describe("QueuePage Clear History", () => {
     expect(confirmButton()).toHaveAccessibleName("Delete 7 jobs");
     expect(confirmButton()).toHaveAccessibleDescription("Clear History will delete 7 jobs. This cannot be undone.");
     expect(rowTitles(historyRegion())).toEqual(["Job x", "Job y"]);
-    expect(group().queryByText(/byte|MiB|GiB|Job x/)).not.toBeInTheDocument();
+    expect(group().queryByText(/byte|kB|MB|GB|MiB|GiB|Job x/)).not.toBeInTheDocument();
     expect(checkbox()).toBeDisabled();
     expect(trigger()).toBeDisabled();
 

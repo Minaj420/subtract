@@ -223,7 +223,7 @@ describe("LibraryPage list", () => {
     expect(rows).toHaveLength(3); // header + two items, newest-first API order
     expect(rows[1]).toHaveTextContent("Newest Track");
     expect(rows[1]).toHaveTextContent("Audio");
-    expect(rows[1]).toHaveTextContent("4.0 MiB");
+    expect(rows[1]).toHaveTextContent("4.2 MB");
     expect(rows[1]).toHaveTextContent("28 Sep 2026, 10:05 UTC");
     expect(rows[1]).toHaveTextContent("m4a");
     expect(rows[1]).toHaveTextContent("App Library");
@@ -231,7 +231,7 @@ describe("LibraryPage list", () => {
 
     expect(rows[2]).toHaveTextContent("Older Video");
     expect(rows[2]).toHaveTextContent("Video");
-    expect(rows[2]).toHaveTextContent("12.0 MiB");
+    expect(rows[2]).toHaveTextContent("12.6 MB");
     expect(rows[2]).toHaveTextContent("27 Sep 2026, 09:00 UTC");
     expect(rows[2]).toHaveTextContent("webm");
     expect(rows[2]).toHaveTextContent("Plex Videos");
@@ -307,7 +307,7 @@ describe("LibraryPage list", () => {
 
     // First copy stays on the item row in stable API order.
     expect(rows[1]).toHaveTextContent("Dual Copy Album");
-    expect(rows[1]).toHaveTextContent("4.0 MiB");
+    expect(rows[1]).toHaveTextContent("4.2 MB");
     expect(rows[1]).toHaveTextContent("App Library");
     expect(rows[1]).toHaveTextContent("/library/a/x.flac");
 
@@ -338,10 +338,10 @@ describe("LibraryPage list", () => {
     for (const cell of copyCells) {
       expect(cell).not.toHaveAttribute("rowspan");
     }
-    expect(copyRow).toHaveTextContent("8.0 MiB");
+    expect(copyRow).toHaveTextContent("8.4 MB");
     expect(copyRow).toHaveTextContent("Plex Music");
     expect(within(copyRow).getByText(longPath)).toBeInTheDocument();
-    expect(copyRow).not.toHaveTextContent("4.0 MiB");
+    expect(copyRow).not.toHaveTextContent("4.2 MB");
     expect(copyRow).not.toHaveTextContent("App Library");
     expect(copyRow).not.toHaveTextContent("Dual Copy Album");
 
@@ -1555,8 +1555,8 @@ describe("LibraryPage detail", () => {
     // Both physical copies, stable API order, with location/path/size.
     const copies = within(detail).getAllByRole("listitem");
     expect(copies.map((copy) => copy.textContent)).toEqual([
-      "App Library/library/music/x.m4a4.0 MiB",
-      "Plex Music/plex/music/x.m4a8.0 MiB",
+      "App Library/library/music/x.m4a4.2 MB",
+      "Plex Music/plex/music/x.m4a8.4 MB",
     ]);
 
     // Raw catalog ids stay out of the user-facing detail.

@@ -726,7 +726,7 @@ ACTIVE
 Led Zeppelin IV
 4 / 8 tracks
 61%
-8.1 MiB/s
+8.1 MB/s
 
 QUEUED
 
@@ -738,6 +738,8 @@ FAILED
 Video DEF
 [ Retry ]
 ```
+
+The UI shows file sizes and speeds in decimal units (1 MB = 1,000,000 bytes), matching macOS Finder (approved user decision UI-SIZE-UNITS).
 
 The architecture should support a configurable concurrency limit.
 
