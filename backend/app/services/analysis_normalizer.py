@@ -13,6 +13,7 @@ still carries a real raw yt-dlp ``format_id`` for job execution.
 
 import hashlib
 import re
+from collections.abc import Callable
 from datetime import date
 from math import isfinite
 from typing import Any
@@ -536,8 +537,92 @@ def _ensure_unique_variant_ids(formats: list[NormalizedFormat]) -> None:
         seen.add(entry_format.variant_id)
 
 
+_PictureKey = tuple[int, int, int, str | None, str | None]
+
+
+def _is_premium(entry: dict[str, Any]) -> bool:
+    note = entry.get("format_note")
+    return isinstance(note, str) and "premium" in note.lower()
+
+
+def _picture_key(
+    entry: dict[str, Any], entry_format: NormalizedFormat
+) -> _PictureKey | None:
+    """Exact picture identity of a raw video stream; ``None`` when unprovable."""
+    width, height, fps = entry.get("width"), entry.get("height"), entry.get("fps")
+    if not (
+        _usable_source_number("width", width)
+        and _usable_source_number("height", height)
+        and _usable_source_number("fps", fps)
+    ):
+        return None
+    dynamic_range = entry.get("dynamic_range")
+    if dynamic_range is not None and not isinstance(dynamic_range, str):
+        return None
+    return (
+        int(entry["width"]),
+        int(entry["height"]),
+        round(entry["fps"]),
+        entry_format.video_codec,
+        dynamic_range,
+    )
+
+
+def _https_picture_sizes(
+    parsed: list[tuple[float, NormalizedFormat]],
+    sources: dict[int, dict[str, Any]],
+) -> dict[_PictureKey, set[int]]:
+    """Exact sizes of the direct HTTP(S) video-only streams, per picture."""
+    sizes: dict[_PictureKey, set[int]] = {}
+    for _, entry_format in parsed:
+        entry = sources[id(entry_format)]
+        size = entry.get("filesize")
+        if (
+            entry_format.kind is not MediaFormatKind.VIDEO_ONLY
+            or entry.get("protocol") not in ("http", "https")
+            or not _usable_source_number("filesize", size)
+            or _is_premium(entry)
+        ):
+            continue
+        key = _picture_key(entry, entry_format)
+        exact = entry_format.filesize_bytes
+        if key is not None and exact:
+            sizes.setdefault(key, set()).add(exact)
+    return sizes
+
+
+def _with_counterpart_size(
+    entry_format: NormalizedFormat,
+    entry: dict[str, Any],
+    sizes: dict[_PictureKey, set[int]],
+) -> NormalizedFormat:
+    """Approximate size for a sizeless HLS stream (PRODUCT_SPEC.md §9).
+
+    Borrowed only from direct streams with the same picture, and only when
+    they agree on one size; never derived from bitrate and duration.
+    """
+    protocol = entry.get("protocol")
+    if (
+        entry_format.kind is not MediaFormatKind.VIDEO_ONLY
+        or not isinstance(protocol, str)
+        or not protocol.startswith("m3u8")
+        or entry_format.filesize_bytes is not None
+        or entry_format.filesize_approx_bytes is not None
+        or _is_premium(entry)
+    ):
+        return entry_format
+    key = _picture_key(entry, entry_format)
+    candidates = sizes.get(key, set()) if key is not None else set()
+    if len(candidates) != 1:
+        return entry_format
+    return entry_format.model_copy(
+        update={"filesize_approx_bytes": next(iter(candidates))}
+    )
+
+
 def _deduplicate(
     parsed: list[tuple[float, NormalizedFormat]],
+    estimate_size: Callable[[NormalizedFormat], NormalizedFormat],
 ) -> list[NormalizedFormat]:
     audio_by_identity: dict[
         tuple[str | None, str | None, int], list[tuple[float, NormalizedFormat]]
@@ -585,6 +670,9 @@ def _deduplicate(
             item[1].format_id,
         ),
     )
+
+    # Sizes are filled only now, so they never influence selection or order.
+    representatives = [(score, estimate_size(chosen)) for score, chosen in representatives]
 
     # Assign public ids from the lossless identities after bucket selection;
     # ``video-best`` is reserved for the Best Available clone.
@@ -684,11 +772,17 @@ def normalize_formats(raw_formats: object) -> list[NormalizedFormat]:
     if not isinstance(raw_formats, list):
         return []
     parsed: list[tuple[float, NormalizedFormat]] = []
+    sources: dict[int, dict[str, Any]] = {}
     for entry in raw_formats:
         entry_format = _parse_format(entry)
         if entry_format is not None and isinstance(entry, dict):
             parsed.append((_entry_score(entry), entry_format))
-    return _deduplicate(parsed)
+            sources[id(entry_format)] = entry
+    sizes = _https_picture_sizes(parsed, sources)
+    return _deduplicate(
+        parsed,
+        lambda chosen: _with_counterpart_size(chosen, sources[id(chosen)], sizes),
+    )
 
 
 def best_audio_format(raw_formats: object) -> NormalizedFormat | None:

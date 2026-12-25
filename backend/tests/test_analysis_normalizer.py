@@ -1207,6 +1207,149 @@ def test_formats_preserve_size_and_approximate_size() -> None:
     assert formats["22"].filesize_bytes == 30_000_000
 
 
+def _hls(format_id: str = "614", **overrides: Any) -> dict[str, Any]:
+    return {
+        "format_id": format_id, "protocol": "m3u8_native", "ext": "mp4",
+        "vcodec": "vp09.00.40.08", "acodec": "none", "width": 1920, "height": 1080,
+        "fps": 24.0, "dynamic_range": "SDR", "tbr": 4000.0, **overrides,
+    }
+
+
+def _https(format_id: str = "248", **overrides: Any) -> dict[str, Any]:
+    return {
+        "format_id": format_id, "protocol": "https", "ext": "webm", "vcodec": "vp9",
+        "acodec": "none", "width": 1920, "height": 1080, "fps": 24,
+        "dynamic_range": "SDR", "tbr": 2000.0, "filesize": 50_000_000, **overrides,
+    }
+
+
+def _estimate(*raw: dict[str, Any], format_id: str = "614") -> int | None:
+    # With an audio companion the video-only HLS stream stays selectable.
+    audio = {"format_id": "251", "ext": "webm", "vcodec": "none", "acodec": "opus"}
+    formats = {f.format_id: f for f in normalize_formats([*raw, audio])}
+    assert formats[format_id].filesize_bytes is None
+    return formats[format_id].filesize_approx_bytes
+
+
+@pytest.mark.parametrize(("hls", "direct"), [
+    ({}, {}),
+    ({"fps": 30.0}, {"fps": 30}),
+    ({"fps": 29.97}, {"fps": 30}),
+    ({"vcodec": "vp09.02.40.10.01.09.16.09.00", "width": 1280, "height": 720,
+      "fps": 60.0, "dynamic_range": "HDR10"},
+     {"vcodec": "vp9.2", "width": 1280, "height": 720, "fps": 60,
+      "dynamic_range": "HDR10"}),
+    ({"dynamic_range": None}, {"dynamic_range": None}),
+    ({"protocol": "m3u8"}, {"protocol": "http"}),
+])
+def test_hls_size_is_filled_from_the_same_picture_https_stream(
+    hls: dict[str, Any], direct: dict[str, Any],
+) -> None:
+    assert _estimate(_hls(**hls), _https(**direct)) == 50_000_000
+
+
+@pytest.mark.parametrize(("hls", "direct"), [
+    ({"format_note": "1080p Premium"}, {}),
+    ({"format_note": "PREMIUM"}, {}),
+    ({}, {"format_note": "Premium"}),
+    ({"fps": None}, {}),
+    ({"width": None}, {}),
+    ({"height": None}, {}),
+    ({}, {"fps": None}),
+    ({}, {"fps": 30}),
+    ({}, {"width": 1440}),
+    ({}, {"height": 1038}),
+    ({}, {"vcodec": "avc1.640028"}),
+    ({"dynamic_range": "HDR10"}, {"dynamic_range": "SDR"}),
+    ({"dynamic_range": None}, {"dynamic_range": "SDR"}),
+    ({"dynamic_range": "SDR"}, {"dynamic_range": None}),
+    ({}, {"protocol": "m3u8_native"}),
+    ({}, {"protocol": "http_dash_segments"}),
+    ({}, {"acodec": "opus"}),
+    ({}, {"filesize": None, "filesize_approx": 50_000_000}),
+    ({"protocol": "https"}, {}),
+    ({"protocol": None}, {}),
+])
+def test_hls_size_stays_blank_without_an_equivalent_stream(
+    hls: dict[str, Any], direct: dict[str, Any],
+) -> None:
+    assert _estimate(_hls(**hls), _https(**direct)) is None
+
+
+@pytest.mark.parametrize(("second", "expected"), [
+    (50_000_000, 50_000_000),
+    (40_000_000, None),
+])
+def test_hls_size_requires_counterparts_to_agree(second: int, expected: int | None) -> None:
+    picture: dict[str, Any] = {
+        "vcodec": "avc1.4d400d", "width": 320, "height": 240, "fps": 15,
+    }
+    raw = [
+        _hls("230", **picture),
+        _https("133", **picture),
+        _https("134", **picture, filesize=second),
+    ]
+    # The high-scored HLS stream stays the representative.
+    assert _estimate(*raw, format_id="230") == expected
+
+
+def test_hdr_hls_never_borrows_the_sdr_size() -> None:
+    picture: dict[str, Any] = {"width": 1280, "height": 720, "fps": 60}
+    raw = [
+        _hls("635", vcodec="vp09.02.40.10", dynamic_range="HDR10", **picture),
+        _https("302", dynamic_range="SDR", filesize=10_000_000, **picture),
+        _https("334", vcodec="vp9.2", dynamic_range="HDR10", filesize=20_000_000, **picture),
+    ]
+    assert _estimate(*raw, format_id="635") == 20_000_000
+
+
+@pytest.mark.parametrize("own", [
+    {"filesize": 70_000_000},
+    {"filesize_approx": 70_000_000},
+])
+def test_hls_own_size_is_never_replaced(own: dict[str, Any]) -> None:
+    chosen = normalize_formats([_hls(**own), _https()])[0]
+    assert chosen.format_id == "614"
+    assert (chosen.filesize_bytes, chosen.filesize_approx_bytes) == (
+        own.get("filesize"), own.get("filesize_approx"))
+
+
+def test_size_fill_keeps_selection_and_reaches_the_best_clone() -> None:
+    raw = [
+        _hls(),
+        _https(),
+        _hls("230", width=426, height=240, vcodec="avc1.4d400d"),
+        {"format_id": "251", "ext": "webm", "vcodec": "none", "acodec": "opus",
+         "abr": 160.0, "filesize": 4_000_000},
+    ]
+    filled = normalize_formats(raw)
+    # Without a usable protocol nothing can be borrowed: the baseline list.
+    baseline = normalize_formats(
+        [{key: value for key, value in entry.items() if key != "protocol"} for entry in raw]
+    )
+    assert [f.model_copy(update={"filesize_approx_bytes": None}) for f in filled] == baseline
+    assert [(f.variant_id, f.format_id, f.filesize_approx_bytes) for f in filled] == [
+        ("video-best", "614", 50_000_000),
+        ("video-1080", "614", 50_000_000),
+        ("video-240", "230", None),
+        ("audio-opus-160", "251", None),
+    ]
+    # The unfiltered source streams (collections) are never filled.
+    assert normalize_source_formats(raw)[0].filesize_approx_bytes is None
+
+
+@pytest.mark.parametrize("bad", [
+    None, "24", True, -1, 0, float("nan"), [24], {"v": 24},
+])
+@pytest.mark.parametrize("field", ["fps", "filesize", "protocol", "format_note", "dynamic_range"])
+def test_malformed_size_inputs_do_not_raise(field: str, bad: object) -> None:
+    override: dict[str, Any] = {field: bad}
+    normalize_formats([_hls(**override), _https()])
+    normalize_formats([_hls(), _https(**override)])
+    if field in ("fps", "filesize"):
+        assert _estimate(_hls(), _https(**override)) is None
+
+
 def test_storyboard_and_empty_formats_are_dropped() -> None:
     formats = normalize_formats(single_video_payload()["formats"])
 

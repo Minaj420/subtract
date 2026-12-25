@@ -1341,7 +1341,8 @@ describe("NewDownloadPage", () => {
       "720p",
     ]);
     // Secondary file size per concrete row (Best is the 1080p format: one merged row).
-    expect(within(selection).getAllByText("90.6 MiB")).toHaveLength(1);
+    // Video-only adds the merged audio (~95 MB + 4.1 MB); muxed keeps its own size.
+    expect(within(selection).getAllByText("~94.5 MiB")).toHaveLength(1);
     expect(within(selection).getAllByText("28.6 MiB")).toHaveLength(1);
     // Low-level stream details never reach the primary video list.
     for (const radio of videoGroup) {

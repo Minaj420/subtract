@@ -32,7 +32,7 @@ export interface VideoQualityOption {
   variantId: string;
   /** Raw source format behind the row; only used to detect the Best merge. */
   formatId: string;
-  /** Exact or `~` approximate file size of the representative, if known. */
+  /** `~` total with the merged audio, else the representative's own size. */
   fileSize: string | null;
 }
 
@@ -45,6 +45,23 @@ export function fileSizeLabel(format: NormalizedFormat): string | null {
 
 function positive(value: number | null): value is number {
   return value != null && Number.isFinite(value) && value > 0;
+}
+
+/**
+ * A video-only row downloads merged with `audio`, so it shows the `~` sum of
+ * both sizes, or nothing when either is unknown. Without a companion (muxed,
+ * or no audio-only stream) the format's own size is shown.
+ */
+function rowSizeLabel(
+  format: NormalizedFormat,
+  audio: NormalizedFormat | undefined,
+): string | null {
+  if (format.kind !== "video_only" || audio == null) return fileSizeLabel(format);
+  const videoBytes = format.filesize_bytes ?? format.filesize_approx_bytes;
+  const audioBytes = audio.filesize_bytes ?? audio.filesize_approx_bytes;
+  if (!positive(videoBytes) || !positive(audioBytes)) return null;
+  const total = formatFileSize(videoBytes + audioBytes);
+  return total ? `~${total}` : null;
 }
 
 /**
@@ -90,6 +107,8 @@ export function buildVideoQualityOptions(
   const videos = formats.filter((format) => format.kind !== "audio_only");
   const best = videos.find((format) => format.variant_id === BEST_VIDEO_VARIANT_ID) ?? videos[0];
   if (best == null) return [];
+  // Same companion rule as the backend: the first audio-only entry.
+  const audio = formats.find((format) => format.kind === "audio_only");
 
   const options: VideoQualityOption[] = [
     {
@@ -102,7 +121,7 @@ export function buildVideoQualityOptions(
       isBest: true,
       variantId: best.variant_id,
       formatId: best.format_id,
-      fileSize: fileSizeLabel(best),
+      fileSize: rowSizeLabel(best, audio),
     },
   ];
 
@@ -135,7 +154,7 @@ export function buildVideoQualityOptions(
       isBest: false,
       variantId: representative.format.variant_id,
       formatId: representative.format.format_id,
-      fileSize: fileSizeLabel(representative.format),
+      fileSize: rowSizeLabel(representative.format, audio),
     });
   }
   return mergeBestIntoTopCeiling(options);
