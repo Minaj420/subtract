@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
+import { BrowserRouter, NavLink, Route, Routes, useMatch } from "react-router-dom";
 import { NavIcon } from "../components/NavIcon";
 import { BackendStatus } from "../components/BackendStatus";
 import { StartupStorageWarning } from "../components/StartupStorageWarning";
@@ -9,6 +9,19 @@ import { NewDownloadPage } from "../pages/NewDownloadPage";
 import { QueuePage } from "../pages/QueuePage";
 import { SettingsPage } from "../pages/SettingsPage";
 import subtractLogo from "./subtract-logo.svg";
+
+/**
+ * New Download stays mounted once opened and is only hidden on other pages, so
+ * its link, analysis, choices and job panel survive a visit to another tab
+ * (PRODUCT_SPEC §6). `hidden` also takes it out of the tab order and the
+ * accessibility tree. A page reload still starts empty.
+ */
+function KeptNewDownload() {
+  const active = useMatch("/") != null;
+  const [opened, setOpened] = useState(active);
+  if (active && !opened) setOpened(true);
+  return opened ? <NewDownloadPage hidden={!active} /> : null;
+}
 
 export function App() {
   // One client per App instance (the app mounts once); keeps cached reads
@@ -52,8 +65,9 @@ export function App() {
           </header>
           <main className="app-main">
             <StartupStorageWarning />
+            <KeptNewDownload />
             <Routes>
-              <Route path="/" element={<NewDownloadPage />} />
+              <Route path="/" element={null} />
               <Route path="/queue" element={<QueuePage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/settings" element={<SettingsPage />} />

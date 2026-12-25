@@ -13,6 +13,7 @@
 - On New Download, a click anywhere on a quality, audio source or playlist item row now selects it, not only on its text. It also works when the mouse moves slightly while clicking, which Firefox used to ignore.
 - On New Download, the audio source toggle shows how many sources it hides. The selected quality row has a visible keyboard focus outline, and Analyze and the setting checkboxes are at least 44 px tall on touch screens.
 - On New Download, the note under Output format is now one short sentence and appears only when a conversion format is selected, not for Original. The `MP4 (compatible)` choice is now called `MP4`, with `H.264 + AAC. Plays on most devices.` as its note. Downloaded files are unchanged.
+- New Download keeps its link, analysis, choices and job panel when you switch to another page and come back. An analysis started there also continues. Reloading the page still clears them.
 - The app now follows the Reference III look: deep navy dark theme with brighter blue lines, slanted navigation tabs with icons, a bundled condensed heading font (no external font request) and wider pages. Panels have cut corners, controls keep small rounded ones, section numbers sit on the panel corner, and quality choices read as one ruled list. Phones show four equal navigation tabs.
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
 

@@ -2580,7 +2580,7 @@ button:disabled {
     margin-top: var(--space-4);
   }
 
-  .app-main:has(> .new-download-page) {
+  .app-main:has(> .new-download-page:not([hidden])) {
     padding-top: var(--space-4);
   }
 }

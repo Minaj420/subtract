@@ -99,7 +99,7 @@ function snapshotTime(job: Job): string {
   return new Date(job.updated_at).toISOString().slice(0, 19) + fraction.padEnd(9, "0");
 }
 
-export function NewDownloadPage() {
+export function NewDownloadPage({ hidden = false }: { hidden?: boolean }) {
   const [url, setUrl] = useState("");
   // `quality` is the video quality row key (separate radio identity, since two
   // rows may share one variant); null for an audio variant.
@@ -881,8 +881,9 @@ export function NewDownloadPage() {
     retryPending.current = true;
     const previousFloor = retryFloor.current;
     retryFloor.current = snapshotTime(current);
+    let pending: Job | null = null;
     if (current.job_type === "collection") {
-      const pending = { ...current, items: null };
+      pending = { ...current, items: null };
       trackedJob.current = pending;
       setJob(pending);
       setItemsLoadStatus("loading");
@@ -918,7 +919,16 @@ export function NewDownloadPage() {
         acceptSnapshot(fresh, true);
         void refreshActivity();
       } catch {
-        if (stillTracked()) retryFloor.current = previousFloor;
+        if (!stillTracked()) return;
+        retryFloor.current = previousFloor;
+        // Nothing newer arrived, e.g. the job was cleared on the Queue page:
+        // show the last-known items, marked as not current, instead of loading
+        // forever.
+        if (pending != null && trackedJob.current === pending) {
+          trackedJob.current = current;
+          setJob(current);
+          setItemsLoadStatus("error");
+        }
       }
     } finally {
       if (stillTracked()) {
@@ -980,7 +990,7 @@ export function NewDownloadPage() {
   );
 
   return (
-    <section className="new-download-page">
+    <section className="new-download-page" hidden={hidden}>
       <h1 className="visually-hidden">New Download</h1>
       <AnalyzeForm
         url={url}

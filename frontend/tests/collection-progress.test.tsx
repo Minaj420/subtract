@@ -262,6 +262,21 @@ describe("collection progress and parent controls", () => {
     expect(within(region()).getAllByRole("listitem")).toHaveLength(2);
   });
 
+  it("restores the items when Retry finds the job gone, instead of loading forever", async () => {
+    // For example cleared on the Queue page while New Download stayed open.
+    const gone = () => Promise.resolve(new Response(
+      JSON.stringify({ error: { code: "job_not_found", message: "Job not found.", retryable: false } }),
+      { status: 404, headers: { "content-type": "application/json" } },
+    ));
+    harness({ create: () => failure(), read: gone, retry: gone });
+    const { user } = await start();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Job not found.")).toBeInTheDocument();
+    await waitFor(() => expect(within(region()).getAllByRole("listitem")).toHaveLength(3));
+    expect(within(region()).getByText(/not current/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+  });
+
   it("marks failed detail reads unavailable without automatic reads or mutations", async () => {
     const fetch = harness({ read: () => Promise.reject(new Error("offline")) });
     await start();

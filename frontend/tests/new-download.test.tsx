@@ -42,6 +42,8 @@ function deferred<T>() {
 
 class FakeEventSource {
   static current: FakeEventSource | null = null;
+  // Every open stream: a kept New Download and the Queue page hold one each.
+  static open = new Set<FakeEventSource>();
 
   readonly url: string;
   onerror: (() => void) | null = null;
@@ -50,6 +52,7 @@ class FakeEventSource {
   constructor(url: string | URL) {
     this.url = String(url);
     FakeEventSource.current = this;
+    FakeEventSource.open.add(this);
   }
 
   addEventListener(type: string, listener: EventListener) {
@@ -65,11 +68,14 @@ class FakeEventSource {
     }
   }
 
-  close() {}
+  close() {
+    FakeEventSource.open.delete(this);
+  }
 }
 
 function stubEventSource() {
   FakeEventSource.current = null;
+  FakeEventSource.open.clear();
   vi.stubGlobal("EventSource", FakeEventSource);
 }
 
@@ -773,6 +779,112 @@ describe("NewDownloadPage", () => {
     const callCount = fetchMock.mock.calls.length;
     await act(async () => pending.resolve(jsonResponse({ error: { message: "Too late" } }, 409)));
     expect(fetchMock.mock.calls).toHaveLength(callCount);
+  });
+
+  describe("switching to another page and back", () => {
+    const go = (user: ReturnType<typeof userEvent.setup>, name: string) =>
+      user.click(screen.getByRole("link", { name }));
+
+    it("keeps the link, analysis and choices, and hides them meanwhile", async () => {
+      jobFlowHandler();
+      const { user } = await renderNewDownload();
+      await analyzeSingleResult(user);
+      await chooseMode(user, "Audio");
+      const format = () => screen.getByRole("combobox", { name: "Output format" });
+      await user.selectOptions(format(), "mp3");
+
+      await go(user, "Settings");
+      expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "New Download" })).not.toBeInTheDocument();
+      expect(screen.getByText("Test Video")).not.toBeVisible();
+      expect(screen.queryByRole("button", { name: "Download" })).not.toBeInTheDocument();
+
+      await go(user, "New Download");
+      expect(screen.getByText("Test Video")).toBeVisible();
+      expect(screen.getByLabelText("URL")).toHaveValue(singleResult.original_url);
+      expect(modeRadio("Audio")).toBeChecked();
+      expect(format()).toHaveValue("mp3");
+      expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
+    });
+
+    it("shows the result of an analysis that finished on another page", async () => {
+      const pending = deferred<Response>();
+      okHealthHandler(() => pending.promise);
+      const { user } = await renderNewDownload();
+      await fillAndSubmit(user, singleResult.original_url);
+
+      await go(user, "Settings");
+      await act(async () => pending.resolve(jsonResponse(singleResult)));
+      await go(user, "New Download");
+      expect(await screen.findByText("Test Video")).toBeVisible();
+    });
+
+    it("keeps following a running job", async () => {
+      jobFlowHandler();
+      const { user } = await renderNewDownload();
+      await createQueuedJob(user);
+
+      await go(user, "Settings");
+      act(() => FakeEventSource.current?.emit("job.completed", {
+        ...queuedJob,
+        status: "completed",
+        updated_at: "2026-09-28T12:00:05Z",
+        completed_at: "2026-09-28T12:00:05Z",
+      }));
+      await go(user, "New Download");
+      expect(await screen.findByText("Completed")).toBeVisible();
+    });
+
+    it("follows a job that was cancelled on the Queue page", async () => {
+      const cancelled: Job = {
+        ...queuedJob,
+        status: "cancelled",
+        error: { code: "cancelled", message: "The download was cancelled.", retryable: true },
+        updated_at: "2026-09-28T12:00:05Z",
+        completed_at: "2026-09-28T12:00:05Z",
+      };
+      stubEventSource();
+      const fetchMock = stubFetch((url, init) => {
+        if (url === "/api/v1/health") return Promise.resolve(jsonResponse({ status: "ok", database: "ok" }));
+        if (url === "/api/v1/analysis") return Promise.resolve(jsonResponse(singleResult));
+        if (url === "/api/v1/jobs" && init?.method === "POST") return Promise.resolve(jsonResponse(queuedJob));
+        if (url === "/api/v1/jobs?scope=active") {
+          return Promise.resolve(jsonResponse({ jobs: [queuedJob], next_cursor: null }));
+        }
+        if (url === "/api/v1/jobs?scope=history") {
+          return Promise.resolve(jsonResponse({ jobs: [], next_cursor: null }));
+        }
+        if (url === "/api/v1/jobs/job-1/cancel") return Promise.resolve(jsonResponse(cancelled));
+        if (url.endsWith("/activity")) return Promise.resolve(jsonResponse({ events: [] }));
+        return Promise.reject(new Error(`Unexpected fetch: ${url}`));
+      });
+      const { user } = await renderNewDownload();
+      await createQueuedJob(user);
+
+      await go(user, "Queue");
+      await user.click(await screen.findByRole("button", { name: "Cancel" }));
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/cancel"))).toHaveLength(1);
+      expect(FakeEventSource.open.size).toBe(2);
+      act(() => FakeEventSource.open.forEach((source) => source.emit("job.cancelled", cancelled)));
+
+      await go(user, "New Download");
+      expect(await screen.findByText("Cancelled")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+      expect(FakeEventSource.open.size).toBe(1);
+    });
+
+    it("does not start New Download when another page is opened directly", async () => {
+      jobFlowHandler();
+      window.history.pushState({}, "", "/settings");
+      try {
+        const { user } = await renderNewDownload();
+        expect(screen.queryByLabelText("URL")).not.toBeInTheDocument();
+        await go(user, "New Download");
+        expect(screen.getByLabelText("URL")).toBeVisible();
+      } finally {
+        window.history.pushState({}, "", "/");
+      }
+    });
   });
 
   it("renders the analyze form with only a URL field and Analyze, no platform control", async () => {
