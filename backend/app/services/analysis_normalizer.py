@@ -591,6 +591,42 @@ def _https_picture_sizes(
     return sizes
 
 
+def _is_sizeless_hls_video(entry_format: NormalizedFormat, entry: dict[str, Any]) -> bool:
+    protocol = entry.get("protocol")
+    return (
+        entry_format.kind is MediaFormatKind.VIDEO_ONLY
+        and isinstance(protocol, str)
+        and protocol.startswith("m3u8")
+        and entry_format.filesize_bytes is None
+        and entry_format.filesize_approx_bytes is None
+    )
+
+
+def sizeless_hls_urls(
+    raw_formats: object, formats: list[NormalizedFormat]
+) -> dict[str, str]:
+    """Playlist URL by ``format_id`` of the chosen HLS videos still without a size.
+
+    An id that does not name exactly one raw stream is skipped. The URLs are
+    signed: they must not be logged, stored or returned.
+    """
+    if not isinstance(raw_formats, list):
+        return {}
+    urls: dict[str, str] = {}
+    for entry_format in formats:
+        entries = [
+            entry
+            for entry in raw_formats
+            if isinstance(entry, dict) and entry.get("format_id") == entry_format.format_id
+        ]
+        if len(entries) != 1 or not _is_sizeless_hls_video(entry_format, entries[0]):
+            continue
+        url = _optional_str(entries[0].get("url"))
+        if url is not None:
+            urls[entry_format.format_id] = url
+    return urls
+
+
 def _with_counterpart_size(
     entry_format: NormalizedFormat,
     entry: dict[str, Any],
@@ -601,15 +637,7 @@ def _with_counterpart_size(
     Borrowed only from direct streams with the same picture, and only when
     they agree on one size; never derived from bitrate and duration.
     """
-    protocol = entry.get("protocol")
-    if (
-        entry_format.kind is not MediaFormatKind.VIDEO_ONLY
-        or not isinstance(protocol, str)
-        or not protocol.startswith("m3u8")
-        or entry_format.filesize_bytes is not None
-        or entry_format.filesize_approx_bytes is not None
-        or _is_premium(entry)
-    ):
+    if not _is_sizeless_hls_video(entry_format, entry) or _is_premium(entry):
         return entry_format
     key = _picture_key(entry, entry_format)
     candidates = sizes.get(key, set()) if key is not None else set()

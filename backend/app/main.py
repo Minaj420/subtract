@@ -11,6 +11,7 @@ from app.api.v1 import api_router
 from app.config import Settings, get_settings
 from app.database import create_engine_and_sessionmaker, run_migrations
 from app.integrations.ffmpeg import FFmpegProcessor
+from app.integrations.hls_size import HlsPlaylistSizeReader
 from app.integrations.ytdlp import YtDlpAnalyzer, YtDlpDownloader
 from app.services.analysis_service import AnalysisService, URLAnalyzer
 from app.services.collection_child_runner import ChildRunnerDeps
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None, analyzer: URLAnalyzer | None = 
     app.state.analysis_service = AnalysisService(
         analyzer=analyzer or child_analyzer,
         session_factory=session_factory,
+        stream_size_reader=HlsPlaylistSizeReader(),
     )
 
     @app.exception_handler(RequestValidationError)

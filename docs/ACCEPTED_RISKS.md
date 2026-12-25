@@ -32,3 +32,4 @@ exploitable security findings follow the private-finding rule (`docs/WORKFLOW.md
 - M6-Q18 — HTTP kapanışında 5 sn sonunda istekler iptal edilebilir; Compose 30 sn aşımı ve migration sırasında stop için crash recovery sınırı sürer.
 - M6-Q3-CommitBoundary — Sistemik SQLite COMMIT hatasında taze okuma yapılmaz, 500 dönülür ve sonraki işler korunur; kayıt kaldıysa Retry baştan başlayabilir, DB düzelince Clear yeni önizlemeyle denenir; kod işi yeniden açılmaz.
 - M7-StartupProbe — Probe stat→unlink penceresinde yabancı dosya silinebilir; bu, klasöre önceden yazma yetkisi gerektirir. Probe rastgele adla oluşturulur ve hemen silinir.
+- UI-VIDEO-SIZE — DNS'te takılan bir boyut okuması, 4 sn'lik toplam süre dolduktan sonra da ortak bir worker thread'i kısa süre tutabilir; etkisi yalnız geçici gecikmedir.
