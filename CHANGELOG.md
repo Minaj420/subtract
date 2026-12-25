@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Subtract logo opens a blank New Download form. The New Download tab keeps
+  current selections, and running downloads remain available in Queue.
 - On New Download, single-video quality rows now show an approximate total size at the right end of the row (picture plus the audio that is merged in), including YouTube qualities that showed none, such as Premium ones, whose size is read from the stream's own playlist. It stays blank when no reliable size is known, and describes the source streams, not a converted MP4. Downloaded streams are unchanged. Analyze the link again to see it.
 - The New Download analysis result is now a single `Media Preview & Output` panel below the URL field. Wide screens use more width, with a larger thumbnail on the left and the output settings and a full-width Download button on the right; narrow screens stack them. Long media and playlist item titles wrap. Options and download behaviour are unchanged.
 - New Download output settings are more compact: Audio / Video is a two-part switch, video quality is one column with YouTube-style labels (`1080p HD`, `2160p 4K`; `Up to` appears only when the source is not exactly that size; when Best Available is the same source as the top size it is shown as that row with a `Best` marker) and a toggle for the less common lower ones (a selected one stays visible while the list is collapsed), and Output format and Save to are dropdowns. The per-row source resolution is no longer shown. On desktop the screen is denser so the whole flow fits a laptop screen. Download behaviour is unchanged.

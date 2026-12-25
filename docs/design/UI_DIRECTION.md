@@ -184,6 +184,8 @@ closed on a missing or non-hex token.
   screen benefits, e.g. queue/library tables).
 - **Header contents:** brand block, primary navigation, backend status
   (accessible text label stays — `Backend online` / `Backend offline`).
+- The solid red Subtract logo opens a fresh New Download form without cancelling
+  jobs. The New Download navigation link preserves the existing form.
 - **Primary navigation:** the four routes
   `New Download / Queue / Library / Settings` stay as router links
   (`react-router-dom` `NavLink`). Style them with the reference's angled-tab

@@ -131,6 +131,9 @@ body {
 }
 
 .app-header {
+  --tab-height: 3rem;
+  --tab-slant: calc(var(--tab-height) * 0.85);
+  --tab-spacing: calc(6px - var(--tab-slant));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -142,9 +145,61 @@ body {
 }
 
 .brand {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  height: var(--tab-height);
+  padding: 0 2.6rem;
+  color: var(--color-header-text);
+  flex: 0 1 auto;
+}
+
+.brand::before,
+.app-nav a::before,
+.app-nav a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.brand::before,
+.app-nav a::before {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--tab-slant)) 0,
+    100% 100%,
+    var(--tab-slant) 100%
+  );
+}
+
+.app-nav a::before {
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-header-text) 45%, var(--color-header-line)),
+    var(--color-header-line)
+  );
+}
+
+.app-nav a::after {
+  clip-path: polygon(
+    2.16px 1px,
+    calc(100% - var(--tab-slant) - 0.46px) 1px,
+    calc(100% - 2.16px) calc(100% - 1px),
+    calc(var(--tab-slant) + 0.46px) calc(100% - 1px)
+  );
+}
+
+.brand::before {
+  background: #e0341e; /* Match the badge in subtract-logo.svg. */
+}
+
+@media (width > 64rem) {
+  /* Replace the header gap with the same spacing used between tabs. */
+  .brand {
+    margin-right: calc(var(--tab-spacing) - var(--space-4));
+  }
 }
 
 /* Subtract logo (1947x373 artwork): ~11rem wide, ~34px tall at default font
@@ -163,14 +218,19 @@ body {
    Slant is 0.85 of the height, and the fill's pixel offsets are worked out from
    that ratio so the edge is 1px thick on straight and slanted sides alike. */
 .app-nav {
-  --tab-height: 3rem;
-  --tab-slant: calc(var(--tab-height) * 0.85);
   display: flex;
   align-items: center;
+  /* Let clicks through the transparent corner over the logo. */
+  pointer-events: none;
 }
 
 /* Neighbouring boxes overlap by the slant, so only the drawn shape takes the
    pointer; the box, text and focus outline are never clipped. */
+.brand,
+.app-nav a {
+  pointer-events: none;
+}
+
 .app-nav a {
   position: relative;
   isolation: isolate;
@@ -185,47 +245,24 @@ body {
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
-  pointer-events: none;
 }
 
 .app-nav a + a {
-  margin-left: calc(6px - var(--tab-slant));
+  margin-left: var(--tab-spacing);
 }
 
-.app-nav a::before,
-.app-nav a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-
+.brand::before,
 .app-nav a::before {
   pointer-events: auto;
-  background: linear-gradient(
-    color-mix(in srgb, var(--color-header-text) 45%, var(--color-header-line)),
-    var(--color-header-line)
-  );
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--tab-slant)) 0,
-    100% 100%,
-    var(--tab-slant) 100%
-  );
 }
 
 .app-nav a::after {
-  pointer-events: none;
   background: linear-gradient(var(--color-header-tab), var(--color-ink-950));
-  clip-path: polygon(
-    2.16px 1px,
-    calc(100% - var(--tab-slant) - 0.46px) 1px,
-    calc(100% - 2.16px) calc(100% - 1px),
-    calc(var(--tab-slant) + 0.46px) calc(100% - 1px)
-  );
+  pointer-events: none;
 }
 
 /* Neighbours are painted later; lift the focused tab so its outline is whole. */
+.brand:focus-visible,
 .app-nav a:focus-visible {
   z-index: 1;
 }
@@ -909,6 +946,24 @@ button:disabled {
     padding-block: 0;
   }
 
+  /* In a narrow column (touch tablet) a long label and its size badge take two
+     lines. Both are kept short enough to stay inside one fixed row; the label's
+     stretched ::after keeps the whole row as the touch target. */
+  .result-settings-single .quality-item:has(> .quality-detail) > .format-option {
+    column-gap: var(--space-1);
+    min-height: 0;
+    line-height: 1.25;
+  }
+
+  .result-settings-single .quality-item > .format-option .quality-badge {
+    line-height: 0;
+  }
+
+  .result-settings-single .quality-item > .quality-detail {
+    padding-block: 0;
+    line-height: 1.2;
+  }
+
   /* An open list (`Lower`, `Change`) scrolls inside the same four-row window.
      The scrollbar sits in the gap beside the rows, which keep the closed
      list's width. */
@@ -1243,13 +1298,12 @@ button:disabled {
   vertical-align: 0.1em;
 }
 
-/* The size sits at the row's end, also when it wraps onto its own line, so
-   sizes line up under each other. */
+/* Center sizes within the trailing badge column. */
 .quality-detail {
   margin-left: auto;
-  font-size: 0.875rem;
+  min-width: 5.5rem;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: center;
   color: var(--color-text);
 }
 
@@ -1713,10 +1767,6 @@ input[type="checkbox"]:disabled {
   background: var(--color-accent);
   color: var(--color-ink-950);
   font-weight: 700;
-}
-
-.quality-item:has(input:checked) .quality-detail {
-  color: var(--color-ink-950);
 }
 
 /* The global accent outline vanishes on the orange selected row: draw the
@@ -2635,7 +2685,7 @@ input[type="checkbox"]:disabled {
    the frame. Decorative (aria-hidden); accent/ink-950 is a checked pair. */
 .analyze-form-step,
 .result-panel-step {
-  --tail: 0.9rem;
+  --tail: 0.4rem;
   position: absolute;
   z-index: 1;
   top: -1px;
@@ -2643,20 +2693,21 @@ input[type="checkbox"]:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--plate-width);
+  /* Keep the number centered beside the same 45° cut as the header band. */
+  width: calc(var(--plate-width) + 0.65rem);
   height: calc(100% + 1px + var(--tail));
+  padding-right: calc(var(--band) / 2);
   padding-bottom: var(--tail);
-  background: linear-gradient(var(--color-accent-top), var(--color-accent));
+  background: var(--color-accent);
   color: var(--color-ink-950);
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 1.4rem;
   font-weight: 700;
   line-height: 1;
   clip-path: polygon(
     0.5rem 0,
-    100% 0,
-    100% calc(100% - var(--tail) - 0.7rem),
-    calc(100% - 0.7rem) calc(100% - var(--tail)),
+    calc(100% - var(--band)) 0,
+    100% calc(100% - var(--tail)),
     var(--tail) calc(100% - var(--tail)),
     0 100%,
     0 0.5rem
@@ -2768,13 +2819,31 @@ input[type="checkbox"]:disabled {
 
 @media (max-width: 48rem) {
   .app-header {
-    gap: 0.4rem 1rem;
-    padding: 0.6rem 0.85rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 0.5rem;
+    padding: 0.6rem;
+  }
+
+  .brand {
+    gap: 0.3rem;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 0.35rem;
+  }
+
+  .brand-logo {
+    width: 11rem;
+    min-width: 0;
+    flex: 0 1 auto;
   }
 
   /* Four equal flat tabs, icon above label, instead of slanted ones. */
   .app-nav {
     display: grid;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
     align-items: stretch;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
@@ -2798,7 +2867,8 @@ input[type="checkbox"]:disabled {
   }
 
   .app-nav a::before,
-  .app-nav a::after {
+  .app-nav a::after,
+  .brand::before {
     clip-path: none;
   }
 

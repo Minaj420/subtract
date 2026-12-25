@@ -492,7 +492,7 @@ export function AnalysisResult({
                                 </span>
                               </label>
                               {option.fileSize != null && (
-                                <span className="quality-detail" id={sizeId}>{option.fileSize}</span>
+                                <span className="badge quality-detail" id={sizeId}>{option.fileSize}</span>
                               )}
                             </li>
                           );
