@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.2.1]
+
 - The Subtract logo opens a blank New Download form. The New Download tab keeps
   current selections, and running downloads remain available in Queue.
 - On New Download, single-video quality rows now show an approximate total size at the right end of the row (picture plus the audio that is merged in), including YouTube qualities that showed none, such as Premium ones, whose size is read from the stream's own playlist. It stays blank when no reliable size is known, and describes the source streams, not a converted MP4. Downloaded streams are unchanged. Analyze the link again to see it.
@@ -18,7 +20,7 @@
 - On New Download, the note under Output format is now one short sentence and appears only when a conversion format is selected, not for Original. The `MP4 (compatible)` choice is now called `MP4`, with `H.264 + AAC. Plays on most devices.` as its note. Downloaded files are unchanged.
 - New Download keeps its link, analysis, choices and job panel when you switch to another page and come back. An analysis started there also continues. Reloading the page still clears them.
 - The app now follows the Reference III look: deep navy dark theme with brighter blue lines, slanted navigation tabs with icons, a bundled condensed heading font (no external font request) and wider pages. Panels have cut corners, controls keep small rounded ones, section numbers sit on the panel corner, and quality choices read as one ruled list. Phones show four equal navigation tabs.
-- The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
+- The app header and API documentation (OpenAPI) now show version 0.2.1. This is a display fix only; no API paths or behaviour changed.
 - The Queue page now matches the New Download look: `Active and queued` and `History` are framed panels, Clear History has its own bar, and each job row has a status colour on its left edge. On wide screens a job fits on one line; on phones its parts stack. Behaviour is unchanged.
 - File sizes and download speeds are now shown in decimal units (`kB`, `MB`, `GB`; 1 MB = 1,000,000 bytes), matching macOS Finder, instead of `KiB`, `MiB` and `GiB`. The same file now reads as a slightly larger number; files and downloads are unchanged.
 - Boxes and controls look more consistent: quality, audio source and playlist lists are ruled tables with rounded outer corners, checkboxes and secondary buttons match the rest of the design, control heights line up, and buttons no longer stay in their hover colour after a tap. Behaviour is unchanged.

@@ -22,7 +22,7 @@
   - Library: UI-BOX-CONSISTENCY'nin ortak kutuları kullanılır. Silme penceresindeki yeni tik kutusu ve düğme yazısı ekranda denenmedi (yerel test verisi boş); örnek veriyle bakılacak.
   - Settings: kutular hâlâ eski, 6px köşeli ve çerçevesiz; aynı panel desenine geçecek.
   - Library'den hemen sonra önerilen: #34 (başarısız silmeden sonra eski liste uyarısı).
-  - Ardından toplu Compose smoke (kullanıcı yapar) ve `v0.2.1` hazırlığı; sürüm henüz etiketlenmedi.
+  - `v0.2.1`: UI/API sürümü ve changelog kaynakta eşitlendi. Kullanıcının gönderdiği etiket ve GitHub taslağı eski `0.2.0` numaralı commit'i gösteriyor; yayın hedefi netleştirilecek ve toplu Docker Compose smoke yapılacak. Yayın yapılmadı.
 - **Bağımlılık güvenliği — kapsam kapandı:** React Router, Vite ve Vitest yamaları doğrulandı; 2026-12-06 macOS temiz kurulum, 493 test ve build PASS; çalışma zamanı npm audit 0. **OPS-DEP-PERM** kapandı; npm güncelleme yolu canlı doğrulandı. Docker hedefli yerel Python kilit taraması 36+13 pakette 0 bilinen açık (imaj içi değil); adapter ayrı mypy’da 3 eski tanı. Kalan npm geliştirme bulguları OPS-MAINT-STRATEGY’ye ertelendi.
 - **Vite güvenlik güncellemesi (sonraya, kullanıcı kararı 2026-12-25; sıradaki iş değil):** npm audit, kurulu 8.3.3 dahil 8.3.0–8.3.6 için ağa açık geliştirme sunucusunda kritik uzaktan kod çalıştırma açığı bildiriyor. Önizleme yalnız `localhost`'ta dinler; çalışma zamanı npm audit 0.
 - v0.1 kapandı (`v0.1.0`): son gate 8/8, kullanıcı Docker Compose kabulü 5/5 PASS; plansız v0.1 zorunluluğu saptanmadı.
