@@ -1,13 +1,90 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { NormalizedAnalysis } from "../src/api/analysis";
+import type { Job } from "../src/api/jobs";
 import { App } from "../src/app/App";
 
 class FakeEventSource {
+  static open = new Set<FakeEventSource>();
   onopen: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  addEventListener() {}
-  close() {}
+  private readonly listeners = new Map<string, EventListener[]>();
+
+  constructor() {
+    FakeEventSource.open.add(this);
+  }
+
+  addEventListener(type: string, listener: EventListener) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  emit(type: string, data: unknown) {
+    const event = new MessageEvent(type, { data: JSON.stringify(data) });
+    for (const listener of this.listeners.get(type) ?? []) listener(event);
+  }
+
+  close() {
+    FakeEventSource.open.delete(this);
+  }
 }
+
+const analysis: NormalizedAnalysis = {
+  analysis_id: "a".repeat(32),
+  original_url: "https://example.com/video",
+  source_id: "abc123",
+  detected_platform: "youtube",
+  detected_platform_label: "YouTube",
+  extractor: "Youtube",
+  title: "Test Video",
+  uploader: null,
+  duration_seconds: null,
+  thumbnail_url: null,
+  content_type: "single",
+  formats: [
+    {
+      variant_id: "video-best",
+      format_id: "22",
+      label: "Best Available (720p)",
+      kind: "muxed",
+      ext: "mp4",
+      resolution_label: "720p",
+      width: 1280,
+      height: 720,
+      fps: 30,
+      video_codec: "h264",
+      audio_codec: "aac",
+      bitrate_kbps: null,
+      filesize_bytes: 30_000_000,
+      filesize_approx_bytes: null,
+    },
+  ],
+  collection: null,
+  platform_hint: null,
+  platform_mismatch: false,
+};
+
+const queuedJob: Job = {
+  id: "job-1",
+  analysis_id: analysis.analysis_id,
+  variant_id: "video-best",
+  status: "queued",
+  title: "Test Video",
+  source_url: analysis.original_url,
+  destination: "app_library",
+  progress: {
+    percent: 0,
+    downloaded_bytes: null,
+    total_bytes: null,
+    speed_bytes_per_second: null,
+    eta_seconds: null,
+  },
+  final_path: null,
+  error: null,
+  created_at: "2026-09-28T12:00:00Z",
+  updated_at: "2026-09-28T12:00:00Z",
+  started_at: null,
+  completed_at: null,
+};
 
 const okCheck = {
   status: "completed",
@@ -85,10 +162,95 @@ describe("App shell", () => {
     render(<App />);
 
     expect(screen.getByRole("heading", { name: "New Download" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Subtract" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Subtract — New Download" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Queue" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Library" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
     expect(await screen.findByText("Backend online")).toBeInTheDocument();
+  });
+
+  it("preserves the URL through tabs but starts fresh through the logo", async () => {
+    stubHealthOk();
+    render(<App />);
+    const user = userEvent.setup();
+    const url = "https://example.com/video";
+    await user.type(screen.getByLabelText("URL"), url);
+    await user.click(screen.getByRole("link", { name: "Queue" }));
+    await user.click(screen.getByRole("link", { name: "New Download" }));
+    expect(screen.getByLabelText("URL")).toHaveValue(url);
+    const logo = screen.getByRole("link", { name: "Subtract — New Download" });
+    await user.click(screen.getByRole("link", { name: "Queue" }));
+    await user.click(logo);
+    expect(screen.getByLabelText("URL")).toHaveValue("");
+    expect(screen.getByRole("link", { name: "New Download" })).toHaveAttribute("aria-current", "page");
+    await user.type(screen.getByLabelText("URL"), url);
+    await user.click(logo);
+    expect(screen.getByLabelText("URL")).toHaveValue("");
+  });
+
+  it("leaves a running job alone on a logo reset and lists it in Queue", async () => {
+    FakeEventSource.open.clear();
+    vi.stubGlobal("EventSource", FakeEventSource);
+    // The mock server's only job; it exists after the create POST.
+    let serverJob: Job | null = null;
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/v1/health") return json({ status: "ok", database: "ok" });
+      if (url === "/api/v1/settings") return settingsOk();
+      if (url === "/api/v1/analysis") return json(analysis);
+      if (url === "/api/v1/jobs" && init?.method === "POST") {
+        serverJob = queuedJob;
+        return json(serverJob);
+      }
+      if (url === "/api/v1/jobs?scope=active") {
+        return json({ jobs: serverJob ? [serverJob] : [], next_cursor: null });
+      }
+      if (url === "/api/v1/jobs?scope=history") return json({ jobs: [], next_cursor: null });
+      if (url === "/api/v1/jobs/job-1") return json(serverJob);
+      if (url === "/api/v1/jobs/job-1/activity") return json({ events: [] });
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("URL"), analysis.original_url);
+    await user.click(screen.getByRole("button", { name: "Analyze" }));
+    await user.click(await screen.findByRole("button", { name: "Download" }));
+    await screen.findByRole("region", { name: "Download progress" });
+    await waitFor(() => expect(FakeEventSource.open.size).toBe(1));
+
+    const running: Job = {
+      ...queuedJob,
+      status: "downloading",
+      progress: { ...queuedJob.progress, percent: 42 },
+      updated_at: "2026-09-28T12:00:01Z",
+    };
+    serverJob = running;
+    act(() => FakeEventSource.open.forEach((source) => source.emit("job.updated", running)));
+    expect(
+      within(screen.getByRole("region", { name: "Download progress" })).getByText("Downloading"),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Subtract — New Download" }));
+    expect(screen.getByLabelText("URL")).toHaveValue("");
+    expect(screen.queryByRole("region", { name: "Download progress" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Queue" }));
+    const row = await within(screen.getByRole("region", { name: "Active and queued" }))
+      .findByRole("listitem", { name: "Test Video" });
+    expect(within(row).getByText("Downloading")).toBeInTheDocument();
+    expect(within(row).getByText("42%")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/cancel"))).toHaveLength(0);
+    // The browser URL outlives this render; leave it on the start page.
+    await user.click(screen.getByRole("link", { name: "New Download" }));
   });
 
   it("marks the active navigation link with aria-current", async () => {

@@ -193,7 +193,7 @@ function ClearHistory({ clear, controller }: { clear: ClearHistoryView; controll
       : message?.kind === "status" ? message.text : "";
   const error = message?.kind === "error" ? message : null;
   return (
-    <div ref={groupRef} role="group" aria-label="Clear History">
+    <div ref={groupRef} className="queue-clear" role="group" aria-label="Clear History">
       <label className="format-option">
         <input
           type="checkbox"
@@ -381,51 +381,60 @@ export function QueuePage() {
           </button>
         </div>
       )}
-      {loading && !view.listError && <p role="status">Loading queue…</p>}
+      {loading && !view.listError && <p className="queue-loading" role="status">Loading queue…</p>}
 
       {top && renderDetail(top, "top")}
 
-      <section className="queue-section" aria-label="Active and queued">
-        <h2>Active and queued</h2>
-        {lists.active.length > 0
-          ? (
-            <JobRows
-              jobs={lists.active}
-              view={view}
-              controller={controller}
-              renderDetail={(job) => inlineDetail(job, "active")}
-            />
-          )
-          : !loading && <p className="queue-empty">No active or queued downloads.</p>}
+      {/* Same frame as the New Download panels, without a numbered plate. */}
+      <section className="queue-section result-panel" aria-label="Active and queued">
+        <header className="result-panel-header">
+          <h2 className="result-panel-title">Active and queued</h2>
+        </header>
+        <div className="result-panel-body">
+          {lists.active.length > 0
+            ? (
+              <JobRows
+                jobs={lists.active}
+                view={view}
+                controller={controller}
+                renderDetail={(job) => inlineDetail(job, "active")}
+              />
+            )
+            : !loading && <p className="queue-empty">No active or queued downloads.</p>}
+        </div>
       </section>
 
-      <section className="queue-section" aria-label="History">
-        <h2>History</h2>
-        <ClearHistory clear={view.clear} controller={controller} />
-        {lists.history.length > 0
-          ? (
-            <JobRows
-              jobs={lists.history}
-              numbered
-              view={view}
-              controller={controller}
-              renderDetail={(job) => inlineDetail(job, "history")}
-            />
-          )
-          : !loading && <p className="queue-empty">No finished downloads yet.</p>}
-        {view.loadMoreStatus === "error" && (
-          <p className="job-result job-error" role="alert">Could not load more history.</p>
-        )}
-        {lists.nextCursor != null && (
-          <button
-            type="button"
-            className="button-secondary queue-load-more"
-            onClick={() => controller.loadMore()}
-            disabled={view.loadMoreStatus === "loading"}
-          >
-            {view.loadMoreStatus === "loading" ? "Loading…" : "Load more"}
-          </button>
-        )}
+      <section className="queue-section result-panel" aria-label="History">
+        <header className="result-panel-header">
+          <h2 className="result-panel-title">History</h2>
+        </header>
+        <div className="result-panel-body">
+          <ClearHistory clear={view.clear} controller={controller} />
+          {lists.history.length > 0
+            ? (
+              <JobRows
+                jobs={lists.history}
+                numbered
+                view={view}
+                controller={controller}
+                renderDetail={(job) => inlineDetail(job, "history")}
+              />
+            )
+            : !loading && <p className="queue-empty">No finished downloads yet.</p>}
+          {view.loadMoreStatus === "error" && (
+            <p className="job-result job-error" role="alert">Could not load more history.</p>
+          )}
+          {lists.nextCursor != null && (
+            <button
+              type="button"
+              className="button-secondary queue-load-more"
+              onClick={() => controller.loadMore()}
+              disabled={view.loadMoreStatus === "loading"}
+            >
+              {view.loadMoreStatus === "loading" ? "Loading…" : "Load more"}
+            </button>
+          )}
+        </div>
       </section>
     </section>
   );

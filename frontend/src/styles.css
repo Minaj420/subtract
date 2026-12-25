@@ -15,6 +15,7 @@
   /* semantic */
   --color-accent: #f66a0a;
   --color-accent-hover: #d95300;
+  --color-accent-top: #ff8a26; /* top of the primary fill, ends in --color-accent */
   --color-info: #1769aa;
   --color-success: #237a57;
   --color-warning: #9a5b00;
@@ -32,7 +33,9 @@
   --color-text-muted: #55758d;
   --color-on-status: #ffffff;
   --color-header-text: #f2f8fc;
-  --color-header-text-muted: #a9c1d3;
+  --color-header-line: #4d7ea8;
+  --color-header-tab: #1d4059;
+  --color-header-online: #6fe03a;
 
   /* theme-aware status surfaces/text, WCAG AA in both themes */
   --color-status-neutral: #55758d; /* + --color-on-status text: 4.86:1 */
@@ -40,7 +43,8 @@
 
   /* geometry + type */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: system-ui, -apple-system, "Arial Narrow", sans-serif;
+  /* Headings, navigation and control labels; bundled (Barlow, OFL). */
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* Media titles only, as on YouTube; bundled with the app (Roboto, OFL). */
   --font-media-title: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -54,25 +58,36 @@
   --radius-panel: 6px;
   --border-default: 1px solid var(--color-border);
   --focus-ring: 0 0 0 3px rgba(246, 106, 10, 0.35);
+  /* Shared heights: URL field and Analyze; Audio / Video and selects; choice
+     rows and Download. */
+  --field-height: 2.8rem;
+  --control-height: 2.6rem;
+  --choice-row: 3rem;
 
   font-family: var(--font-body);
   color-scheme: light dark;
 }
 
-/* Dark mapping: token swap only; component CSS stays unchanged. */
+/* Dark mapping (Reference III, dark mode): token swap only; component CSS
+   stays unchanged. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: #0f1a24;
-    --color-surface-raised: #16232f;
-    --color-surface-tint: #1b2c3a;
-    --color-border: #34506a;
-    --color-border-strong: #7492ab;
-    --color-text: #e6eef5;
-    --color-text-muted: #9fb6c7;
-    --color-header-text-muted: #8fabbf;
+    --color-ink-950: #04101d;
+    --color-ink-800: #143552;
+    --color-surface: #07172a;
+    --color-surface-raised: #0a2036;
+    --color-surface-tint: #15334d;
+    --color-border: #2f5f8c;
+    --color-border-strong: #7fa6cc;
+    --color-accent: #fd7f01;
+    --color-accent-top: #ff9c26;
+    --color-text: #f2f7fc;
+    --color-text-muted: #a3bede;
+    --color-header-line: #3f76a8;
+    --color-header-tab: #17344f;
     --color-status-neutral: #4a6379; /* + --color-on-status text: 6.27:1 */
-    --color-danger-text: #f2705e;    /* on --color-surface: 6.08:1 */
-    --color-accent-ui: #f66a0a;
+    --color-danger-text: #f2705e;
+    --color-accent-ui: #fd8701;
     --color-progress-track: #24405c;
   }
 }
@@ -116,20 +131,75 @@ body {
 }
 
 .app-header {
+  --tab-height: 3rem;
+  --tab-slant: calc(var(--tab-height) * 0.85);
+  --tab-spacing: calc(6px - var(--tab-slant));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-8);
+  gap: var(--space-2) var(--space-4);
   padding: 0.7rem 1.25rem;
-  background: var(--color-ink-950);
+  background: linear-gradient(var(--color-ink-800), var(--color-ink-950) 45%);
   color: var(--color-header-text);
-  border-bottom: 2px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-header-line);
 }
 
 .brand {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  height: var(--tab-height);
+  padding: 0 2.6rem;
+  color: var(--color-header-text);
+  flex: 0 1 auto;
+}
+
+.brand::before,
+.app-nav a::before,
+.app-nav a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.brand::before,
+.app-nav a::before {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--tab-slant)) 0,
+    100% 100%,
+    var(--tab-slant) 100%
+  );
+}
+
+.app-nav a::before {
+  background: linear-gradient(
+    color-mix(in srgb, var(--color-header-text) 45%, var(--color-header-line)),
+    var(--color-header-line)
+  );
+}
+
+.app-nav a::after {
+  clip-path: polygon(
+    2.16px 1px,
+    calc(100% - var(--tab-slant) - 0.46px) 1px,
+    calc(100% - 2.16px) calc(100% - 1px),
+    calc(var(--tab-slant) + 0.46px) calc(100% - 1px)
+  );
+}
+
+.brand::before {
+  background: #e0341e; /* Match the badge in subtract-logo.svg. */
+}
+
+@media (width > 64rem) {
+  /* Replace the header gap with the same spacing used between tabs. */
+  .brand {
+    margin-right: calc(var(--tab-spacing) - var(--space-4));
+  }
 }
 
 /* Subtract logo (1947x373 artwork): ~11rem wide, ~34px tall at default font
@@ -143,37 +213,81 @@ body {
   aspect-ratio: 1947 / 373;
 }
 
+/* Reference III navigation: slanted tabs, the active one solid orange. The
+   pseudo-elements draw the shape: ::before is the edge, ::after the fill.
+   Slant is 0.85 of the height, and the fill's pixel offsets are worked out from
+   that ratio so the edge is 1px thick on straight and slanted sides alike. */
 .app-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  align-items: center;
+  /* Let clicks through the transparent corner over the logo. */
+  pointer-events: none;
+}
+
+/* Neighbouring boxes overlap by the slant, so only the drawn shape takes the
+   pointer; the box, text and focus outline are never clipped. */
+.brand,
+.app-nav a {
+  pointer-events: none;
 }
 
 .app-nav a {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  padding: 0.45rem 0.7rem;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-  color: var(--color-header-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  gap: 0.6rem;
+  height: var(--tab-height);
+  padding: 0 2.6rem;
+  color: var(--color-header-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.app-nav a:hover {
-  color: var(--color-header-text);
-  background: color-mix(in srgb, var(--color-header-text) 12%, transparent);
+.app-nav a + a {
+  margin-left: var(--tab-spacing);
+}
+
+.brand::before,
+.app-nav a::before {
+  pointer-events: auto;
+}
+
+.app-nav a::after {
+  background: linear-gradient(var(--color-header-tab), var(--color-ink-950));
+  pointer-events: none;
+}
+
+/* Neighbours are painted later; lift the focused tab so its outline is whole. */
+.brand:focus-visible,
+.app-nav a:focus-visible {
+  z-index: 1;
+}
+
+/* Hover colours apply only where hover exists, so nothing stays lit after a
+   tap. */
+@media (hover: hover) {
+  .app-nav a:hover::after {
+    background: var(--color-header-tab);
+  }
 }
 
 .app-nav a.active {
-  color: var(--color-accent);
-  font-weight: 700;
-  border-bottom-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-ink-950);
+}
+
+.app-nav a.active::before,
+.app-nav a.active::after {
+  background: var(--color-accent);
+}
+
+.nav-icon {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
 }
 
 .backend-status {
@@ -181,9 +295,9 @@ body {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  letter-spacing: 0.03em;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .status-dot {
@@ -194,7 +308,11 @@ body {
 }
 
 .status-dot.online {
-  background: var(--color-success);
+  background: var(--color-header-online);
+}
+
+.status-dot.online + span {
+  color: var(--color-header-online);
 }
 
 .status-dot.offline {
@@ -204,7 +322,7 @@ body {
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 72rem;
+  max-width: 90rem;
   margin: 0 auto;
   padding: var(--space-6) 1.25rem 3rem;
 }
@@ -231,58 +349,10 @@ body {
 /* New Download                                                        */
 /* ------------------------------------------------------------------ */
 
-/* Add Media panel (UI_DIRECTION §4): hairline border, raised surface,
-   minimal shadow, distinct header strip with the orange `01` plate carrying
-   the single clip-corner motif. */
+/* Add Media panel; its frame, header and plate: "Reference III frames". */
 .analyze-form {
   display: flex;
   flex-direction: column;
-  border: var(--border-default);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-raised);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink-950) 10%, transparent);
-  overflow: hidden;
-}
-
-.analyze-form-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface-tint);
-  border-bottom: var(--border-default);
-}
-
-.analyze-form-heading {
-  min-width: 0;
-}
-
-.analyze-form-header h2 {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* Same plate language for both panel families (UI_DIRECTION §4): the
-   numbered plates are decorative aria-hidden markers, the orange accent is
-   the existing checked pair accent/ink-950. */
-.analyze-form-step,
-.result-panel-step {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.4rem;
-  padding: 0.35rem 0.4rem;
-  background: var(--color-accent);
-  color: var(--color-ink-950);
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%);
 }
 
 /* Desktop: one compact workflow row — URL flexible, Analyze action
@@ -301,11 +371,17 @@ body {
 
 /* Analyze matches the input height and the Download button's type. */
 .analyze-form-controls .button-primary {
-  min-height: 2.6rem;
-  padding-inline: 1.5rem;
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: var(--field-height);
+  padding: 0 1.5rem;
+  line-height: 1;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 
 .field {
@@ -315,20 +391,17 @@ body {
 }
 
 .field label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
-.field input,
-.field select {
-  padding: 0.55rem 0.65rem;
-  border-radius: var(--radius-control);
-  /* Steel border: --color-border-strong gives >=3:1 non-text contrast
-     against --color-surface-raised in both themes (UI_DIRECTION §5). */
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-raised);
+.field input {
+  width: 100%;
+  /* The frame adds a 1px line above and below. */
+  height: calc(var(--field-height) - 2px);
+  padding: 0 0.8rem;
   color: var(--color-text);
   font-family: inherit;
   font-size: 1rem;
@@ -371,50 +444,66 @@ button:disabled {
    parent surfaces (Download on page surface, Analyze on raised panel;
    contract pairs accent-ui/surface, accent-ui/surface-raised). */
 .button-primary {
-  border-color: var(--color-accent-ui);
-  background: var(--color-accent);
+  --edge: var(--color-accent-ui);
+  --fill: linear-gradient(var(--color-accent-top), var(--color-accent));
   color: var(--color-ink-950);
   font-weight: 700;
 }
 
-.button-primary:hover:not(:disabled) {
-  border-color: var(--color-accent-ui);
-  background: var(--color-ink-950);
-  color: var(--color-accent);
+@media (hover: hover) {
+  .button-primary:hover:not(:disabled) {
+    --fill: var(--color-ink-950);
+    color: var(--color-accent);
+  }
+}
+
+/* secondary, quiet and danger share the display face, in normal case. */
+.button-secondary,
+.button-quiet,
+.button-danger {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 /* secondary — cool-blue tinted fill for supporting actions */
 .button-secondary {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-tint);
+  --edge: var(--color-border-strong);
+  --fill: var(--color-surface-tint);
   color: var(--color-text);
 }
 
-.button-secondary:hover:not(:disabled) {
-  border-color: var(--color-text-muted);
-  background: color-mix(in srgb, var(--color-border) 25%, var(--color-surface-tint));
+@media (hover: hover) {
+  .button-secondary:hover:not(:disabled) {
+    --edge: var(--color-text-muted);
+    --fill: color-mix(in srgb, var(--color-border) 25%, var(--color-surface-tint));
+  }
 }
 
 /* quiet — ghost fill for toggles (Activity disclosure) */
 .button-quiet {
-  border-color: var(--color-border-strong);
-  background: transparent;
+  --edge: var(--color-border-strong);
+  --fill: var(--color-surface-raised);
   color: inherit;
 }
 
-.button-quiet:hover:not(:disabled) {
-  background: var(--color-surface-tint);
+@media (hover: hover) {
+  .button-quiet:hover:not(:disabled) {
+    --fill: var(--color-surface-tint);
+  }
 }
 
 /* danger — conservative red outline for destructive flows (Cancel) */
 .button-danger {
-  border-color: var(--color-danger-text);
-  background: transparent;
+  --edge: var(--color-danger-text);
+  --fill: var(--color-surface-raised);
   color: var(--color-danger-text);
 }
 
-.button-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-danger-text) 10%, var(--color-surface-raised));
+@media (hover: hover) {
+  .button-danger:hover:not(:disabled) {
+    --fill: color-mix(in srgb, var(--color-danger-text) 10%, var(--color-surface-raised));
+  }
 }
 
 .error-banner {
@@ -517,33 +606,8 @@ button:disabled {
   color: var(--color-danger-text);
 }
 
-/* Analysis result panel (UI_DIRECTION §4, §4a): same grammar as the Add Media
-   panel — raised surface, hairline border, minimal shadow, tinted header
-   strip. One `02 Media Preview & Output` panel holds both subsections. */
-.result-panel {
-  border: var(--border-default);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-raised);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink-950) 10%, transparent);
-  overflow: hidden;
-}
-
-.result-panel-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface-tint);
-  border-bottom: var(--border-default);
-}
-
-.result-panel-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
+/* Analysis result panel (UI_DIRECTION §4, §4a): same frame as the Add Media
+   panel ("Reference III frames"). One `02 Media Preview & Output` panel holds both subsections. */
 
 .result-panel-body {
   display: flex;
@@ -554,11 +618,6 @@ button:disabled {
 
 .analysis-result {
   margin-top: var(--space-6);
-}
-
-/* Only the New Download page may use a wider shell; other routes keep 72rem. */
-.app-main:has(> .new-download-page) {
-  max-width: 96rem;
 }
 
 /* One column by default: preview, settings, Download in DOM order. No `order`
@@ -602,6 +661,13 @@ button:disabled {
   margin-top: var(--space-2);
 }
 
+/* Decorative arrow after the Analyze label. */
+.analyze-arrow {
+  flex: none;
+  width: 0.45em;
+  height: 0.7em;
+}
+
 /* Inline icon before a button label; sized to the label's text. */
 .button-icon {
   flex: none;
@@ -615,13 +681,16 @@ button:disabled {
   justify-content: center;
   gap: 0.5em;
   width: 100%;
-  min-height: 3rem;
-  font-size: 1.1rem;
+  min-height: var(--choice-row);
+  padding-block: 0;
+  line-height: 1;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 
-/* Panels clip (overflow: hidden), so long unbroken text must wrap at every
+/* Panels have a fixed frame, so long unbroken text must wrap at every
    width instead of being cut off: two titles sharing a long prefix must stay
    distinguishable by their suffix. Flex children default to min-width: auto,
    so the row, its label and the title must each be allowed to shrink. */
@@ -653,11 +722,7 @@ button:disabled {
   grid-column: 3 / -1;
 }
 
-.collection-item input[type="checkbox"] {
-  accent-color: var(--color-accent-ui);
-}
-
-/* Preview metadata only (uploader / duration in .result-meta): may wrap,
+/* Preview metadata only (uploader in .result-meta): may wrap,
    with long words broken. Collection-row durations keep nowrap. */
 .analysis-result .result-meta .meta-item {
   min-width: 0;
@@ -672,8 +737,9 @@ button:disabled {
   .result-layout {
     display: grid;
     /* Three reading columns: media | Audio-Video and quality | output,
-       destination and Download. The output side holds two equal columns. */
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr);
+       destination and Download. The cover column stops growing at a 16:9 cover
+       of the shared height; the settings take the rest. */
+    grid-template-columns: var(--cover-track) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "info info"
@@ -686,12 +752,30 @@ button:disabled {
      panel width first, then artwork top left with a collection list under
      it. Visual order matches the DOM (title, artwork, list, controls). */
   .result-layout > .result-preview,
-  .result-preview > .result-header {
+  .result-layout > .result-preview > .result-header {
     display: contents;
   }
 
-  .result-preview .result-thumb {
+  .result-preview .result-artwork {
     grid-area: thumb;
+    display: block;
+    position: relative;
+    justify-self: center;
+    /* Room for the badges while the cover is still loading. */
+    min-width: 9rem;
+    min-height: 6rem;
+    max-width: 100%;
+  }
+
+  /* Source and duration badges on the cover's bottom-right corner; they wrap upwards and
+     stay opaque, so they read the same on any image. */
+  .result-preview .result-artwork-badges {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    justify-content: flex-end;
+    gap: var(--space-1);
   }
 
   .result-preview .collection-preview {
@@ -706,7 +790,8 @@ button:disabled {
 
   /* Title band: a second strip of the panel itself, edge to edge right under
      the heading strip (same tint, split by the heading's hairline), holding
-     the title, source badges, channel and duration. */
+     the title and channel (plus the badges when there is no cover to carry
+     them). */
   /* Symmetric rhythm: the same space above the columns (under the title
      strip) as below them (panel padding). No row gaps, so an empty
      collection-list row never adds hidden space under the artwork. */
@@ -738,7 +823,7 @@ button:disabled {
   .result-settings {
     flex: 1 1 auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.102fr);
     gap: var(--space-4);
     align-items: start;
   }
@@ -755,13 +840,211 @@ button:disabled {
     border-left: var(--border-default);
   }
 
-  /* Artwork fills its column at its own aspect ratio. */
+  /* Shared column geometry. One fixed height for every choice row and
+     Download, and a cover exactly as tall as the mode row, the list heading and
+     four rows: they end on one line, the fourth row level with Download, and
+     opening a list never resizes its rows. */
+  .result-layout {
+    /* The cover column's largest share of the panel in narrower windows. */
+    --cover-fraction: calc(1.476 / 3.476);
+    --heading-row: 1.4rem;
+    --heading-space: 0.35rem;
+    --choice-gap: 0rem;
+    --cover-height: calc(
+      var(--control-height) + var(--space-3) + var(--heading-row) + var(--heading-space) +
+        4 * var(--choice-row) + 3 * var(--choice-gap)
+    );
+    --cover-track: min(
+      var(--cover-height) * 16 / 9,
+      (100% - var(--space-4)) * var(--cover-fraction)
+    );
+  }
+
+  /* Touch screens keep the 16px root and 44px targets, so the column is taller;
+     the wider cover track lets a 16:9 cover reach it at full page width. */
+  @media (pointer: coarse) {
+    .result-layout:has(.result-settings-single) {
+      --heading-row: 44px;
+      --cover-fraction: calc(1.768 / 3.768);
+    }
+  }
+
+  /* A single item's cover is sized from its column and the shared height, never
+     from the image's own pixels, so a small source image still reaches the
+     line. The box keeps the image's ratio; in a narrower column the cover
+     shrinks and Download follows it. */
+  .result-layout:has(.result-settings-single) {
+    container-type: inline-size;
+  }
+
+  .result-layout:has(.result-settings-single) .result-preview .result-thumb {
+    height: min(
+      var(--cover-height),
+      (100cqi - var(--space-4)) * var(--cover-fraction) * 9 / 16
+    );
+    /* Only a source wider than its column is letterboxed, never stretched;
+       the image sits on the box's bottom-right corner, where the badges are. */
+    object-fit: contain;
+    object-position: right bottom;
+  }
+
+  .result-settings-single .setting-heading {
+    min-height: var(--heading-row);
+    margin-bottom: var(--heading-space);
+  }
+
+  .result-output .quality-item,
+  .audio-source-current,
+  .result-download .button-primary {
+    box-sizing: border-box;
+    min-height: var(--choice-row);
+  }
+
+  /* Single item: Download ends on the cover's bottom line. The settings share
+     the panel's rows (subgrid): the output column takes only the cover's row,
+     while a growing quality list runs on into the next one, so opening it
+     moves nothing. Collections keep plain top-aligned columns. */
+  .result-output:has(> .result-settings-single) {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .result-settings-single {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .result-settings-single > .result-column:first-child {
+    grid-row: 1 / -1;
+    align-self: stretch;
+    position: relative;
+  }
+
+  /* The hairline belongs to the taller list column here, so it still runs the
+     full height beside a shorter output column. */
+  .result-settings-single > .result-column:first-child::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(-1 * var(--space-4) - 1px);
+    border-left: var(--border-default);
+  }
+
+  .result-settings-single > .result-column + .result-column {
+    grid-row: 1;
+    border-left-color: transparent;
+  }
+
+  /* Facts that wrap in a narrower column still fit the fixed row height. */
+  .result-output .quality-item {
+    align-content: center;
+    row-gap: 0;
+    padding-block: 0;
+  }
+
+  /* In a narrow column (touch tablet) a long label and its size badge take two
+     lines. Both are kept short enough to stay inside one fixed row; the label's
+     stretched ::after keeps the whole row as the touch target. */
+  .result-settings-single .quality-item:has(> .quality-detail) > .format-option {
+    column-gap: var(--space-1);
+    min-height: 0;
+    line-height: 1.25;
+  }
+
+  .result-settings-single .quality-item > .format-option .quality-badge {
+    line-height: 0;
+  }
+
+  .result-settings-single .quality-item > .quality-detail {
+    padding-block: 0;
+    line-height: 1.2;
+  }
+
+  /* An open list (`Lower`, `Change`) scrolls inside the same four-row window.
+     The scrollbar sits in the gap beside the rows, which keep the closed
+     list's width. */
+  .result-settings-single .format-group:has(.choice-scroll) {
+    container-type: inline-size;
+  }
+
+  .result-settings-single .format-group .choice-scroll {
+    position: relative;
+    gap: var(--choice-gap);
+    max-height: calc(4 * var(--choice-row) + 3 * var(--choice-gap));
+    margin-right: calc(-1 * var(--space-4));
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Scrolling always comes to rest on whole rows. */
+    scroll-snap-type: y mandatory;
+  }
+
+  .result-settings-single .format-group .choice-scroll > * {
+    flex: none;
+    width: 100cqi;
+  }
+
+  .result-settings-single .format-group .choice-scroll .quality-item {
+    scroll-snap-align: start;
+    /* The window's frame below draws the sides and ends. */
+    border-width: 0 0 1px;
+    border-radius: 0;
+    padding-inline: calc(0.75rem + 1px);
+  }
+
+  /* The open window keeps the table's rounded frame whichever rows are in it:
+     an overlay draws the line, and its shadow, clipped to its own box, paints
+     the panel colour over the row corners outside the curve. The scrollbar
+     stays outside, beside it. */
+  .result-settings-single .format-group:has(.choice-scroll:not([hidden])) {
+    position: relative;
+  }
+
+  /* A fixed heading height tells the overlay where the window starts. */
+  .result-settings-single
+    .format-group:has(.choice-scroll:not([hidden]))
+    .setting-heading {
+    height: var(--heading-row);
+  }
+
+  .result-settings-single .format-group:has(.choice-scroll:not([hidden]))::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--heading-row) + var(--heading-space));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--radius-control) var(--color-surface-raised);
+    clip-path: inset(0);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .result-settings-single .format-group .choice-scroll {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .result-settings-single .result-download {
+    margin-top: auto;
+    padding-top: var(--space-2);
+  }
+
+  /* Artwork fills its column at its own aspect ratio. Beyond its small
+     minimum, the box follows the visible image, so the badges sit on the
+     cover's own corner. */
   .result-preview .result-thumb {
-    width: 100%;
+    width: auto;
     max-width: 100%;
     height: auto;
-    max-height: 16rem;
-    object-fit: contain;
+    max-height: var(--cover-height);
   }
 }
 
@@ -771,14 +1054,40 @@ button:disabled {
   align-items: flex-start;
 }
 
+/* Narrow screens: the cover is too small to carry the badges, so they sit
+   beside it under the title and channel instead. */
+.result-header:has(> .result-artwork) {
+  display: grid;
+  grid-template-columns: min(10rem, 40%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "cover heading"
+    "cover badges";
+  row-gap: var(--space-2);
+}
+
+.result-artwork {
+  display: contents;
+}
+
+.result-artwork-badges {
+  grid-area: badges;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 .result-thumb {
+  grid-area: cover;
+  display: block;
   width: 10rem;
-  max-width: 40%;
+  max-width: 100%;
   border-radius: var(--radius-control);
   border: var(--border-default);
 }
 
 .result-heading {
+  grid-area: heading;
   min-width: 0;
 }
 
@@ -848,6 +1157,12 @@ button:disabled {
   font-size: 0.95rem;
 }
 
+/* Section labels look the same in single and collection settings. */
+.format-group h3.setting-label {
+  margin-bottom: 0.35rem;
+  font-size: 1.05rem;
+}
+
 .collection-preview li {
   display: flex;
   gap: 0.6rem;
@@ -861,6 +1176,58 @@ button:disabled {
   /* --color-text-muted is 4.31:1 on the tinted row (below AA for normal
      text); --color-text is >=12:1 in both themes. */
   color: var(--color-text);
+}
+
+/* Selectable items form the same ruled table as the quality rows. Many can be
+   chosen at once, so the checkbox alone marks the choice (no orange fill). */
+.collection-preview ul:has(> .collection-item) {
+  gap: 0;
+}
+
+.collection-preview li.collection-item {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-width: 0 1px 1px;
+  border-bottom-color: var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface-raised);
+}
+
+.collection-preview li.collection-item:first-child {
+  border-top-width: 1px;
+  border-top-left-radius: var(--radius-control);
+  border-top-right-radius: var(--radius-control);
+}
+
+.collection-preview li.collection-item:last-child {
+  border-bottom-color: var(--color-border-strong);
+  border-bottom-left-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
+}
+
+@media (hover: hover) {
+  .collection-preview li.collection-item:hover:not(:has(input:disabled)) {
+    background: var(--color-surface-tint);
+  }
+}
+
+/* A row that cannot be chosen reads muted; its reason stays written out. */
+.collection-item:has(input:disabled) .format-option {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.collection-item:has(input:disabled) .item-position {
+  color: inherit;
+}
+
+/* The grid aligns text baselines; the mark sits centred on the first line.
+   Inputs have their own font, so it takes the row's for `1lh` to be that
+   line's height. */
+.analysis-result .collection-item input[type="checkbox"] {
+  font: inherit;
+  align-self: start;
+  margin-top: calc((1lh - 16px) / 2);
 }
 
 .format-item {
@@ -904,10 +1271,6 @@ button:disabled {
   cursor: pointer;
 }
 
-.format-option input[type="radio"] {
-  accent-color: var(--color-accent-ui);
-}
-
 /* Single-video quality rows: only the "Up to" prefix is de-emphasised; the
    secondary size facts keep normal text colour on the tinted row. */
 .quality-prefix {
@@ -935,8 +1298,12 @@ button:disabled {
   vertical-align: 0.1em;
 }
 
+/* Center sizes within the trailing badge column. */
 .quality-detail {
-  font-size: 0.875rem;
+  margin-left: auto;
+  min-width: 5.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
   color: var(--color-text);
 }
 
@@ -946,14 +1313,15 @@ button:disabled {
   flex-direction: column;
 }
 
-/* Collapsed summary drawn as the selected quality row (orange, filled dot);
+/* Collapsed summary drawn as the selected quality row (orange, filled square);
    it is text, not a control: the radios appear only when expanded. */
 .audio-source-current {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: 0.35rem 0.6rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius-control);
   background: var(--color-accent);
   color: var(--color-ink-950);
@@ -962,23 +1330,12 @@ button:disabled {
 
 .audio-source-current::before {
   content: "";
-  flex: none;
-  width: 0.8rem;
-  height: 0.8rem;
-  border: 2px solid var(--color-ink-950);
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--color-ink-950) 0 38%, transparent 42%);
-}
-
-/* Change / Hide sources: the list's last row, like `More qualities`. */
-.audio-source-toggle {
-  margin-top: 0.2rem;
 }
 
 .audio-source-options {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 0;
 }
 
 .audio-source-options[hidden] {
@@ -992,20 +1349,44 @@ button:disabled {
   min-width: 0;
 }
 
-.audio-source-codec legend {
-  margin-bottom: 0.2rem;
-  padding: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
 /* Container is secondary information next to bitrate and size; like
    .quality-detail it keeps normal text colour on the tinted row. */
-.audio-source-container {
+.audio-source-container,
+.audio-source-size {
   font-size: 0.8rem;
+}
+
+.audio-source-container {
   color: var(--color-text);
+}
+
+/* Codec, bitrate and size may break between each other, so none is cut off in
+   a narrow row; the container keeps its place at the row's end. */
+.audio-source .format-item.quality-item {
+  flex-wrap: nowrap;
+}
+
+.audio-source .format-item .format-option {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.audio-source .format-item .format-label {
+  min-width: 0;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.audio-source-part {
+  white-space: nowrap;
+}
+
+/* Wide columns hold rows at one height: at this size even three lines of facts
+   (codec, bitrate, size) fit it, with a fine or a coarse pointer. */
+@media (min-width: 64rem) {
+  .audio-source .format-item .format-label {
+    font-size: 0.8rem;
+  }
 }
 
 .quality-item:has(input:checked) .audio-source-container {
@@ -1064,10 +1445,9 @@ button:disabled {
   margin: 0 0 0.35rem;
   padding: 0;
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  line-height: 1.2;
   color: var(--color-text);
 }
 
@@ -1084,11 +1464,9 @@ button:disabled {
 
 .setting-select {
   width: 100%;
-  min-height: 2.4rem;
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-raised);
+  /* The frame adds a 1px line above and below. */
+  height: calc(var(--control-height) - 2px);
+  padding: 0 2.2rem 0 0.75rem;
   color: var(--color-text);
   font-family: inherit;
   font-size: 1rem;
@@ -1113,8 +1491,48 @@ button:disabled {
   cursor: pointer;
 }
 
-.setting-check input {
-  accent-color: var(--color-accent-ui);
+/* Every checkbox: the radio's square mark with a tick on an accent fill. Still
+   the native input. The tick is two gradient strokes, because Firefox draws no
+   pseudo-elements on inputs. */
+input[type="checkbox"] {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 0.45rem 0 0;
+  padding: 0;
+  color: inherit;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  vertical-align: -0.15em;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--color-accent-ui);
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        var(--color-ink-950) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      1px 5px / 4px 4px no-repeat,
+    linear-gradient(
+        to bottom right,
+        transparent calc(50% - 1px),
+        var(--color-ink-950) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      4px 2px / 7px 7px no-repeat,
+    var(--color-accent-ui);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .segmented {
@@ -1126,33 +1544,36 @@ button:disabled {
 }
 
 .segmented-option {
+  --edge: var(--color-border-strong);
+  --fill: linear-gradient(
+    color-mix(in srgb, var(--color-border) 45%, var(--color-surface-tint)),
+    var(--color-surface-tint)
+  );
   position: relative;
   flex: 1 1 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.4rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface-tint);
+  min-height: var(--control-height);
+  padding: 0.3rem 0.75rem;
   font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight: 800;
+  font-size: 1.2rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   cursor: pointer;
 }
 
 .segmented-option + .segmented-option {
-  border-left-width: 0;
+  margin-left: -1px;
 }
 
 /* :first/last-of-type, not -child: the fieldset's hidden legend comes first. */
-.segmented-option:first-of-type {
+.segmented .segmented-option:first-of-type {
   border-radius: var(--radius-control) 0 0 var(--radius-control);
 }
 
-.segmented-option:last-of-type {
+.segmented .segmented-option:last-of-type {
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
@@ -1166,15 +1587,24 @@ button:disabled {
   cursor: inherit;
 }
 
+/* Like the navigation tabs: only the half that can be chosen lights up. */
+@media (hover: hover) {
+  .segmented-option:hover:not(:has(input:checked, input:disabled)) {
+    --fill: color-mix(in srgb, var(--color-border) 75%, var(--color-surface-tint));
+  }
+}
+
 .segmented-option:has(input:checked) {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  --edge: var(--color-accent);
+  --fill: linear-gradient(var(--color-accent-top), var(--color-accent));
+  z-index: 1;
   color: var(--color-ink-950);
 }
 
 .segmented-option:has(input:focus-visible) {
-  box-shadow: var(--focus-ring);
-  z-index: 1;
+  outline: 2px solid var(--color-accent-ui);
+  outline-offset: 2px;
+  z-index: 2;
 }
 
 .segmented-option:has(input:disabled) {
@@ -1196,55 +1626,131 @@ button:disabled {
   padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.2rem;
+  gap: 0;
 }
 
-/* `More qualities` (a .button-toggle) under the one-column list; the list
-   grows downward, never sideways. */
-/* `More qualities` as the last row of the quality list: same size and
-   alignment as a quality row, with ▾ / ▴ where the radio would be. */
-.quality-toggle {
+/* Section label with its list's disclosure (`Lower`, `Change`)
+   at the right edge; the list itself holds choices only. */
+.setting-heading {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 0.35rem 0.6rem;
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-control);
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  margin-bottom: 0.35rem;
+}
+
+.format-group .setting-heading h3.setting-label {
+  margin-bottom: 0;
+}
+
+.heading-toggle {
+  padding: 0;
+  border: 0;
   background: transparent;
-  color: var(--color-text);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
 }
 
-.quality-toggle:hover:not(:disabled) {
-  background: var(--color-surface-tint);
+@media (hover: hover) {
+  .heading-toggle:hover:not(:disabled) {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
 }
 
-/* Same footprint as the radio input so labels line up with the rows above. */
-.quality-toggle-marker {
-  flex: none;
-  width: 1rem;
-  text-align: center;
-}
-
-
+/* One table of ruled rows. Each row draws its sides and lower line; the first
+   row of the whole table also draws the top. Only the table's outer corners
+   are rounded. */
 .quality-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: var(--space-2);
-  padding: 0.35rem 0.6rem;
-  border-radius: var(--radius-control);
-  background: var(--color-surface-tint);
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-bottom-color: var(--color-border);
+  border-top-width: 0;
+  border-radius: 0;
+  background: var(--color-surface-raised);
+  font-size: 1.05rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.quality-item input[type="radio"] {
-  accent-color: var(--color-accent-ui);
+/* The table's first and last row. Codec groups continue one audio table, so a
+   group's own first and last rows do not count. :where() keeps the selected
+   row's colours stronger. */
+.quality-item:where(
+    .format-group > .quality-grid > :first-child,
+    .quality-fieldset > .quality-grid > :first-child,
+    .audio-source-options > :first-child,
+    .audio-source-options > .audio-source-codec:first-child li:first-child
+  ) {
+  border-top-width: 1px;
+  border-top-left-radius: var(--radius-control);
+  border-top-right-radius: var(--radius-control);
+}
+
+.quality-item:where(
+    .format-group > .quality-grid > :last-child,
+    .quality-fieldset > .quality-grid > :last-child,
+    .audio-source-options > :last-child,
+    .audio-source-options > .audio-source-codec:last-child li:last-child
+  ) {
+  border-bottom-color: var(--color-border-strong);
+  border-bottom-left-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
+}
+
+@media (hover: hover) {
+  .quality-item:hover {
+    background: var(--color-surface-tint);
+  }
+}
+
+/* Square radio mark in the row's text colour; the chosen one holds a smaller
+   solid square (never a tick, which would read as a multiple choice). Straight
+   sides stay sharp at every screen scale. */
+.quality-item input[type="radio"],
+.audio-source-current::before {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 0.45rem 0 0;
+  padding: 3px;
+  color: inherit;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+}
+
+/* Dark on orange looks smaller than light on navy at the same size, so the
+   chosen mark is 1px larger; its margins keep the row and label in place. */
+.quality-item input[type="radio"]:checked,
+.audio-source-current::before {
+  width: 17px;
+  height: 17px;
+  margin: -0.5px calc(0.45rem - 0.5px) -0.5px -0.5px;
+  background: currentColor content-box;
+}
+
+/* The whole card selects: the label stretches over its row, size and padding
+   included, while those facts stay outside the input's accessible name. */
+.format-item.quality-item,
+.collection-item {
+  position: relative;
+  /* Moving the mouse while clicking must not select text. */
+  user-select: none;
+}
+
+.format-item.quality-item > .format-option::after,
+.collection-item > .format-option::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 /* Radio and label stay on one line; a narrow column drops the grid to one
@@ -1257,17 +1763,10 @@ button:disabled {
 
 /* Selected row: the accent/ink-950 checked pair in both themes. */
 .quality-item:has(input:checked) {
+  border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-ink-950);
   font-weight: 700;
-}
-
-.quality-item:has(input:checked) .quality-detail {
-  color: var(--color-ink-950);
-}
-
-.quality-item:has(input:checked) input[type="radio"] {
-  accent-color: var(--color-ink-950);
 }
 
 /* The global accent outline vanishes on the orange selected row: draw the
@@ -1290,9 +1789,6 @@ button:disabled {
 .job-progress {
   margin-top: var(--space-6);
   padding: var(--space-4);
-  border: var(--border-default);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-raised);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1395,12 +1891,11 @@ button:disabled {
 }
 
 /* Standard disclosure toggle (UI_DIRECTION §5): the quiet button with a
-   short uppercase label and a ▾ / ▴ marker. Used by More qualities, Change
-   source and Activity. */
+   short uppercase label and a ▾ / ▴ marker. Used by Activity. */
 .button-toggle {
   align-self: flex-start;
   padding: 0.3rem 0.7rem;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1447,14 +1942,52 @@ button:disabled {
 /* Queue                                                               */
 /* ------------------------------------------------------------------ */
 
-/* Compact rows reuse the job panel grammar; only existing tokens. */
+/* Both panels use the result panel's frame and header ("Reference III frames");
+   only existing tokens. They are not steps, so there is no number plate and the
+   title starts at the frame. */
 .queue-section {
   margin-top: var(--space-6);
 }
 
-.queue-section h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.05rem;
+.queue-section > .result-panel-header {
+  padding-left: var(--space-4);
+}
+
+.queue-section > .result-panel-body {
+  gap: var(--space-3);
+}
+
+.queue-loading {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Clear History: its own bar, apart from the list. Checkbox and first action
+   row share a line; counts, errors and their actions go on lines below. */
+.queue-clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  position: relative;
+}
+
+.queue-clear > .form-actions {
+  flex-wrap: wrap;
+}
+
+.queue-clear > .job-result {
+  flex: 1 1 100%;
+}
+
+/* The empty live region is out of flow, so it adds no line or gap, but stays in
+   the accessibility tree. */
+.queue-clear > [role="status"]:empty {
+  position: absolute;
 }
 
 .queue-list {
@@ -1466,14 +1999,35 @@ button:disabled {
   gap: var(--space-2);
 }
 
+/* The left edge is a status strip in the badge's colour. It is decorative (the
+   badge carries the text). Being a border, the edge survives forced colours,
+   but its status colour does not. */
 .queue-row {
-  padding: var(--space-3);
+  --strip: var(--color-info);
+  padding: var(--space-2) var(--space-3);
   border: var(--border-default);
-  border-radius: var(--radius-panel);
+  border-left: 4px solid var(--strip);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   background: var(--color-surface-raised);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.queue-row-queued {
+  --strip: var(--color-status-neutral);
+}
+
+.queue-row-completed {
+  --strip: var(--color-success);
+}
+
+.queue-row-failed {
+  --strip: var(--color-danger);
+}
+
+.queue-row-cancelled {
+  --strip: var(--color-warning);
 }
 
 .queue-row-summary {
@@ -1499,14 +2053,20 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Active titles and History leads grow alike, so both lists place the status
+   badge the same way. */
+.queue-row-main > .queue-row-title,
+.queue-row-lead {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 /* History: number and title stay side by side; the title wraps in the
    remaining width, so a long title never pushes the number onto its own line. */
 .queue-row-lead {
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
-  flex: 1 1 12rem;
-  min-width: 0;
 }
 
 .queue-row-lead .queue-row-title {
@@ -1547,7 +2107,54 @@ button:disabled {
 }
 
 .queue-load-more {
-  margin-top: var(--space-3);
+  align-self: flex-start;
+}
+
+/* Wide screens: one line per job. The fixed tracks line status, progress or
+   date/source and actions up across rows; the title takes the rest and wraps.
+   Errors get their own full-width line below. */
+@media (min-width: 64rem) {
+  .queue-row-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8rem 19rem 16rem;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .queue-row-main {
+    display: contents;
+  }
+
+  .queue-row-main > :first-child {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .queue-row-main > .badge-status {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
+
+  .queue-row-summary > .queue-row-meta,
+  .queue-row-summary > .job-progress-meta {
+    grid-area: 1 / 3;
+  }
+
+  .queue-row-actions {
+    grid-area: 1 / 4;
+    justify-content: flex-end;
+  }
+
+  .queue-row-summary > .job-result {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones: less frame padding leaves the rows their width. */
+@media (max-width: 48rem) {
+  .queue-section > .result-panel-body {
+    padding: var(--space-2);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1639,9 +2246,11 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-.library-item-select:hover:not(:disabled) {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-tint);
+@media (hover: hover) {
+  .library-item-select:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-tint);
+  }
 }
 
 .library-item-select[aria-pressed="true"] {
@@ -1883,6 +2492,310 @@ button:disabled {
 }
 
 /* ------------------------------------------------------------------ */
+/* Reference III frames (UI_DIRECTION §4)                              */
+/* ------------------------------------------------------------------ */
+
+/* Every cut-corner box is drawn by two layers behind its content: ::before is
+   the edge colour, ::after the fill, 1px smaller. The inner cut is
+   (2 - sqrt 2) = 0.59px shorter, which keeps the line 1px thick on the 45 degree
+   corners too. The box itself is never clipped, so focus outlines stay whole.
+   Per element: --edge, --fill, --cut, and --cut-tl/tr/br/bl for one corner. */
+.analyze-form,
+.result-panel,
+.job-progress,
+.analyze-form-controls,
+.result-panel-body {
+  /* Set on every box, so the outer frame's corners are not inherited. */
+  --cut-tl: var(--cut);
+  --cut-tr: var(--cut);
+  --cut-br: var(--cut);
+  --cut-bl: var(--cut);
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+}
+
+.analyze-form::before,
+.result-panel::before,
+.job-progress::before,
+.analyze-form-controls::before,
+.result-panel-body::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -2;
+  background: var(--edge);
+  /* The polygons overshoot the straight sides by 1px along the same 45 degree
+     lines: clip-path only cuts corners, and the pixel-snapped box draws the
+     straight edges, so they line up at any screen scale. */
+  clip-path: polygon(
+    calc(var(--cut-tl) + 1px) -1px,
+    calc(100% - var(--cut-tr) - 1px) -1px,
+    calc(100% + 1px) calc(var(--cut-tr) + 1px),
+    calc(100% + 1px) calc(100% - var(--cut-br) - 1px),
+    calc(100% - var(--cut-br) - 1px) calc(100% + 1px),
+    calc(var(--cut-bl) + 1px) calc(100% + 1px),
+    -1px calc(100% - var(--cut-bl) - 1px),
+    -1px calc(var(--cut-tl) + 1px)
+  );
+}
+
+.analyze-form::after,
+.result-panel::after,
+.job-progress::after,
+.analyze-form-controls::after,
+.result-panel-body::after {
+  --in-tl: max(0px, var(--cut-tl) - 0.59px);
+  --in-tr: max(0px, var(--cut-tr) - 0.59px);
+  --in-br: max(0px, var(--cut-br) - 0.59px);
+  --in-bl: max(0px, var(--cut-bl) - 0.59px);
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: polygon(
+    calc(var(--in-tl) + 1px) -1px,
+    calc(100% - var(--in-tr) - 1px) -1px,
+    calc(100% + 1px) calc(var(--in-tr) + 1px),
+    calc(100% + 1px) calc(100% - var(--in-br) - 1px),
+    calc(100% - var(--in-br) - 1px) calc(100% + 1px),
+    calc(var(--in-bl) + 1px) calc(100% + 1px),
+    -1px calc(100% - var(--in-bl) - 1px),
+    -1px calc(var(--in-tl) + 1px)
+  );
+}
+
+/* Controls keep a real border with a small radius: at this size it stays crisp
+   and even at every screen scale, which a drawn cut corner does not. */
+.control-frame,
+.segmented-option,
+.button-primary,
+.button-secondary,
+.button-quiet,
+.button-danger {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-control);
+  background: var(--fill);
+}
+
+/* Panel: an outer frame with a tinted rail, and the content frame inside. */
+.analyze-form,
+.result-panel,
+.job-progress {
+  --cut: 1rem;
+  --cut-tl: 0.5rem;
+  --edge: var(--color-border-strong);
+  --fill: var(--color-surface-tint);
+}
+
+.job-progress {
+  --fill: var(--color-surface-raised);
+}
+
+.analyze-form-controls,
+.result-panel-body {
+  --cut: 0.8rem;
+  --cut-tl: 0px;
+  --cut-tr: 0px;
+  --edge: var(--color-border);
+  --fill: var(--color-surface-raised);
+  margin: 0 5px 5px;
+}
+
+/* Header: number plate, title, then a brighter band as tall as the header. It
+   starts with a 45 degree edge after the title. */
+.analyze-form-header,
+.result-panel-header {
+  --plate-width: 4.4rem;
+  --band: 2.7rem;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-height: var(--band);
+  padding-left: calc(var(--plate-width) + var(--space-4));
+}
+
+/* The band ends on the content frame's right edge, so the rail runs on beside it
+   up to the panel's corner. Its lines share the content frame's colour; the
+   half pixel of blur keeps the 45 degree ones smooth. */
+.analyze-form-header::after,
+.result-panel-header::after {
+  --line: var(--color-border);
+  /* Parallel to the panel's 1rem corner, 5px further in. */
+  --corner: calc(1rem + 2.07px);
+  content: "";
+  flex: 1 1 0;
+  align-self: stretch;
+  margin-right: 5px;
+  background:
+    linear-gradient(
+      45deg,
+      var(--line) calc(var(--band) * 0.7071 + 0.75px),
+      transparent calc(var(--band) * 0.7071 + 1.25px)
+    ),
+    linear-gradient(
+      225deg,
+      var(--line) calc(var(--corner) * 0.7071 + 0.75px),
+      transparent calc(var(--corner) * 0.7071 + 1.25px)
+    ),
+    linear-gradient(var(--line), var(--line)) right / 1px 100% no-repeat,
+    linear-gradient(
+      color-mix(in srgb, var(--color-border) 75%, var(--color-surface-tint)),
+      color-mix(in srgb, var(--color-border) 35%, var(--color-surface-tint))
+    );
+  clip-path: polygon(
+    -1px -1px,
+    calc(100% - var(--corner) - 1px) -1px,
+    calc(100% + 1px) calc(var(--corner) + 1px),
+    calc(100% + 1px) calc(100% + 1px),
+    calc(var(--band) + 1px) calc(100% + 1px),
+    -1px calc(100% - var(--band) - 1px)
+  );
+}
+
+/* Phones: too little room beside this longer title for the 45 degree edge. */
+@media (max-width: 24rem) {
+  .result-panel-header::after {
+    display: none;
+  }
+}
+
+.analyze-form-heading {
+  min-width: 0;
+  align-self: center;
+}
+
+.analyze-form-header h2,
+.result-panel-title {
+  min-width: 0;
+  margin: 0;
+  align-self: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+/* The numbered plate sits on the panel's own corner, with a tail running down
+   the frame. Decorative (aria-hidden); accent/ink-950 is a checked pair. */
+.analyze-form-step,
+.result-panel-step {
+  --tail: 0.4rem;
+  position: absolute;
+  z-index: 1;
+  top: -1px;
+  left: -1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Keep the number centered beside the same 45° cut as the header band. */
+  width: calc(var(--plate-width) + 0.65rem);
+  height: calc(100% + 1px + var(--tail));
+  padding-right: calc(var(--band) / 2);
+  padding-bottom: var(--tail);
+  background: var(--color-accent);
+  color: var(--color-ink-950);
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  clip-path: polygon(
+    0.5rem 0,
+    calc(100% - var(--band)) 0,
+    100% calc(100% - var(--tail)),
+    var(--tail) calc(100% - var(--tail)),
+    0 100%,
+    0 0.5rem
+  );
+}
+
+/* Native inputs and selects keep their behaviour inside a drawn frame. */
+.control-frame {
+  --edge: var(--color-border-strong);
+  --fill: var(--color-surface-raised);
+  display: block;
+}
+
+.control-frame > input,
+.control-frame > select {
+  display: block;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Focus colours the visible frame itself, so there is one shape with one corner
+   radius. The field's own outline stays, transparent, because forced colours
+   make it visible again. */
+.control-frame:has(> :focus-visible) {
+  --edge: var(--color-accent-ui);
+  box-shadow: 0 0 0 1px var(--color-accent-ui);
+}
+
+.control-frame > :focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
+/* Solid arrow: two gradients meeting at the tip, so it follows the token. */
+.control-frame > select {
+  appearance: none;
+  background:
+    linear-gradient(to top right, transparent 50%, var(--color-text) 51%) right 1.25rem center /
+      0.45rem 0.45rem no-repeat,
+    linear-gradient(to top left, transparent 50%, var(--color-text) 51%) right 0.8rem center /
+      0.45rem 0.45rem no-repeat;
+  cursor: pointer;
+}
+
+.control-frame > select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.control-frame > select option {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+/* Forced colours drop our fills and gradients: give the chosen and active
+   states back through native marks, underline and outline. */
+@media (forced-colors: active) {
+  .quality-item input[type="radio"],
+  .quality-item input[type="radio"]:checked,
+  input[type="checkbox"],
+  input[type="checkbox"]:checked {
+    appearance: auto;
+    background: none;
+  }
+
+  /* The native control already dims itself. */
+  input[type="checkbox"]:disabled {
+    opacity: 1;
+  }
+
+  .control-frame > select {
+    appearance: auto;
+    background: Field;
+  }
+
+  .app-nav a.active {
+    text-decoration: underline;
+  }
+
+  .segmented-option:has(input:checked):not(:has(input:focus-visible)) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Reduced motion (UI_DIRECTION §6)                                    */
 /* ------------------------------------------------------------------ */
 
@@ -1896,10 +2809,71 @@ button:disabled {
 /* Responsive (UI_DIRECTION §6, PRODUCT_SPEC §34)                      */
 /* ------------------------------------------------------------------ */
 
+@media (max-width: 64rem) {
+  /* The status stays beside the logo; the tabs take the second line. */
+  .app-nav {
+    flex: 1 1 100%;
+    order: 1;
+  }
+}
+
 @media (max-width: 48rem) {
   .app-header {
-    gap: 0.4rem 1rem;
-    padding: 0.6rem 0.85rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem 0.5rem;
+    padding: 0.6rem;
+  }
+
+  .brand {
+    gap: 0.3rem;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 0.35rem;
+  }
+
+  .brand-logo {
+    width: 11rem;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  /* Four equal flat tabs, icon above label, instead of slanted ones. */
+  .app-nav {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    align-items: stretch;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .app-nav a {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    height: auto;
+    min-height: 3.4rem;
+    padding: 0.35rem 0.2rem;
+    font-size: 0.9rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .app-nav a + a {
+    margin-left: 0;
+  }
+
+  .app-nav a::before,
+  .app-nav a::after,
+  .brand::before {
+    clip-path: none;
+  }
+
+  .app-nav a::after {
+    inset: 1px;
   }
 
   .app-main {
@@ -1907,8 +2881,7 @@ button:disabled {
   }
 
   /* 16px+ inputs avoid mobile focus zoom */
-  .field input,
-  .field select {
+  .field input {
     font-size: 16px;
   }
 
@@ -1916,6 +2889,18 @@ button:disabled {
      controls (PRODUCT_SPEC §34: phone is a first-class target). */
   .analyze-form-controls {
     grid-template-columns: 1fr;
+  }
+
+  .analyze-form .analyze-form-header h2,
+  .result-panel .result-panel-title {
+    font-size: 1.2rem;
+  }
+
+  .analyze-form-header,
+  .result-panel-header {
+    --plate-width: 3.6rem;
+    gap: var(--space-2);
+    padding-left: calc(var(--plate-width) + var(--space-3));
   }
 
   .analyze-form-controls .form-actions .button-primary {
@@ -1928,6 +2913,12 @@ button:disabled {
 }
 
 @media (pointer: coarse) {
+  /* A framed field keeps a 44px input inside its 1px lines. */
+  :root {
+    --field-height: 46px;
+    --control-height: 46px;
+  }
+
   .app-nav a {
     min-height: 44px;
   }
@@ -1948,21 +2939,13 @@ button:disabled {
   }
 
   .field input,
-  .field select,
   .setting-select {
     font-size: 16px;
     min-height: 44px;
   }
 
-  .segmented-option,
   .quality-item,
-  .quality-toggle,
   .setting-check {
-    min-height: 44px;
-  }
-
-  /* Outranks `.analyze-form-controls .button-primary` (2.6rem) above. */
-  .analyze-form-controls .button-primary {
     min-height: 44px;
   }
 }
@@ -1980,11 +2963,6 @@ button:disabled {
     line-height: 1.4;
   }
 
-  .analyze-form-header,
-  .result-panel-header {
-    padding-block: var(--space-2);
-  }
-
   .analyze-form-controls {
     padding: var(--space-3) var(--space-4);
   }
@@ -1997,7 +2975,7 @@ button:disabled {
     margin-top: var(--space-4);
   }
 
-  .app-main:has(> .new-download-page) {
+  .app-main:has(> .new-download-page:not([hidden])) {
     padding-top: var(--space-4);
   }
 }

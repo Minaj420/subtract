@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { NormalizedAnalysis } from "../../api/analysis";
 import type {
   CollectionMode,
@@ -9,9 +9,11 @@ import type {
 import { DownloadIcon } from "../../components/DownloadIcon";
 import { formatDuration } from "./format";
 import { platformIconUrl } from "./platforms";
+import { activateChoiceOnClick } from "./choiceClick";
 import { CollectionSelection } from "./CollectionSelection";
 import { AudioSourceSelect } from "./AudioSourceSelect";
 import { OutputProfileSelect } from "./OutputProfileSelect";
+import { revealRow } from "./revealRow";
 import { splitVideoQualityOptions, type VideoQualityOption } from "./videoQuality";
 
 /** Plex destination state computed by the page from the backend settings. */
@@ -37,7 +39,7 @@ interface AnalysisResultProps {
   onSelectVideoQuality: (key: string) => void;
   /** Snapshot-scoped collection selection; empty for single media. */
   selectedCollectionItemIds: readonly string[];
-  /** Explicit collection-level mode; null until the user chooses one. */
+  /** Collection-level mode; null only for a legacy read-only preview. */
   collectionMode: CollectionMode | null;
   /** Effective single-item Audio / Video mode; null for collections. */
   singleMode: OutputMediaKind | null;
@@ -107,18 +109,42 @@ export function AnalysisResult({
   onToggleGroupAlbumFolder,
   onDownload,
 }: AnalysisResultProps) {
-  // `More qualities` is scoped to one analysis snapshot and starts closed.
+  // The `Lower` qualities disclosure is scoped to one analysis snapshot and starts closed.
   const [moreQualitiesFor, setMoreQualitiesFor] = useState<string | null>(null);
   const moreQualitiesOpen = moreQualitiesFor === result.analysis_id;
-  const { extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
-  const extraKeys = new Set(extraQualities.map((option) => option.key));
-  // The selected row always stays visible, even when it is an extra row.
-  const visibleQualityOptions = moreQualitiesOpen
-    ? videoQualityOptions
-    : videoQualityOptions.filter(
-        (option) => !extraKeys.has(option.key) || option.key === selectedVideoQualityKey,
-      );
+  // A cover that failed to load; its badges fall back to the title's meta row.
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(null);
+  const thumbnailUrl =
+    result.thumbnail_url && result.thumbnail_url !== failedThumbnailUrl
+      ? result.thumbnail_url
+      : null;
+  const { primary: primaryQualities, extra: extraQualities } = splitVideoQualityOptions(videoQualityOptions);
+  const selectedExtra = extraQualities.find((option) => option.key === selectedVideoQualityKey);
+  // The closed list keeps its row count: a selected lower row takes the last place.
+  const closedQualities = selectedExtra
+    ? [...primaryQualities.slice(0, -1), selectedExtra]
+    : primaryQualities;
+  const visibleQualityOptions = moreQualitiesOpen ? videoQualityOptions : closedQualities;
   const hiddenQualityCount = videoQualityOptions.length - visibleQualityOptions.length;
+  const qualityListRef = useRef<HTMLUListElement>(null);
+  // Index of the first row the closed list did not show, fixed when it opens:
+  // a later choice in the open list must not move it.
+  const revealIndexRef = useRef(0);
+  const toggleMoreQualities = () => {
+    if (!moreQualitiesOpen) {
+      revealIndexRef.current = videoQualityOptions.findIndex(
+        (option) => !closedQualities.includes(option),
+      );
+    }
+    setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id);
+  };
+  // On wide screens the open list scrolls in place, so `Lower` brings the
+  // rows it revealed into view.
+  useEffect(() => {
+    const list = qualityListRef.current;
+    const row = list?.children[revealIndexRef.current];
+    if (moreQualitiesOpen && list && row instanceof HTMLElement) list.scrollTop = row.offsetTop;
+  }, [moreQualitiesOpen]);
   const duration = formatDuration(result.duration_seconds);
   const platformIcon = platformIconUrl(result.detected_platform);
   const audioFormats = result.formats.filter((format) => format.kind === "audio_only");
@@ -133,32 +159,47 @@ export function AnalysisResult({
     ? collectionMode != null && selectedCollectionItemIds.length > 0
     : selectedVariantId != null;
 
+  const sourceBadges = (
+    <>
+      <span className="badge badge-platform">
+        {platformIcon != null && (
+          <img className="platform-icon" src={platformIcon} alt="" aria-hidden="true" />
+        )}
+        {result.detected_platform_label}
+      </span>
+      {isCollection && <span className="badge">Playlist</span>}
+      {duration && <span className="badge">{duration}</span>}
+    </>
+  );
+
   const destinationLabelId = "destination-select-label";
   const destinationGroup = (
     <div className="setting-field" role="group" aria-labelledby={destinationLabelId}>
       <label id={destinationLabelId} htmlFor="destination-select" className="setting-label">
         Save to
       </label>
-      <select
-        id="destination-select"
-        className="setting-select"
-        value={destination}
-        disabled={selectionPending}
-        onChange={(event) => onSelectDestination(event.target.value as JobDestination)}
-      >
-        <option value="app_library">App Library</option>
-        {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
-          const option = destinationOptions[target];
-          return (
-            <option key={target} value={target} disabled={!option.available}>
-              {`${label} · ${option.serverSelectable ? kindHint : "Not available — see Settings"}`}
-            </option>
-          );
-        })}
-        <option value="this_device" disabled>
-          This device (coming later)
-        </option>
-      </select>
+      <span className="control-frame">
+        <select
+          id="destination-select"
+          className="setting-select"
+          value={destination}
+          disabled={selectionPending}
+          onChange={(event) => onSelectDestination(event.target.value as JobDestination)}
+        >
+          <option value="app_library">App Library</option>
+          {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
+            const option = destinationOptions[target];
+            return (
+              <option key={target} value={target} disabled={!option.available}>
+                {`${label} · ${option.serverSelectable ? kindHint : "Not available — see Settings"}`}
+              </option>
+            );
+          })}
+          <option value="this_device" disabled>
+            This device (coming later)
+          </option>
+        </select>
+      </span>
       {destination !== "app_library" && (
         <label className="setting-check">
           <input
@@ -214,35 +255,29 @@ export function AnalysisResult({
             Media Preview &amp; Output
           </h2>
         </header>
-        <div className="result-panel-body result-layout">
+        <div className="result-panel-body result-layout" onClick={activateChoiceOnClick}>
           <section className="result-preview" aria-label="Media Preview">
             <header className="result-header">
-              {result.thumbnail_url && (
-                <img
-                  className="result-thumb"
-                  src={result.thumbnail_url}
-                  alt=""
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                  }}
-                />
-              )}
               <div className="result-heading">
                 <h3>{result.title ?? "Unknown title"}</h3>
-                <div className="result-meta">
-                  <span className="badge badge-platform">
-                    {platformIcon != null && (
-                      <img className="platform-icon" src={platformIcon} alt="" aria-hidden="true" />
-                    )}
-                    {result.detected_platform_label}
-                  </span>
-                  <span className="badge">
-                    {result.content_type === "collection" ? "Playlist" : "Single item"}
-                  </span>
-                  {result.uploader && <span className="meta-item">{result.uploader}</span>}
-                  {duration && <span className="meta-item">{duration}</span>}
-                </div>
+                {(thumbnailUrl == null || result.uploader) && (
+                  <div className="result-meta">
+                    {thumbnailUrl == null && sourceBadges}
+                    {result.uploader && <span className="meta-item">{result.uploader}</span>}
+                  </div>
+                )}
               </div>
+              {thumbnailUrl != null && (
+                <div className="result-artwork">
+                  <img
+                    className="result-thumb"
+                    src={thumbnailUrl}
+                    alt=""
+                    onError={() => setFailedThumbnailUrl(thumbnailUrl)}
+                  />
+                  <div className="result-artwork-badges">{sourceBadges}</div>
+                </div>
+              )}
             </header>
 
             {collection != null &&
@@ -288,7 +323,7 @@ export function AnalysisResult({
             {hasSelectableWindow && collection != null ? (
               <section className="format-group result-settings">
                 <div className="result-column">
-                  <h3 className="setting-label">Collection output</h3>
+                  <h3 className="visually-hidden">Collection output</h3>
                   <fieldset className="segmented mode-group">
                     <legend className="visually-hidden">Audio / Video</legend>
                     <label className="segmented-option">
@@ -326,10 +361,8 @@ export function AnalysisResult({
                     />
                   )}
                   <p className="muted-note">
-                    One output format applies to the whole collection. Original
-                    keeps the best native result each item's own source offers, so
-                    containers and codecs may differ between items. Source video
-                    quality is never upgraded or upscaled.
+                    Applies to every item. With Original, file types may differ
+                    between items.
                   </p>
                   {destinationGroup}
                   {downloadAction}
@@ -350,7 +383,7 @@ export function AnalysisResult({
                 </div>
               </div>
             ) : (
-              <div className="result-settings">
+              <div className="result-settings result-settings-single">
                 <div className="result-column">
                   <fieldset className="segmented mode-group">
                     <legend className="visually-hidden">Audio / Video</legend>
@@ -391,8 +424,34 @@ export function AnalysisResult({
                       role="group"
                       aria-labelledby="video-formats-heading"
                     >
-                      <h3 id="video-formats-heading" className="setting-label">Video formats</h3>
-                      <ul className="quality-grid" id="video-quality-list">
+                      <div className="setting-heading">
+                        <h3 id="video-formats-heading" className="setting-label">Video formats</h3>
+                        {extraQualities.length > 0 && (
+                          <button
+                            type="button"
+                            className="heading-toggle"
+                            aria-expanded={moreQualitiesOpen}
+                            aria-controls="video-quality-list"
+                            onClick={toggleMoreQualities}
+                          >
+                            {moreQualitiesOpen ? "Less" : "Lower"}{" "}
+                            <span className="visually-hidden">
+                              {moreQualitiesOpen ? "(hide lower qualities)" : "qualities"}
+                            </span>
+                            <span aria-hidden="true">
+                              {!moreQualitiesOpen && hiddenQualityCount > 0
+                                ? ` [${hiddenQualityCount}]`
+                                : ""}
+                              {moreQualitiesOpen ? " ▴" : " ▾"}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                      <ul
+                        className={`quality-grid${moreQualitiesOpen ? " choice-scroll" : ""}`}
+                        id="video-quality-list"
+                        ref={qualityListRef}
+                      >
                         {visibleQualityOptions.map((option) => {
                           const checked = selectedVideoQualityKey === option.key;
                           const sizeId = `quality-${option.key}-size`;
@@ -406,7 +465,10 @@ export function AnalysisResult({
                                   checked={checked}
                                   disabled={selectionPending}
                                   aria-describedby={option.fileSize != null ? sizeId : undefined}
-                                  onChange={() => onSelectVideoQuality(option.key)}
+                                  onChange={(event) => {
+                                    onSelectVideoQuality(option.key);
+                                    revealRow(qualityListRef.current, event.currentTarget.closest("li"));
+                                  }}
                                 />
                                 <span className="format-label">
                                   {option.labelPrefix && (
@@ -430,34 +492,11 @@ export function AnalysisResult({
                                 </span>
                               </label>
                               {option.fileSize != null && (
-                                <span className="quality-detail" id={sizeId}>{option.fileSize}</span>
+                                <span className="badge quality-detail" id={sizeId}>{option.fileSize}</span>
                               )}
                             </li>
                           );
                         })}
-                        {extraQualities.length > 0 && (
-                          <li className="quality-toggle-row">
-                            <button
-                              type="button"
-                              className="quality-toggle"
-                              aria-expanded={moreQualitiesOpen}
-                              aria-controls="video-quality-list"
-                              onClick={() =>
-                                setMoreQualitiesFor(moreQualitiesOpen ? null : result.analysis_id)
-                              }
-                            >
-                              <span className="quality-toggle-marker" aria-hidden="true">
-                                {moreQualitiesOpen ? "▴" : "▾"}
-                              </span>
-                              {moreQualitiesOpen ? "Fewer qualities" : "More qualities"}
-                              {!moreQualitiesOpen && hiddenQualityCount > 0 && (
-                                <span className="quality-toggle-count" aria-hidden="true">
-                                  {` (${hiddenQualityCount})`}
-                                </span>
-                              )}
-                            </button>
-                          </li>
-                        )}
                       </ul>
                     </section>
                   )}

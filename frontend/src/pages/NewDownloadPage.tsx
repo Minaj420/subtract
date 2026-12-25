@@ -28,10 +28,12 @@ import {
   type ActivityLoadStatus,
 } from "../features/new-download/activity";
 import { JobProgress } from "../features/new-download/JobProgress";
+import { isAudioPlatform } from "../features/new-download/platforms";
 import type { ItemsLoadStatus } from "../features/new-download/CollectionProgress";
 import {
   BEST_VIDEO_QUALITY_KEY,
   buildVideoQualityOptions,
+  qualityBadge,
 } from "../features/new-download/videoQuality";
 import {
   COLLECTION_VIDEO_CEILINGS,
@@ -52,22 +54,19 @@ interface CollectionSelectionState {
   analysisId: string;
   /** Snapshot-scoped backend item ids in the snapshot's source order. */
   selectedItemIds: string[];
-  /**
-   * Explicit user choice, except for a selectable YouTube Music collection,
-   * which starts on Audio (PRODUCT_SPEC §6); other collections have no default.
-   */
+  /** Starts on the source's default (PRODUCT_SPEC §6); null only for a legacy preview. */
   mode: CollectionMode | null;
-  /** True while `mode` is the YouTube Music default, not yet chosen by the user. */
+  /** True while `mode` is still that default, not yet chosen by the user. */
   modeIsDefault: boolean;
 }
 
 /**
  * A new analysis snapshot starts from a clean selection: analyzed, selectable
  * items are selected by default within the backend cap (PRODUCT_SPEC §10).
- * The mode is an explicit choice, except that a selectable YouTube Music
- * collection starts on Audio even when its children are videos (PRODUCT_SPEC
- * §6; the backend-detected platform is the only signal). Old item ids and the
- * old mode are never reused across snapshots.
+ * Flat children carry no stream data, so the backend-detected platform is the
+ * only mode signal (PRODUCT_SPEC §6): audio platforms start on Audio, even a
+ * YouTube Music list made of videos, and every other source on Video. Old item
+ * ids and the old mode are never reused across snapshots.
  */
 function defaultCollectionSelection(
   result: NormalizedAnalysis,
@@ -77,17 +76,20 @@ function defaultCollectionSelection(
   }
   const collection = result.collection;
   const cap = Math.max(0, collection.selected_item_limit);
-  const audioDefault =
-    result.detected_platform === "youtube_music" &&
-    collection.selection_scope === "analysis_window";
+  const defaultMode: CollectionMode | null =
+    collection.selection_scope !== "analysis_window"
+      ? null
+      : isAudioPlatform(result.detected_platform)
+        ? "audio"
+        : "video";
   return {
     analysisId: result.analysis_id,
     selectedItemIds: collection.items
       .filter((item) => item.selectable)
       .slice(0, cap)
       .map((item) => item.item_id),
-    mode: audioDefault ? "audio" : null,
-    modeIsDefault: audioDefault,
+    mode: defaultMode,
+    modeIsDefault: defaultMode != null,
   };
 }
 
@@ -97,7 +99,7 @@ function snapshotTime(job: Job): string {
   return new Date(job.updated_at).toISOString().slice(0, 19) + fraction.padEnd(9, "0");
 }
 
-export function NewDownloadPage() {
+export function NewDownloadPage({ hidden = false }: { hidden?: boolean }) {
   const [url, setUrl] = useState("");
   // `quality` is the video quality row key (separate radio identity, since two
   // rows may share one variant); null for an audio variant.
@@ -339,8 +341,8 @@ export function NewDownloadPage() {
   const collectionSnapshotMatches = activeCollectionSelection != null;
 
   // Output kind follows the backend rule: audio_only -> audio, video_only /
-  // muxed -> video; collections follow the explicit mode. Legacy previews,
-  // an unchosen mode or a missing single variant offer no output choice.
+  // muxed -> video; collections follow their mode. Legacy previews or a
+  // missing single variant offer no output choice.
   const singleVariantKind = (variantId: string | null): OutputMediaKind | null =>
     variantId == null ? null : variantKindOf(variantId);
   const outputKind: OutputMediaKind | null =
@@ -602,7 +604,7 @@ export function NewDownloadPage() {
     }
     // The first explicit mode keeps the remembered values (applied only where
     // valid for it); a later mode change resets them like any other choice.
-    // Leaving a YouTube Music default is the first explicit choice: only a
+    // Leaving the default mode is the first explicit choice: only a
     // profile that was really applied (live or remembered) is dropped.
     if (previousMode != null && mode !== previousMode) {
       const rememberedProfile = rememberedValue.outputProfile;
@@ -879,8 +881,9 @@ export function NewDownloadPage() {
     retryPending.current = true;
     const previousFloor = retryFloor.current;
     retryFloor.current = snapshotTime(current);
+    let pending: Job | null = null;
     if (current.job_type === "collection") {
-      const pending = { ...current, items: null };
+      pending = { ...current, items: null };
       trackedJob.current = pending;
       setJob(pending);
       setItemsLoadStatus("loading");
@@ -916,7 +919,16 @@ export function NewDownloadPage() {
         acceptSnapshot(fresh, true);
         void refreshActivity();
       } catch {
-        if (stillTracked()) retryFloor.current = previousFloor;
+        if (!stillTracked()) return;
+        retryFloor.current = previousFloor;
+        // Nothing newer arrived, e.g. the job was cleared on the Queue page:
+        // show the last-known items, marked as not current, instead of loading
+        // forever.
+        if (pending != null && trackedJob.current === pending) {
+          trackedJob.current = current;
+          setJob(current);
+          setItemsLoadStatus("error");
+        }
       }
     } finally {
       if (stillTracked()) {
@@ -934,7 +946,7 @@ export function NewDownloadPage() {
   const videoCeilingControl = (
     <>
       <fieldset className="quality-fieldset">
-        <legend className="setting-label">Video quality</legend>
+        <legend className="setting-label">Video formats</legend>
         <div className="quality-grid">
           <label className="quality-item format-option">
             <input
@@ -957,22 +969,28 @@ export function NewDownloadPage() {
                 disabled={analyze.isPending || createJob.isPending}
                 onChange={() => handleSelectVideoCeiling(ceiling)}
               />
-              {`Up to ${ceiling}p`}
+              <span className="format-label">
+                {`${ceiling}p`}
+                {qualityBadge(ceiling) != null && (
+                  <>
+                    {" "}
+                    <sup className="quality-badge">{qualityBadge(ceiling)}</sup>
+                  </>
+                )}
+              </span>
             </label>
           ))}
         </div>
       </fieldset>
       <p className="muted-note">
-        A limit prefers each item's best source whose shorter side fits it
-        (Up to 1080p covers 1920×1080 and vertical 1080×1920). If an item has no
-        source within the limit, its Best Available source is used instead.
-        Video is never resized; the output format is chosen separately.
+        Each item uses its best source up to this size, or its Best Available
+        source if none fits. Video is never upscaled.
       </p>
     </>
   );
 
   return (
-    <section className="new-download-page">
+    <section className="new-download-page" hidden={hidden}>
       <h1 className="visually-hidden">New Download</h1>
       <AnalyzeForm
         url={url}

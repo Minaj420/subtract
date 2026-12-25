@@ -13,6 +13,7 @@ still carries a real raw yt-dlp ``format_id`` for job execution.
 
 import hashlib
 import re
+from collections.abc import Callable
 from datetime import date
 from math import isfinite
 from typing import Any
@@ -536,8 +537,120 @@ def _ensure_unique_variant_ids(formats: list[NormalizedFormat]) -> None:
         seen.add(entry_format.variant_id)
 
 
+_PictureKey = tuple[int, int, int, str | None, str | None]
+
+
+def _is_premium(entry: dict[str, Any]) -> bool:
+    note = entry.get("format_note")
+    return isinstance(note, str) and "premium" in note.lower()
+
+
+def _picture_key(
+    entry: dict[str, Any], entry_format: NormalizedFormat
+) -> _PictureKey | None:
+    """Exact picture identity of a raw video stream; ``None`` when unprovable."""
+    width, height, fps = entry.get("width"), entry.get("height"), entry.get("fps")
+    if not (
+        _usable_source_number("width", width)
+        and _usable_source_number("height", height)
+        and _usable_source_number("fps", fps)
+    ):
+        return None
+    dynamic_range = entry.get("dynamic_range")
+    if dynamic_range is not None and not isinstance(dynamic_range, str):
+        return None
+    return (
+        int(entry["width"]),
+        int(entry["height"]),
+        round(entry["fps"]),
+        entry_format.video_codec,
+        dynamic_range,
+    )
+
+
+def _https_picture_sizes(
+    parsed: list[tuple[float, NormalizedFormat]],
+    sources: dict[int, dict[str, Any]],
+) -> dict[_PictureKey, set[int]]:
+    """Exact sizes of the direct HTTP(S) video-only streams, per picture."""
+    sizes: dict[_PictureKey, set[int]] = {}
+    for _, entry_format in parsed:
+        entry = sources[id(entry_format)]
+        size = entry.get("filesize")
+        if (
+            entry_format.kind is not MediaFormatKind.VIDEO_ONLY
+            or entry.get("protocol") not in ("http", "https")
+            or not _usable_source_number("filesize", size)
+            or _is_premium(entry)
+        ):
+            continue
+        key = _picture_key(entry, entry_format)
+        exact = entry_format.filesize_bytes
+        if key is not None and exact:
+            sizes.setdefault(key, set()).add(exact)
+    return sizes
+
+
+def _is_sizeless_hls_video(entry_format: NormalizedFormat, entry: dict[str, Any]) -> bool:
+    protocol = entry.get("protocol")
+    return (
+        entry_format.kind is MediaFormatKind.VIDEO_ONLY
+        and isinstance(protocol, str)
+        and protocol.startswith("m3u8")
+        and entry_format.filesize_bytes is None
+        and entry_format.filesize_approx_bytes is None
+    )
+
+
+def sizeless_hls_urls(
+    raw_formats: object, formats: list[NormalizedFormat]
+) -> dict[str, str]:
+    """Playlist URL by ``format_id`` of the chosen HLS videos still without a size.
+
+    An id that does not name exactly one raw stream is skipped. The URLs are
+    signed: they must not be logged, stored or returned.
+    """
+    if not isinstance(raw_formats, list):
+        return {}
+    urls: dict[str, str] = {}
+    for entry_format in formats:
+        entries = [
+            entry
+            for entry in raw_formats
+            if isinstance(entry, dict) and entry.get("format_id") == entry_format.format_id
+        ]
+        if len(entries) != 1 or not _is_sizeless_hls_video(entry_format, entries[0]):
+            continue
+        url = _optional_str(entries[0].get("url"))
+        if url is not None:
+            urls[entry_format.format_id] = url
+    return urls
+
+
+def _with_counterpart_size(
+    entry_format: NormalizedFormat,
+    entry: dict[str, Any],
+    sizes: dict[_PictureKey, set[int]],
+) -> NormalizedFormat:
+    """Approximate size for a sizeless HLS stream (PRODUCT_SPEC.md §9).
+
+    Borrowed only from direct streams with the same picture, and only when
+    they agree on one size; never derived from bitrate and duration.
+    """
+    if not _is_sizeless_hls_video(entry_format, entry) or _is_premium(entry):
+        return entry_format
+    key = _picture_key(entry, entry_format)
+    candidates = sizes.get(key, set()) if key is not None else set()
+    if len(candidates) != 1:
+        return entry_format
+    return entry_format.model_copy(
+        update={"filesize_approx_bytes": next(iter(candidates))}
+    )
+
+
 def _deduplicate(
     parsed: list[tuple[float, NormalizedFormat]],
+    estimate_size: Callable[[NormalizedFormat], NormalizedFormat],
 ) -> list[NormalizedFormat]:
     audio_by_identity: dict[
         tuple[str | None, str | None, int], list[tuple[float, NormalizedFormat]]
@@ -585,6 +698,9 @@ def _deduplicate(
             item[1].format_id,
         ),
     )
+
+    # Sizes are filled only now, so they never influence selection or order.
+    representatives = [(score, estimate_size(chosen)) for score, chosen in representatives]
 
     # Assign public ids from the lossless identities after bucket selection;
     # ``video-best`` is reserved for the Best Available clone.
@@ -684,11 +800,17 @@ def normalize_formats(raw_formats: object) -> list[NormalizedFormat]:
     if not isinstance(raw_formats, list):
         return []
     parsed: list[tuple[float, NormalizedFormat]] = []
+    sources: dict[int, dict[str, Any]] = {}
     for entry in raw_formats:
         entry_format = _parse_format(entry)
         if entry_format is not None and isinstance(entry, dict):
             parsed.append((_entry_score(entry), entry_format))
-    return _deduplicate(parsed)
+            sources[id(entry_format)] = entry
+    sizes = _https_picture_sizes(parsed, sources)
+    return _deduplicate(
+        parsed,
+        lambda chosen: _with_counterpart_size(chosen, sources[id(chosen)], sizes),
+    )
 
 
 def best_audio_format(raw_formats: object) -> NormalizedFormat | None:
@@ -851,6 +973,24 @@ def _first_thumbnail(raw_info: dict[str, Any]) -> str | None:
     return None
 
 
+def _collection_thumbnail(
+    raw_info: dict[str, Any], collection: CollectionInfo | None
+) -> str | None:
+    """The collection's own cover, else the first selectable item's thumbnail.
+
+    Generated lists such as a YouTube Mix have no cover of their own.
+    Unselectable items are skipped: deleted or private ones may only carry a
+    generic placeholder picture.
+    """
+    own = _first_thumbnail(raw_info)
+    if own is not None or collection is None:
+        return own
+    for entry, item in zip(raw_info["entries"], collection.items, strict=False):
+        if item.selectable and (thumbnail := _first_thumbnail(entry)) is not None:
+            return thumbnail
+    return None
+
+
 def _metadata_text(value: object) -> str | None:
     """Stripped non-empty source string; over-long values are dropped, never cut.
 
@@ -961,6 +1101,9 @@ def build_normalized_analysis(
     detected = detect_platform(raw_info, original_url)
     is_collection = raw_info.get("_type") == "playlist"
     title = _optional_str(raw_info.get("title"))
+    collection = (
+        normalize_collection(raw_info, analysis_id=analysis_id) if is_collection else None
+    )
 
     return NormalizedAnalysis(
         analysis_id=analysis_id,
@@ -975,12 +1118,10 @@ def build_normalized_analysis(
         or _optional_str(raw_info.get("channel"))
         or _optional_str(raw_info.get("uploader_id")),
         duration_seconds=_optional_number(raw_info.get("duration")),
-        thumbnail_url=_first_thumbnail(raw_info),
+        thumbnail_url=_collection_thumbnail(raw_info, collection),
         content_type="collection" if is_collection else "single",
         formats=[] if is_collection else normalize_single_formats(raw_info.get("formats")),
-        collection=(
-            normalize_collection(raw_info, analysis_id=analysis_id) if is_collection else None
-        ),
+        collection=collection,
         source_metadata=None if is_collection else normalize_source_metadata(raw_info),
         platform_hint=platform_hint,
         platform_mismatch=has_platform_mismatch(platform_hint, detected),

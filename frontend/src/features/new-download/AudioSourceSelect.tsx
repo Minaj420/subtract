@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import type { NormalizedFormat } from "../../api/analysis";
 import { BEST_AUDIO_VARIANT_ID } from "../../api/analysis";
+import { revealRow } from "./revealRow";
 import { fileSizeLabel } from "./videoQuality";
 
 /**
@@ -75,13 +77,43 @@ export function AudioSourceSelect({
   // including a legacy snapshot's first-listed fallback (PRODUCT_SPEC §8).
   const mode = selected == null ? null : isAutomatic ? "Automatic" : "Manual";
 
+  // On wide screens the open list scrolls in place; start at the chosen source.
+  const optionsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!expanded) return;
+    const checked = optionsRef.current?.querySelector("input:checked");
+    revealRow(optionsRef.current, checked?.closest<HTMLElement>(".quality-item"));
+  }, [expanded]);
+  const choose = (variantId: string, input: HTMLInputElement) => {
+    onSelectVariant(variantId);
+    revealRow(optionsRef.current, input.closest<HTMLElement>(".quality-item"));
+  };
+
   return (
     <section
       className="format-group audio-source"
       role="group"
       aria-labelledby="audio-source-heading"
     >
-      <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
+      <div className="setting-heading">
+        <h3 id="audio-source-heading" className="setting-label">Audio source</h3>
+        <button
+          type="button"
+          className="heading-toggle"
+          aria-expanded={expanded}
+          aria-controls="audio-source-options"
+          aria-describedby="audio-source-summary"
+          disabled={disabled}
+          onClick={onToggleExpanded}
+        >
+          {expanded ? "Hide" : "Change"}{" "}
+          <span className="visually-hidden">{expanded ? "sources" : "source"}</span>
+          <span aria-hidden="true">
+            {!expanded && hiddenSourceCount > 0 ? ` [${hiddenSourceCount}]` : ""}
+            {expanded ? " ▴" : " ▾"}
+          </span>
+        </button>
+      </div>
       {/* Collapsed, the selected source reads like the selected quality row
           of Video; expanded, the radios show the choice and this summary stays
           for assistive technology only (it still describes the toggle). */}
@@ -94,7 +126,12 @@ export function AudioSourceSelect({
           selected != null ? sourceSummary(selected) : "No source selected"
         }`}
       </p>
-      <div id="audio-source-options" className="audio-source-options" hidden={!expanded}>
+      <div
+        id="audio-source-options"
+        className="audio-source-options choice-scroll"
+        hidden={!expanded}
+        ref={optionsRef}
+      >
         {automatic != null && (
           <label className="format-option quality-item audio-source-auto">
             <input
@@ -103,20 +140,19 @@ export function AudioSourceSelect({
               value={BEST_AUDIO_VARIANT_ID}
               checked={isAutomatic}
               disabled={disabled}
-              onChange={() => onSelectVariant(BEST_AUDIO_VARIANT_ID)}
+              onChange={(event) => choose(BEST_AUDIO_VARIANT_ID, event.currentTarget)}
             />
             <span className="format-label">Automatic (Best Available)</span>
           </label>
         )}
         {groups.map((group) => (
           <fieldset key={group.codec} className="audio-source-codec">
-            <legend>{group.codec}</legend>
+            {/* Each row shows its codec, so the list keeps equal rows; the
+                group name stays for assistive technology. */}
+            <legend className="visually-hidden">{group.codec}</legend>
             <ul className="quality-grid">
               {group.formats.map((format) => {
                 const size = fileSizeLabel(format);
-                const name = [bitrateLabel(format) ?? "Unknown bitrate", size]
-                  .filter((part): part is string => part != null)
-                  .join(" · ");
                 const containerId = `audio-source-${format.variant_id}-container`;
                 return (
                   <li key={format.variant_id} className="format-item quality-item">
@@ -128,9 +164,21 @@ export function AudioSourceSelect({
                         checked={selectedVariantId === format.variant_id}
                         disabled={disabled}
                         aria-describedby={format.ext ? containerId : undefined}
-                        onChange={() => onSelectVariant(format.variant_id)}
+                        onChange={(event) => choose(format.variant_id, event.currentTarget)}
                       />
-                      <span className="format-label">{name}</span>
+                      <span className="format-label">
+                        <span className="audio-source-part" aria-hidden="true">{`${group.codec} ·`}</span>{" "}
+                        <span className="audio-source-part">
+                          {bitrateLabel(format) ?? "Unknown bitrate"}
+                          {size != null && " ·"}
+                        </span>
+                        {size != null && (
+                          <>
+                            {" "}
+                            <span className="audio-source-part audio-source-size">{size}</span>
+                          </>
+                        )}
+                      </span>
                     </label>
                     {format.ext && (
                       <span className="audio-source-container" id={containerId}>
@@ -144,25 +192,6 @@ export function AudioSourceSelect({
           </fieldset>
         ))}
       </div>
-      <button
-        type="button"
-        className="quality-toggle audio-source-toggle"
-        aria-expanded={expanded}
-        aria-controls="audio-source-options"
-        aria-describedby="audio-source-summary"
-        disabled={disabled}
-        onClick={onToggleExpanded}
-      >
-        <span className="quality-toggle-marker" aria-hidden="true">
-          {expanded ? "▴" : "▾"}
-        </span>
-        {expanded ? "Hide sources" : "Change source"}
-        {!expanded && hiddenSourceCount > 0 && (
-          <span className="quality-toggle-count" aria-hidden="true">
-            {` (${hiddenSourceCount})`}
-          </span>
-        )}
-      </button>
     </section>
   );
 }

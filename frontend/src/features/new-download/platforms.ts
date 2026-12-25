@@ -50,6 +50,14 @@ export function platformIconUrl(value: string): string | null {
     : null;
 }
 
+// Sources whose items are audio: their collections start on Audio
+// (PRODUCT_SPEC §6).
+const AUDIO_PLATFORMS: readonly string[] = ["youtube_music", "soundcloud", "bandcamp"];
+
+export function isAudioPlatform(value: string): boolean {
+  return AUDIO_PLATFORMS.includes(value);
+}
+
 // Conservative explicit allowlist of exact hostnames for History rows. No
 // suffix/wildcard matching (Bandcamp artist subdomains are not listed) and no
 // generic fallback: anything not listed here gets no badge.

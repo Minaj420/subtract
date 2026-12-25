@@ -62,7 +62,7 @@ export function QueueJobRow({
   const platformIcon = platform != null ? platformIconUrl(platform) : null;
 
   return (
-    <li className="queue-row" aria-label={job.title}>
+    <li className={`queue-row queue-row-${job.status}`} aria-label={job.title}>
       <div className="queue-row-summary">
         <div className="queue-row-main">
           {history

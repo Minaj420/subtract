@@ -1,5 +1,6 @@
 """Analysis orchestration: validate → probe → normalize → persist."""
 
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 from uuid import uuid4
@@ -11,7 +12,7 @@ from app.domain.analysis import AnalysisError, AnalysisErrorCode, NormalizedAnal
 from app.integrations.ytdlp import YtDlpError, YtDlpFailureKind
 from app.models.analysis import AnalysisSession
 from app.repositories import analyses
-from app.services.analysis_normalizer import build_normalized_analysis
+from app.services.analysis_normalizer import build_normalized_analysis, sizeless_hls_urls
 from app.utils.urls import validate_media_url
 
 ANALYSIS_SESSION_TTL = timedelta(hours=1)
@@ -37,12 +38,22 @@ class URLAnalyzer(Protocol):
     ) -> dict[str, Any]: ...
 
 
+class StreamSizeReader(Protocol):
+    """Boundary implemented by the HLS playlist size reader (and test fakes)."""
+
+    async def read_sizes(self, urls: Mapping[str, str]) -> dict[str, int]: ...
+
+
 class AnalysisService:
     def __init__(
-        self, analyzer: URLAnalyzer, session_factory: async_sessionmaker[AsyncSession]
+        self,
+        analyzer: URLAnalyzer,
+        session_factory: async_sessionmaker[AsyncSession],
+        stream_size_reader: StreamSizeReader | None = None,
     ) -> None:
         self._analyzer = analyzer
         self._session_factory = session_factory
+        self._stream_size_reader = stream_size_reader
 
     async def analyze(
         self,
@@ -66,6 +77,7 @@ class AnalysisService:
                     AnalysisErrorCode.MEDIA_UNAVAILABLE,
                     detail="Source returned metadata without usable formats",
                 )
+            normalized = await self._with_stream_sizes(normalized, raw_info)
         except AnalysisError as exc:
             exc.analysis_id = analysis_id
             await self._persist_failure(
@@ -111,6 +123,31 @@ class AnalysisService:
             normalized=normalized,
         )
         return normalized
+
+    async def _with_stream_sizes(
+        self, normalized: NormalizedAnalysis, raw_info: dict[str, Any]
+    ) -> NormalizedAnalysis:
+        """Fill still blank HLS video sizes; best effort, never fails the analysis."""
+        if self._stream_size_reader is None:
+            return normalized
+        try:
+            urls = sizeless_hls_urls(raw_info.get("formats"), normalized.formats)
+            if not urls:
+                return normalized
+            sizes = await self._stream_size_reader.read_sizes(urls)
+        except Exception:
+            # Not logged: the error text could carry a signed URL.
+            return normalized
+        return normalized.model_copy(
+            update={
+                "formats": [
+                    entry.model_copy(update={"filesize_approx_bytes": sizes[entry.format_id]})
+                    if entry.format_id in sizes
+                    else entry
+                    for entry in normalized.formats
+                ]
+            }
+        )
 
     async def get_session_record(
         self, analysis_id: str, owner_id: str
