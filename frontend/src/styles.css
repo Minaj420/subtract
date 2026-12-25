@@ -1722,14 +1722,56 @@ button:disabled {
 /* Queue                                                               */
 /* ------------------------------------------------------------------ */
 
-/* Compact rows reuse the job panel grammar; only existing tokens. */
+/* Both panels use the result panel's frame and header ("Reference III frames");
+   only existing tokens. They are not steps, so there is no number plate and the
+   title starts at the frame. */
 .queue-section {
   margin-top: var(--space-6);
 }
 
-.queue-section h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.05rem;
+.queue-section > .result-panel-header {
+  padding-left: var(--space-4);
+}
+
+.queue-section > .result-panel-body {
+  gap: var(--space-3);
+}
+
+.queue-loading {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Clear History: its own bar, apart from the list. Checkbox and first action
+   row share a line; counts, errors and their actions go on lines below. */
+.queue-clear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  position: relative;
+}
+
+.queue-clear input {
+  accent-color: var(--color-accent-ui);
+}
+
+.queue-clear > .form-actions {
+  flex-wrap: wrap;
+}
+
+.queue-clear > .job-result {
+  flex: 1 1 100%;
+}
+
+/* The empty live region is out of flow, so it adds no line or gap, but stays in
+   the accessibility tree. */
+.queue-clear > [role="status"]:empty {
+  position: absolute;
 }
 
 .queue-list {
@@ -1741,14 +1783,35 @@ button:disabled {
   gap: var(--space-2);
 }
 
+/* The left edge is a status strip in the badge's colour. It is decorative (the
+   badge carries the text). Being a border, the edge survives forced colours,
+   but its status colour does not. */
 .queue-row {
-  padding: var(--space-3);
+  --strip: var(--color-info);
+  padding: var(--space-2) var(--space-3);
   border: var(--border-default);
-  border-radius: var(--radius-panel);
+  border-left: 4px solid var(--strip);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
   background: var(--color-surface-raised);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+.queue-row-queued {
+  --strip: var(--color-status-neutral);
+}
+
+.queue-row-completed {
+  --strip: var(--color-success);
+}
+
+.queue-row-failed {
+  --strip: var(--color-danger);
+}
+
+.queue-row-cancelled {
+  --strip: var(--color-warning);
 }
 
 .queue-row-summary {
@@ -1774,14 +1837,20 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Active titles and History leads grow alike, so both lists place the status
+   badge the same way. */
+.queue-row-main > .queue-row-title,
+.queue-row-lead {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 /* History: number and title stay side by side; the title wraps in the
    remaining width, so a long title never pushes the number onto its own line. */
 .queue-row-lead {
   display: flex;
   align-items: baseline;
   gap: 0.4rem;
-  flex: 1 1 12rem;
-  min-width: 0;
 }
 
 .queue-row-lead .queue-row-title {
@@ -1822,7 +1891,54 @@ button:disabled {
 }
 
 .queue-load-more {
-  margin-top: var(--space-3);
+  align-self: flex-start;
+}
+
+/* Wide screens: one line per job. The fixed tracks line status, progress or
+   date/source and actions up across rows; the title takes the rest and wraps.
+   Errors get their own full-width line below. */
+@media (min-width: 64rem) {
+  .queue-row-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8rem 19rem 16rem;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .queue-row-main {
+    display: contents;
+  }
+
+  .queue-row-main > :first-child {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+
+  .queue-row-main > .badge-status {
+    grid-area: 1 / 2;
+    justify-self: start;
+  }
+
+  .queue-row-summary > .queue-row-meta,
+  .queue-row-summary > .job-progress-meta {
+    grid-area: 1 / 3;
+  }
+
+  .queue-row-actions {
+    grid-area: 1 / 4;
+    justify-content: flex-end;
+  }
+
+  .queue-row-summary > .job-result {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones: less frame padding leaves the rows their width. */
+@media (max-width: 48rem) {
+  .queue-section > .result-panel-body {
+    padding: var(--space-2);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -2193,15 +2309,18 @@ button:disabled {
   inset: -1px;
   z-index: -2;
   background: var(--edge);
+  /* The polygons overshoot the straight sides by 1px along the same 45 degree
+     lines: clip-path only cuts corners, and the pixel-snapped box draws the
+     straight edges, so they line up at any screen scale. */
   clip-path: polygon(
-    var(--cut-tl) 0,
-    calc(100% - var(--cut-tr)) 0,
-    100% var(--cut-tr),
-    100% calc(100% - var(--cut-br)),
-    calc(100% - var(--cut-br)) 100%,
-    var(--cut-bl) 100%,
-    0 calc(100% - var(--cut-bl)),
-    0 var(--cut-tl)
+    calc(var(--cut-tl) + 1px) -1px,
+    calc(100% - var(--cut-tr) - 1px) -1px,
+    calc(100% + 1px) calc(var(--cut-tr) + 1px),
+    calc(100% + 1px) calc(100% - var(--cut-br) - 1px),
+    calc(100% - var(--cut-br) - 1px) calc(100% + 1px),
+    calc(var(--cut-bl) + 1px) calc(100% + 1px),
+    -1px calc(100% - var(--cut-bl) - 1px),
+    -1px calc(var(--cut-tl) + 1px)
   );
 }
 
@@ -2220,14 +2339,14 @@ button:disabled {
   z-index: -1;
   background: var(--fill);
   clip-path: polygon(
-    var(--in-tl) 0,
-    calc(100% - var(--in-tr)) 0,
-    100% var(--in-tr),
-    100% calc(100% - var(--in-br)),
-    calc(100% - var(--in-br)) 100%,
-    var(--in-bl) 100%,
-    0 calc(100% - var(--in-bl)),
-    0 var(--in-tl)
+    calc(var(--in-tl) + 1px) -1px,
+    calc(100% - var(--in-tr) - 1px) -1px,
+    calc(100% + 1px) calc(var(--in-tr) + 1px),
+    calc(100% + 1px) calc(100% - var(--in-br) - 1px),
+    calc(100% - var(--in-br) - 1px) calc(100% + 1px),
+    calc(var(--in-bl) + 1px) calc(100% + 1px),
+    -1px calc(100% - var(--in-bl) - 1px),
+    -1px calc(var(--in-tl) + 1px)
   );
 }
 
@@ -2311,12 +2430,12 @@ button:disabled {
       color-mix(in srgb, var(--color-border) 35%, var(--color-surface-tint))
     );
   clip-path: polygon(
-    0 0,
-    calc(100% - var(--corner)) 0,
-    100% var(--corner),
-    100% 100%,
-    var(--band) 100%,
-    0 calc(100% - var(--band))
+    -1px -1px,
+    calc(100% - var(--corner) - 1px) -1px,
+    calc(100% + 1px) calc(var(--corner) + 1px),
+    calc(100% + 1px) calc(100% + 1px),
+    calc(var(--band) + 1px) calc(100% + 1px),
+    -1px calc(100% - var(--band) - 1px)
   );
 }
 

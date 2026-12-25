@@ -294,6 +294,15 @@ The responsive and accessibility rules of §6 apply unchanged. The reference
 image stays a style source only (see the style-source rule above): features
 shown in it that PRODUCT_SPEC does not approve are not added by this layout.
 
+### 4b. Queue page (UI-REFERENCE-III)
+
+`Active and queued` and `History` are two panels in the §4 frame, without number
+plates. Clear History sits in its own bar above the History list. On wide
+screens (from 64rem) each job summary is one line with status, progress or
+date/source and actions aligned across rows; below that the parts stack. Titles
+wrap in full and errors take their own line. A decorative strip on each row's
+left edge repeats the status badge's colour.
+
 ---
 
 ## 5. Buttons, inputs, status, progress

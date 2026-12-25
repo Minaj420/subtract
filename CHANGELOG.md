@@ -16,6 +16,7 @@
 - New Download keeps its link, analysis, choices and job panel when you switch to another page and come back. An analysis started there also continues. Reloading the page still clears them.
 - The app now follows the Reference III look: deep navy dark theme with brighter blue lines, slanted navigation tabs with icons, a bundled condensed heading font (no external font request) and wider pages. Panels have cut corners, controls keep small rounded ones, section numbers sit on the panel corner, and quality choices read as one ruled list. Phones show four equal navigation tabs.
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
+- The Queue page now matches the New Download look: `Active and queued` and `History` are framed panels, Clear History has its own bar, and each job row has a status colour on its left edge. On wide screens a job fits on one line; on phones its parts stack. Behaviour is unchanged.
 
 ## [0.2.0]
 

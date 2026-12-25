@@ -237,6 +237,20 @@ describe("QueuePage lists", () => {
   });
 });
 
+describe("QueuePage presentation markup", () => {
+  it("titles both unnumbered panels with h2 and marks each row with its status", async () => {
+    server.active = [job("a", { status: "downloading" })];
+    server.pages.set("", { jobs: [job("h", { status: "failed", error: retryable })], next_cursor: null });
+    await mount();
+    for (const [region, name] of [[activeRegion(), "Active and queued"], [historyRegion(), "History"]] as const) {
+      expect(region.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    }
+    expect(document.querySelector(".result-panel-step")).toBeNull();
+    expect(rowItem("Job a")).toHaveClass("queue-row-downloading");
+    expect(rowItem("Job h")).toHaveClass("queue-row-failed");
+  });
+});
+
 describe("QueuePage History row number, source and added time", () => {
   // Built from local-time components so the expectation holds in any machine timezone.
   const local = (year: number, month: number, day: number, hour: number, minute: number, second = 0) =>
