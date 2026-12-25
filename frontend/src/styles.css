@@ -1138,8 +1138,13 @@ button:disabled {
   vertical-align: 0.1em;
 }
 
+/* The size sits at the row's end, also when it wraps onto its own line, so
+   sizes line up under each other. */
 .quality-detail {
+  margin-left: auto;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   color: var(--color-text);
 }
 

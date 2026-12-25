@@ -48,11 +48,11 @@ describe("video quality row sizes", () => {
     ["exact + exact", { filesize_bytes: 10 * MiB }, { filesize_bytes: 2 * MiB }],
     ["approximate + exact", { filesize_approx_bytes: 10 * MiB }, { filesize_bytes: 2 * MiB }],
     ["exact + approximate", { filesize_bytes: 10 * MiB }, { filesize_approx_bytes: 2 * MiB }],
-  ])("sums picture and audio with ~ (%s)", (_name, video, sound) => {
+  ])("sums picture and audio without ~ (%s)", (_name, video, sound) => {
     // Separate Best row (different format_id) and the 1080p ceiling row.
     expect(sizes(best({ ...video, format_id: "other" }), format(video), audio(sound))).toEqual([
-      "~12.0 MiB",
-      "~12.0 MiB",
+      "12.0 MiB",
+      "12.0 MiB",
     ]);
   });
 
@@ -63,7 +63,7 @@ describe("video quality row sizes", () => {
         audio({ filesize_bytes: 2 * MiB }),
         audio({ variant_id: "audio-best", filesize_bytes: 5 * MiB }),
       ),
-    ).toEqual(["~12.0 MiB"]);
+    ).toEqual(["12.0 MiB"]);
   });
 
   it.each([
@@ -75,7 +75,7 @@ describe("video quality row sizes", () => {
 
   it.each([
     ["exact", { filesize_bytes: 10 * MiB }, "10.0 MiB"],
-    ["approximate", { filesize_approx_bytes: 10 * MiB }, "~10.0 MiB"],
+    ["approximate", { filesize_approx_bytes: 10 * MiB }, "10.0 MiB"],
   ])("keeps the own %s size without any audio-only stream", (_name, video, label) => {
     expect(sizes(best(video), format(video))).toEqual([label]);
   });
@@ -94,6 +94,6 @@ describe("video quality row sizes", () => {
       audio({ filesize_bytes: 2 * MiB }),
     ]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ isBest: true, fileSize: "~12.0 MiB" });
+    expect(rows[0]).toMatchObject({ isBest: true, fileSize: "12.0 MiB" });
   });
 });

@@ -252,7 +252,8 @@ independent cards.
 - Video quality is one column of rows (labels per PRODUCT_SPEC §9: plain `Xp`
   when exact, `Up to Xp` as a caution otherwise, `4K` / `HD` markers; Best
   Available merges into the top row, marked `Best`, when it is the same source
-  format). Single
+  format). A single-video row's size, without `~`, sits right-aligned at the
+  row end (approved user decision, UI-VIDEO-SIZE). Single
   video shows its four highest rows first; the rest sit behind a `Lower [n]`
   disclosure. On wide screens the open list scrolls inside the same four-row
   area, starting at the rows it revealed, and no row changes size; scrolling

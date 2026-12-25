@@ -1342,7 +1342,7 @@ describe("NewDownloadPage", () => {
     ]);
     // Secondary file size per concrete row (Best is the 1080p format: one merged row).
     // Video-only adds the merged audio (~95 MB + 4.1 MB); muxed keeps its own size.
-    expect(within(selection).getAllByText("~94.5 MiB")).toHaveLength(1);
+    expect(within(selection).getAllByText("94.5 MiB")).toHaveLength(1);
     expect(within(selection).getAllByText("28.6 MiB")).toHaveLength(1);
     // Low-level stream details never reach the primary video list.
     for (const radio of videoGroup) {
@@ -1833,14 +1833,14 @@ describe("NewDownloadPage", () => {
       expect(postedBodies(fetchMock)[0]).toMatchObject({ variant_id: "video-first" });
     });
 
-    it("shows an approximate size with ~, the same estimate on every ceiling a format represents", async () => {
+    it("shows an approximate size without ~, the same estimate on every ceiling a format represents", async () => {
       const best = { ...video("video-best", 1920, 1080), filesize_bytes: null, filesize_approx_bytes: 5_000_000 };
       const concrete = { ...video("video-1080", 1920, 1080), filesize_bytes: null, filesize_approx_bytes: 5_000_000 };
       const small = { ...video("video-480", 854, 480), filesize_bytes: 30_000_000, filesize_approx_bytes: null };
       await analyzeWith(resultWith(best, concrete, small));
       expect(videoRows()).toEqual(["Best Available", "1080p HD", "Up to 720p", "480p"]);
       // Best + 1080 use the approximate size; 720 and 480 both resolve to the 480 format.
-      expect(screen.getAllByText("~4.8 MiB")).toHaveLength(2);
+      expect(screen.getAllByText("4.8 MiB")).toHaveLength(2);
       expect(screen.getAllByText("28.6 MiB")).toHaveLength(2);
       // Size never leaks into the radio's accessible name.
       expect(quality("Up to 720p")).toHaveAccessibleDescription("28.6 MiB");

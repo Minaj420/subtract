@@ -32,7 +32,7 @@ export interface VideoQualityOption {
   variantId: string;
   /** Raw source format behind the row; only used to detect the Best merge. */
   formatId: string;
-  /** `~` total with the merged audio, else the representative's own size. */
+  /** Total with the merged audio, else the representative's own size. */
   fileSize: string | null;
 }
 
@@ -48,20 +48,20 @@ function positive(value: number | null): value is number {
 }
 
 /**
- * A video-only row downloads merged with `audio`, so it shows the `~` sum of
+ * A video-only row downloads merged with `audio`, so it shows the sum of
  * both sizes, or nothing when either is unknown. Without a companion (muxed,
- * or no audio-only stream) the format's own size is shown.
+ * or no audio-only stream) the format's own size is shown. Row sizes carry no
+ * `~` mark, whether exact or approximate (PRODUCT_SPEC §9).
  */
 function rowSizeLabel(
   format: NormalizedFormat,
   audio: NormalizedFormat | undefined,
 ): string | null {
-  if (format.kind !== "video_only" || audio == null) return fileSizeLabel(format);
   const videoBytes = format.filesize_bytes ?? format.filesize_approx_bytes;
+  if (format.kind !== "video_only" || audio == null) return formatFileSize(videoBytes);
   const audioBytes = audio.filesize_bytes ?? audio.filesize_approx_bytes;
   if (!positive(videoBytes) || !positive(audioBytes)) return null;
-  const total = formatFileSize(videoBytes + audioBytes);
-  return total ? `~${total}` : null;
+  return formatFileSize(videoBytes + audioBytes);
 }
 
 /**
