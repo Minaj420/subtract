@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
+import { NavIcon } from "../components/NavIcon";
 import { BackendStatus } from "../components/BackendStatus";
 import { StartupStorageWarning } from "../components/StartupStorageWarning";
 import { LibraryPage } from "../pages/LibraryPage";
@@ -31,11 +32,21 @@ export function App() {
             </div>
             <nav className="app-nav" aria-label="Primary">
               <NavLink to="/" end>
+                <NavIcon name="download" />
                 New Download
               </NavLink>
-              <NavLink to="/queue">Queue</NavLink>
-              <NavLink to="/library">Library</NavLink>
-              <NavLink to="/settings">Settings</NavLink>
+              <NavLink to="/queue">
+                <NavIcon name="queue" />
+                Queue
+              </NavLink>
+              <NavLink to="/library">
+                <NavIcon name="library" />
+                Library
+              </NavLink>
+              <NavLink to="/settings">
+                <NavIcon name="settings" />
+                Settings
+              </NavLink>
             </nav>
             <BackendStatus />
           </header>

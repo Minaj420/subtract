@@ -51,19 +51,21 @@ export function OutputProfileSelect({
       <label id={labelId} htmlFor={selectId} className="setting-label">
         Output format
       </label>
-      <select
-        id={selectId}
-        className="setting-select"
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value as OutputProfile)}
-      >
-        {outputProfilesFor(kind).map((profile) => (
-          <option key={profile} value={profile}>
-            {PROFILE_LABELS[kind][profile]}
-          </option>
-        ))}
-      </select>
+      <span className="control-frame">
+        <select
+          id={selectId}
+          className="setting-select"
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value as OutputProfile)}
+        >
+          {outputProfilesFor(kind).map((profile) => (
+            <option key={profile} value={profile}>
+              {PROFILE_LABELS[kind][profile]}
+            </option>
+          ))}
+        </select>
+      </span>
       {hint != null && <p className="setting-hint">{hint}</p>}
     </div>
   );

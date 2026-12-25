@@ -178,26 +178,28 @@ export function AnalysisResult({
       <label id={destinationLabelId} htmlFor="destination-select" className="setting-label">
         Save to
       </label>
-      <select
-        id="destination-select"
-        className="setting-select"
-        value={destination}
-        disabled={selectionPending}
-        onChange={(event) => onSelectDestination(event.target.value as JobDestination)}
-      >
-        <option value="app_library">App Library</option>
-        {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
-          const option = destinationOptions[target];
-          return (
-            <option key={target} value={target} disabled={!option.available}>
-              {`${label} · ${option.serverSelectable ? kindHint : "Not available — see Settings"}`}
-            </option>
-          );
-        })}
-        <option value="this_device" disabled>
-          This device (coming later)
-        </option>
-      </select>
+      <span className="control-frame">
+        <select
+          id="destination-select"
+          className="setting-select"
+          value={destination}
+          disabled={selectionPending}
+          onChange={(event) => onSelectDestination(event.target.value as JobDestination)}
+        >
+          <option value="app_library">App Library</option>
+          {PLEX_DESTINATIONS.map(({ target, label, kindHint }) => {
+            const option = destinationOptions[target];
+            return (
+              <option key={target} value={target} disabled={!option.available}>
+                {`${label} · ${option.serverSelectable ? kindHint : "Not available — see Settings"}`}
+              </option>
+            );
+          })}
+          <option value="this_device" disabled>
+            This device (coming later)
+          </option>
+        </select>
+      </span>
       {destination !== "app_library" && (
         <label className="setting-check">
           <input

@@ -3,6 +3,9 @@
 **Status:** Authoritative implementation guide for frontend visual work.
 
 **Current visual reference (III):** [Reference III](references/downloader%20reference%20III.png)
+and its dark twin, [Reference III, dark mode](references/downloader%20reference%20III%20-%20dark%20mode.png).
+They are one design in two themes: shapes and layout are shared, only colour
+tokens differ (approved user decision, UI-REFERENCE-III).
 
 **Original starting point (I):** [Reference I](references/downloader%20reference%20I.png)
 
@@ -22,8 +25,8 @@ character, cleaned up for modern usability:
 - Dark navy application shell, very light cool-blue working surfaces,
   controlled orange accent.
 - Tight, operational, information-first layout — not a marketing page.
-- Sharp, angular feel: small radii, hairline borders, flat fills.
-- Selected angular/clip-corner motifs on headers and accent blocks only.
+- Sharp, angular feel: cut corners, hairline borders, restrained gradients.
+- Angular, cut-corner motifs on panels, headers and navigation (Reference III).
 - Decorative technical motifs (hairlines, dot matrix, halftone/photo texture)
   confined to the shell, empty states, and branding spots.
 
@@ -49,6 +52,7 @@ WCAG AA for body text):
   /* semantic */
   --color-accent: #f66a0a;
   --color-accent-hover: #d95300;
+  --color-accent-top: #ff8a26;
   --color-info: #1769aa;
   --color-success: #237a57;
   --color-warning: #9a5b00;
@@ -63,13 +67,15 @@ WCAG AA for body text):
   --color-text-muted: #55758d;
   --color-on-status: #ffffff;
   --color-header-text: #f2f8fc;
-  --color-header-text-muted: #a9c1d3;
+  --color-header-line: #4d7ea8;
+  --color-header-tab: #1d4059;
+  --color-header-online: #6fe03a;
   --color-status-neutral: #55758d;
   --color-danger-text: #b42318;
 
   /* geometry + type */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: system-ui, -apple-system, "Arial Narrow", sans-serif;
+  --font-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --space-1: 0.25rem;  --space-2: 0.5rem;  --space-3: 0.75rem;
   --space-4: 1rem;     --space-6: 1.5rem;  --space-8: 2rem;
@@ -79,20 +85,26 @@ WCAG AA for body text):
   --focus-ring: 0 0 0 3px rgba(246, 106, 10, 0.35);
 }
 
-/* Dark mapping: token swap only; component CSS stays unchanged. */
+/* Dark mapping (Reference III, dark mode): token swap only; component CSS
+   stays unchanged. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-surface: #0f1a24;
-    --color-surface-raised: #16232f;
-    --color-surface-tint: #1b2c3a;
-    --color-border: #34506a;
-    --color-border-strong: #7492ab;
-    --color-text: #e6eef5;
-    --color-text-muted: #9fb6c7;
-    --color-header-text-muted: #8fabbf;
-    --color-status-neutral: #4a6379;
+    --color-ink-950: #04101d;
+    --color-ink-800: #143552;
+    --color-surface: #07172a;
+    --color-surface-raised: #0a2036;
+    --color-surface-tint: #15334d;
+    --color-border: #2f5f8c;
+    --color-border-strong: #7fa6cc;
+    --color-accent: #fd7f01;
+    --color-accent-top: #ff9c26;
+    --color-text: #f2f7fc;
+    --color-text-muted: #a3bede;
+    --color-header-line: #3f76a8;
+    --color-header-tab: #17344f;
+    --color-status-neutral: #4a6379; /* + --color-on-status text: 6.27:1 */
     --color-danger-text: #f2705e;
-    --color-accent-ui: #f66a0a;
+    --color-accent-ui: #fd8701;
     --color-progress-track: #24405c;
   }
 }
@@ -109,8 +121,8 @@ Rules:
 - Danger is a distinct red system, used for destructive actions and errors.
 - Tokens are defined for the light surface first. The dark theme is a
   **token-only swap** inside `@media (prefers-color-scheme: dark)` that
-  inherits every light token and overrides only surfaces, borders, and text
-  tokens; component CSS never changes between themes.
+  inherits every light token and overrides only colour tokens (surfaces,
+  borders, text, ink, header and accent); component CSS never changes between themes.
 
 ### Contrast rules
 
@@ -143,12 +155,15 @@ closed on a missing or non-hex token.
 ## 3. Typography
 
 - **No external web-font requests.** Fonts load only from the app itself.
-  System stacks remain for `--font-body`, `--font-display` and `--font-mono`.
+  System stacks remain for `--font-body` and `--font-mono`. Headings,
+  navigation and control labels use bundled Barlow Semi Condensed
+  (`--font-display`, 600/700, Latin + Latin Extended, OFL; approved user
+  decision, UI-REFERENCE-III).
   Media titles use bundled Roboto Bold (`--font-media-title`, Latin + Latin
   Extended, OFL) to match YouTube (approved user decision,
   UI-NEW-DOWNLOAD-LAYOUT). Further bundled fonts need a user decision.
-- Display/headings: condensed-feel system stack, uppercase or strongly
-  weighted section titles with letter-spacing; keep hierarchy from `h1`–`h3`
+- Display/headings: bundled Barlow Semi Condensed, uppercase or strongly
+  weighted section titles; keep hierarchy from `h1`–`h3`
   semantics.
 - Body: `--font-body`. **Desktop body text must stay in the 14–16px readable
   range.** Do not import the reference's tiny micro-label sizes.
@@ -169,11 +184,18 @@ closed on a missing or non-hex token.
 - **Primary navigation:** the four routes
   `New Download / Queue / Library / Settings` stay as router links
   (`react-router-dom` `NavLink`). Style them with the reference's angled-tab
-  language; active route gets the orange accent plus a text/weight cue.
+  language and a decorative icon; the active route is solid orange with dark
+  text and `aria-current`. Tab geometry follows Reference III (slant 0.85 of the
+  height, even 1px edges), except that all four tabs share one shape and there
+  are no hatch marks beside them (approved user decision). Phones show four
+  equal flat tabs, icon above label.
   Do not convert them to ARIA tabs — they are navigation, not in-page tabs.
-- **Panels:** `--radius-panel`, hairline border, minimal shadow, and a
-  distinct panel header strip (title + optional short subtitle).
-- **Numbered section plates (`01`, `02`, `03`):** allowed only where the
+- **Panels (approved user decision, UI-REFERENCE-III):** cut corners with an even
+  1px line, a tinted rail and an inner content frame. The header holds the title
+  and a brighter band that steps down after it at 45 degrees. New Download uses
+  this frame, the job panel only its outer cut-corner line; other pages follow.
+- **Numbered section plates (`01`, `02`, `03`)** sit on the panel's top left
+  corner with a tail down the frame. They are allowed only where the
   workflow is genuinely sequential within one screen (New Download flow).
   Never on unrelated panels.
 - **In-page tabs** (e.g. video/audio format groups) may use tab styling but
@@ -276,13 +298,14 @@ shown in it that PRODUCT_SPEC does not approve are not added by this layout.
 
 ## 5. Buttons, inputs, status, progress
 
-Buttons (single visual family, small radius `--radius-control`):
+Buttons (single visual family, `--radius-control`; cut corners belong to panels
+only, approved user decision):
 
-- `primary` — orange fill, dark text/ink contrast, for the one main action
+- `primary` — orange gradient fill, dark text/ink contrast, for the one main action
   per view (Analyze, Download).
 - `secondary` — cool-blue tinted/outline fill for supporting actions
   (Use detected platform, Open Library).
-- `quiet` — transparent/ghost for toggles like Activity disclosure.
+- `quiet` — panel-coloured fill with a steel border, for toggles like Activity disclosure.
 - Disclosure toggles show `▾` when closed and `▴` when open, the marker hidden
   from the accessible name. A toggle that extends a choice list is a
   plain muted text button at the right end of the section's label line, so the
@@ -304,8 +327,11 @@ Buttons (single visual family, small radius `--radius-control`):
 
 Inputs:
 
-- Light raised surface, 1px steel border, `--radius-control`, clear
+- Raised surface, 1px steel border, `--radius-control`, clear
   `:focus-visible`.
+- Quality and audio rows form one ruled table without gaps; the chosen row is
+  solid orange. The radio mark is a square with a smaller solid square when
+  chosen, never a tick (approved user decision).
 - **Form inputs keep a font size that avoids mobile focus zoom (16px on
   coarse pointers; never below 16px for `input`/`select` on mobile).**
 - Labels are always visible; placeholder is never the only label.
@@ -378,7 +404,6 @@ Library (PRODUCT_SPEC §20–21):
 
 Take the mood, not the artefacts. The following stay out of the product:
 
-- Aggressive clip-corners on every panel (reserve for headers/accent).
 - Low-contrast micro-text captions.
 - Photo collages, model photography, slogan blocks ("Good media travels
   further"), fake ad banners.
@@ -388,7 +413,7 @@ Take the mood, not the artefacts. The following stay out of the product:
 - Fake fixed format lists (4K/1080p/720p…) — real options come from the
   backend analysis.
 - Global always-on Activity stream; raw terminal-style output.
-- Scanlines, glow, bevels, and any texture that hurts readability.
+- Scanlines, glow, and any texture that hurts readability.
 
 ---
 
