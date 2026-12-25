@@ -167,6 +167,9 @@ closed on a missing or non-hex token.
   semantics.
 - Body: `--font-body`. **Desktop body text must stay in the 14–16px readable
   range.** Do not import the reference's tiny micro-label sizes.
+- Secondary, quiet and danger buttons use `--font-display` 600 in normal case;
+  the Activity toggle uses it at 700 and stays uppercase. Plain text toggles
+  keep the body face (UI-BOX-CONSISTENCY).
 - Numbers, timestamps, sizes, speeds: `--font-mono` with
   `font-variant-numeric: tabular-nums`.
 - Status is never colour-only; every status colour is paired with a text
@@ -235,6 +238,16 @@ independent cards.
   needs. On narrower wide windows the cover shrinks and Download follows it.
   Collections stay top-aligned, with Download directly under Save to, because
   their item list would drag it down the page.
+- **Shared heights (UI-BOX-CONSISTENCY):** URL field and Analyze use
+  `--field-height` (about 39px on wide fine-pointer screens), Audio / Video and
+  selects `--control-height` (about 36px); both are 46px on coarse pointers, so
+  a framed input stays 44px. Choice rows on wide screens and Download use
+  `--choice-row` (about 42px on wide fine-pointer screens).
+- **Ruled tables (UI-BOX-CONSISTENCY):** quality rows, audio rows and
+  collection items are tables without gaps: a strong 1px outer line, faint
+  lines between rows and `--radius-control` on the outer corners only. An open
+  scrolling list keeps those corners on its visible window. Collection items
+  tint on hover and are never filled orange when selected.
 - **Cover badges (approved user decision, UI-COVER-BADGES):** the source badge,
   then `Playlist` for collections, then the duration when known, sit on the
   cover's bottom-right corner as opaque badges. A single item has no type
@@ -329,6 +342,8 @@ only, approved user decision):
   its label.
 - `danger` — red system, reserved for destructive flows (Cancel is
   conservative; Delete File is destructive).
+- Hover colours apply only under `@media (hover: hover)`, for buttons, tabs,
+  toggles and rows alike (UI-BOX-CONSISTENCY).
 - All buttons: visible `:focus-visible` ring (`--focus-ring`), disabled at
   ≥ `opacity: 0.55` with `cursor: not-allowed`, min touch target 44px on
   coarse pointers.
@@ -344,6 +359,9 @@ Inputs:
 - Quality and audio rows form one ruled table without gaps; the chosen row is
   solid orange. The radio mark is a square with a smaller solid square when
   chosen, never a tick (approved user decision).
+- Checkboxes are native inputs with one shared mark: a 16px square with a 2px
+  line in the text colour and 2px corners; checked, an accent fill with a dark
+  tick. Forced colours use the native control (UI-BOX-CONSISTENCY).
 - **Form inputs keep a font size that avoids mobile focus zoom (16px on
   coarse pointers; never below 16px for `input`/`select` on mobile).**
 - Labels are always visible; placeholder is never the only label.

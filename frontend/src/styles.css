@@ -58,6 +58,11 @@
   --radius-panel: 6px;
   --border-default: 1px solid var(--color-border);
   --focus-ring: 0 0 0 3px rgba(246, 106, 10, 0.35);
+  /* Shared heights: URL field and Analyze; Audio / Video and selects; choice
+     rows and Download. */
+  --field-height: 2.8rem;
+  --control-height: 2.6rem;
+  --choice-row: 3rem;
 
   font-family: var(--font-body);
   color-scheme: light dark;
@@ -225,8 +230,12 @@ body {
   z-index: 1;
 }
 
-.app-nav a:hover::after {
-  background: var(--color-header-tab);
+/* Hover colours apply only where hover exists, so nothing stays lit after a
+   tap. */
+@media (hover: hover) {
+  .app-nav a:hover::after {
+    background: var(--color-header-tab);
+  }
 }
 
 .app-nav a.active {
@@ -329,8 +338,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.6em;
-  min-height: 2.6rem;
-  padding-inline: 1.5rem;
+  min-height: var(--field-height);
+  padding: 0 1.5rem;
+  line-height: 1;
   font-family: var(--font-display);
   font-size: 1.35rem;
   text-transform: uppercase;
@@ -352,8 +362,9 @@ body {
 
 .field input {
   width: 100%;
-  min-height: 2.6rem;
-  padding: 0.55rem 0.8rem;
+  /* The frame adds a 1px line above and below. */
+  height: calc(var(--field-height) - 2px);
+  padding: 0 0.8rem;
   color: var(--color-text);
   font-family: inherit;
   font-size: 1rem;
@@ -402,9 +413,20 @@ button:disabled {
   font-weight: 700;
 }
 
-.button-primary:hover:not(:disabled) {
-  --fill: var(--color-ink-950);
-  color: var(--color-accent);
+@media (hover: hover) {
+  .button-primary:hover:not(:disabled) {
+    --fill: var(--color-ink-950);
+    color: var(--color-accent);
+  }
+}
+
+/* secondary, quiet and danger share the display face, in normal case. */
+.button-secondary,
+.button-quiet,
+.button-danger {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 /* secondary — cool-blue tinted fill for supporting actions */
@@ -414,9 +436,11 @@ button:disabled {
   color: var(--color-text);
 }
 
-.button-secondary:hover:not(:disabled) {
-  --edge: var(--color-text-muted);
-  --fill: color-mix(in srgb, var(--color-border) 25%, var(--color-surface-tint));
+@media (hover: hover) {
+  .button-secondary:hover:not(:disabled) {
+    --edge: var(--color-text-muted);
+    --fill: color-mix(in srgb, var(--color-border) 25%, var(--color-surface-tint));
+  }
 }
 
 /* quiet — ghost fill for toggles (Activity disclosure) */
@@ -426,8 +450,10 @@ button:disabled {
   color: inherit;
 }
 
-.button-quiet:hover:not(:disabled) {
-  --fill: var(--color-surface-tint);
+@media (hover: hover) {
+  .button-quiet:hover:not(:disabled) {
+    --fill: var(--color-surface-tint);
+  }
 }
 
 /* danger — conservative red outline for destructive flows (Cancel) */
@@ -437,8 +463,10 @@ button:disabled {
   color: var(--color-danger-text);
 }
 
-.button-danger:hover:not(:disabled) {
-  --fill: color-mix(in srgb, var(--color-danger-text) 10%, var(--color-surface-raised));
+@media (hover: hover) {
+  .button-danger:hover:not(:disabled) {
+    --fill: color-mix(in srgb, var(--color-danger-text) 10%, var(--color-surface-raised));
+  }
 }
 
 .error-banner {
@@ -616,7 +644,9 @@ button:disabled {
   justify-content: center;
   gap: 0.5em;
   width: 100%;
-  min-height: 3rem;
+  min-height: var(--choice-row);
+  padding-block: 0;
+  line-height: 1;
   font-family: var(--font-display);
   font-size: 1.6rem;
   text-transform: uppercase;
@@ -653,10 +683,6 @@ button:disabled {
 
 .analysis-result .collection-item .format-option > .muted-note {
   grid-column: 3 / -1;
-}
-
-.collection-item input[type="checkbox"] {
-  accent-color: var(--color-accent-ui);
 }
 
 /* Preview metadata only (uploader in .result-meta): may wrap,
@@ -784,13 +810,11 @@ button:disabled {
   .result-layout {
     /* The cover column's largest share of the panel in narrower windows. */
     --cover-fraction: calc(1.476 / 3.476);
-    --mode-row: 2.4rem;
     --heading-row: 1.4rem;
     --heading-space: 0.35rem;
-    --choice-row: 3rem;
     --choice-gap: 0rem;
     --cover-height: calc(
-      var(--mode-row) + var(--space-3) + var(--heading-row) + var(--heading-space) +
+      var(--control-height) + var(--space-3) + var(--heading-row) + var(--heading-space) +
         4 * var(--choice-row) + 3 * var(--choice-gap)
     );
     --cover-track: min(
@@ -803,7 +827,6 @@ button:disabled {
      the wider cover track lets a 16:9 cover reach it at full page width. */
   @media (pointer: coarse) {
     .result-layout:has(.result-settings-single) {
-      --mode-row: 44px;
       --heading-row: 44px;
       --cover-fraction: calc(1.768 / 3.768);
     }
@@ -826,10 +849,6 @@ button:disabled {
        the image sits on the box's bottom-right corner, where the badges are. */
     object-fit: contain;
     object-position: right bottom;
-  }
-
-  .result-settings-single .segmented-option {
-    min-height: var(--mode-row);
   }
 
   .result-settings-single .setting-heading {
@@ -916,6 +935,40 @@ button:disabled {
 
   .result-settings-single .format-group .choice-scroll .quality-item {
     scroll-snap-align: start;
+    /* The window's frame below draws the sides and ends. */
+    border-width: 0 0 1px;
+    border-radius: 0;
+    padding-inline: calc(0.75rem + 1px);
+  }
+
+  /* The open window keeps the table's rounded frame whichever rows are in it:
+     an overlay draws the line, and its shadow, clipped to its own box, paints
+     the panel colour over the row corners outside the curve. The scrollbar
+     stays outside, beside it. */
+  .result-settings-single .format-group:has(.choice-scroll:not([hidden])) {
+    position: relative;
+  }
+
+  /* A fixed heading height tells the overlay where the window starts. */
+  .result-settings-single
+    .format-group:has(.choice-scroll:not([hidden]))
+    .setting-heading {
+    height: var(--heading-row);
+  }
+
+  .result-settings-single .format-group:has(.choice-scroll:not([hidden]))::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--heading-row) + var(--heading-space));
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--radius-control) var(--color-surface-raised);
+    clip-path: inset(0);
+    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1070,6 +1123,58 @@ button:disabled {
   color: var(--color-text);
 }
 
+/* Selectable items form the same ruled table as the quality rows. Many can be
+   chosen at once, so the checkbox alone marks the choice (no orange fill). */
+.collection-preview ul:has(> .collection-item) {
+  gap: 0;
+}
+
+.collection-preview li.collection-item {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-width: 0 1px 1px;
+  border-bottom-color: var(--color-border);
+  border-radius: 0;
+  background: var(--color-surface-raised);
+}
+
+.collection-preview li.collection-item:first-child {
+  border-top-width: 1px;
+  border-top-left-radius: var(--radius-control);
+  border-top-right-radius: var(--radius-control);
+}
+
+.collection-preview li.collection-item:last-child {
+  border-bottom-color: var(--color-border-strong);
+  border-bottom-left-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
+}
+
+@media (hover: hover) {
+  .collection-preview li.collection-item:hover:not(:has(input:disabled)) {
+    background: var(--color-surface-tint);
+  }
+}
+
+/* A row that cannot be chosen reads muted; its reason stays written out. */
+.collection-item:has(input:disabled) .format-option {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.collection-item:has(input:disabled) .item-position {
+  color: inherit;
+}
+
+/* The grid aligns text baselines; the mark sits centred on the first line.
+   Inputs have their own font, so it takes the row's for `1lh` to be that
+   line's height. */
+.analysis-result .collection-item input[type="checkbox"] {
+  font: inherit;
+  align-self: start;
+  margin-top: calc((1lh - 16px) / 2);
+}
+
 .format-item {
   display: flex;
   flex-wrap: wrap;
@@ -1163,6 +1268,7 @@ button:disabled {
   margin: 0;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--color-accent);
+  border-radius: var(--radius-control);
   background: var(--color-accent);
   color: var(--color-ink-950);
   font-weight: 700;
@@ -1304,8 +1410,9 @@ button:disabled {
 
 .setting-select {
   width: 100%;
-  min-height: 2.4rem;
-  padding: 0.4rem 2.2rem 0.4rem 0.75rem;
+  /* The frame adds a 1px line above and below. */
+  height: calc(var(--control-height) - 2px);
+  padding: 0 2.2rem 0 0.75rem;
   color: var(--color-text);
   font-family: inherit;
   font-size: 1rem;
@@ -1330,8 +1437,48 @@ button:disabled {
   cursor: pointer;
 }
 
-.setting-check input {
-  accent-color: var(--color-accent-ui);
+/* Every checkbox: the radio's square mark with a tick on an accent fill. Still
+   the native input. The tick is two gradient strokes, because Firefox draws no
+   pseudo-elements on inputs. */
+input[type="checkbox"] {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 0.45rem 0 0;
+  padding: 0;
+  color: inherit;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  vertical-align: -0.15em;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  border-color: var(--color-accent-ui);
+  background:
+    linear-gradient(
+        to top right,
+        transparent calc(50% - 1px),
+        var(--color-ink-950) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      1px 5px / 4px 4px no-repeat,
+    linear-gradient(
+        to bottom right,
+        transparent calc(50% - 1px),
+        var(--color-ink-950) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      )
+      4px 2px / 7px 7px no-repeat,
+    var(--color-accent-ui);
+}
+
+input[type="checkbox"]:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .segmented {
@@ -1353,7 +1500,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.4rem;
+  min-height: var(--control-height);
   padding: 0.3rem 0.75rem;
   font-family: var(--font-display);
   font-size: 1.2rem;
@@ -1387,8 +1534,10 @@ button:disabled {
 }
 
 /* Like the navigation tabs: only the half that can be chosen lights up. */
-.segmented-option:hover:not(:has(input:checked, input:disabled)) {
-  --fill: color-mix(in srgb, var(--color-border) 75%, var(--color-surface-tint));
+@media (hover: hover) {
+  .segmented-option:hover:not(:has(input:checked, input:disabled)) {
+    --fill: color-mix(in srgb, var(--color-border) 75%, var(--color-surface-tint));
+  }
 }
 
 .segmented-option:has(input:checked) {
@@ -1450,13 +1599,16 @@ button:disabled {
   font-weight: 400;
 }
 
-.heading-toggle:hover:not(:disabled) {
-  color: var(--color-text);
-  text-decoration: underline;
+@media (hover: hover) {
+  .heading-toggle:hover:not(:disabled) {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
 }
 
 /* One table of ruled rows. Each row draws its sides and lower line; the first
-   row of the list also draws the top. */
+   row of the whole table also draws the top. Only the table's outer corners
+   are rounded. */
 .quality-item {
   display: flex;
   flex-wrap: wrap;
@@ -1473,22 +1625,35 @@ button:disabled {
   cursor: pointer;
 }
 
-.quality-item:first-child {
+/* The table's first and last row. Codec groups continue one audio table, so a
+   group's own first and last rows do not count. :where() keeps the selected
+   row's colours stronger. */
+.quality-item:where(
+    .format-group > .quality-grid > :first-child,
+    .quality-fieldset > .quality-grid > :first-child,
+    .audio-source-options > :first-child,
+    .audio-source-options > .audio-source-codec:first-child li:first-child
+  ) {
   border-top-width: 1px;
+  border-top-left-radius: var(--radius-control);
+  border-top-right-radius: var(--radius-control);
 }
 
-.quality-item:last-child {
+.quality-item:where(
+    .format-group > .quality-grid > :last-child,
+    .quality-fieldset > .quality-grid > :last-child,
+    .audio-source-options > :last-child,
+    .audio-source-options > .audio-source-codec:last-child li:last-child
+  ) {
   border-bottom-color: var(--color-border-strong);
+  border-bottom-left-radius: var(--radius-control);
+  border-bottom-right-radius: var(--radius-control);
 }
 
-/* Codec groups continue the same table. */
-.audio-source-auto ~ .audio-source-codec .quality-item,
-.audio-source-codec + .audio-source-codec .quality-item {
-  border-top-width: 0;
-}
-
-.quality-item:hover {
-  background: var(--color-surface-tint);
+@media (hover: hover) {
+  .quality-item:hover {
+    background: var(--color-surface-tint);
+  }
 }
 
 /* Square radio mark in the row's text colour; the chosen one holds a smaller
@@ -1680,7 +1845,7 @@ button:disabled {
 .button-toggle {
   align-self: flex-start;
   padding: 0.3rem 0.7rem;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -1759,10 +1924,6 @@ button:disabled {
   border-radius: var(--radius-control);
   background: var(--color-surface);
   position: relative;
-}
-
-.queue-clear input {
-  accent-color: var(--color-accent-ui);
 }
 
 .queue-clear > .form-actions {
@@ -2035,9 +2196,11 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
-.library-item-select:hover:not(:disabled) {
-  border-color: var(--color-border-strong);
-  background: var(--color-surface-tint);
+@media (hover: hover) {
+  .library-item-select:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-tint);
+  }
 }
 
 .library-item-select[aria-pressed="true"] {
@@ -2554,9 +2717,16 @@ button:disabled {
    states back through native marks, underline and outline. */
 @media (forced-colors: active) {
   .quality-item input[type="radio"],
-  .quality-item input[type="radio"]:checked {
+  .quality-item input[type="radio"]:checked,
+  input[type="checkbox"],
+  input[type="checkbox"]:checked {
     appearance: auto;
     background: none;
+  }
+
+  /* The native control already dims itself. */
+  input[type="checkbox"]:disabled {
+    opacity: 1;
   }
 
   .control-frame > select {
@@ -2673,6 +2843,12 @@ button:disabled {
 }
 
 @media (pointer: coarse) {
+  /* A framed field keeps a 44px input inside its 1px lines. */
+  :root {
+    --field-height: 46px;
+    --control-height: 46px;
+  }
+
   .app-nav a {
     min-height: 44px;
   }
@@ -2698,14 +2874,8 @@ button:disabled {
     min-height: 44px;
   }
 
-  .segmented-option,
   .quality-item,
   .setting-check {
-    min-height: 44px;
-  }
-
-  /* Outranks `.analyze-form-controls .button-primary` (2.6rem) above. */
-  .analyze-form-controls .button-primary {
     min-height: 44px;
   }
 }

@@ -19,6 +19,7 @@
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
 - The Queue page now matches the New Download look: `Active and queued` and `History` are framed panels, Clear History has its own bar, and each job row has a status colour on its left edge. On wide screens a job fits on one line; on phones its parts stack. Behaviour is unchanged.
 - File sizes and download speeds are now shown in decimal units (`kB`, `MB`, `GB`; 1 MB = 1,000,000 bytes), matching macOS Finder, instead of `KiB`, `MiB` and `GiB`. The same file now reads as a slightly larger number; files and downloads are unchanged.
+- Boxes and controls look more consistent: quality, audio source and playlist lists are ruled tables with rounded outer corners, checkboxes and secondary buttons match the rest of the design, control heights line up, and buttons no longer stay in their hover colour after a tap. Behaviour is unchanged.
 
 ## [0.2.0]
 
