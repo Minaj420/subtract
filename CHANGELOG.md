@@ -12,6 +12,7 @@
 - On New Download, a single video now shows its four highest qualities. On wide screens `Lower` scrolls the rest inside the same area, so nothing else moves; on phones the list still opens downward. The audio source list scrolls the same way, and each of its rows now names its codec. The cover, the fourth quality and Download end on one line, and the quality and output columns are narrower.
 - On New Download, a click anywhere on a quality, audio source or playlist item row now selects it, not only on its text. It also works when the mouse moves slightly while clicking, which Firefox used to ignore.
 - On New Download, the audio source toggle shows how many sources it hides. The selected quality row has a visible keyboard focus outline, and Analyze and the setting checkboxes are at least 44 px tall on touch screens.
+- On New Download, the note under Output format is now one short sentence and appears only when a conversion format is selected, not for Original. The `MP4 (compatible)` choice is now called `MP4`, with `H.264 + AAC. Plays on most devices.` as its note. Downloaded files are unchanged.
 - The version shown in the app header and in the API documentation (OpenAPI) now reads 0.2.0 instead of 0.1.0. This is a display fix only; no API paths or behaviour changed.
 
 ## [0.2.0]

@@ -22,9 +22,19 @@ const PROFILE_LABELS: Record<OutputMediaKind, Partial<Record<OutputProfile, stri
   },
   video: {
     original: "Original",
-    mp4: "MP4 (compatible)",
+    mp4: "MP4",
   },
 };
+
+/** Original converts nothing, so only a conversion target carries a note. */
+function conversionHint(profile: OutputProfile): string | null {
+  if (profile === "original") return null;
+  if (profile === "wav" || profile === "flac") {
+    return "Won't restore detail missing from the source.";
+  }
+  if (profile === "mp4") return "H.264 + AAC. Plays on most devices.";
+  return "For compatibility, not better quality.";
+}
 
 /** Conversion target for the new job; independent of the source variant. */
 export function OutputProfileSelect({
@@ -35,6 +45,7 @@ export function OutputProfileSelect({
 }: OutputProfileSelectProps) {
   const labelId = `output-profile-${kind}-label`;
   const selectId = `output-profile-${kind}`;
+  const hint = conversionHint(value);
   return (
     <div className="setting-field" role="group" aria-labelledby={labelId}>
       <label id={labelId} htmlFor={selectId} className="setting-label">
@@ -53,10 +64,7 @@ export function OutputProfileSelect({
           </option>
         ))}
       </select>
-      <p className="setting-hint">
-        Conversion is for compatibility, not a quality upgrade.
-        {kind === "audio" && " WAV and FLAC do not restore detail missing from the source."}
-      </p>
+      {hint != null && <p className="setting-hint">{hint}</p>}
     </div>
   );
 }

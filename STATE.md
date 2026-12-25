@@ -1,5 +1,6 @@
 # Durum — iş akışı: `docs/WORKFLOW.md`
 ## Şu an
+- Mod: Claude-only; GPT review başlangıcı: 95028858062ddecdc73b552693b559f7d273c8a0
 - Lead/reviewer/implementer tanımı GPT‑6.2 Sol (implementer pasif); Luna/Claude değişmedi. ARCH-A tamam: smoke/kapanış STATE'te; ARCH bayat durumları güncellenir, karar çatışmasında durulur.
 - Uzlaştırma yedek dalı korunur; push yalnız açık kullanıcı talebi ve hedefle.
 - DOCS-ARCH-SPLIT: §59 M0–M5 tarihçesi ayrıldı; kalan milestone ve kararlar için genişletme onayı yok.
@@ -10,6 +11,7 @@
 - **UI-HEADING-TOGGLE** (`ui-new-download`): `Lower [n]` ve `Change [n]` tuşları başlık satırında; bir kalite satırı daha görünür. Toplu Compose smoke listesinde bekliyor: ikisini geniş ekranda ve telefonda açıp kapama.
 - **UI-ROW-CLICK** (`ui-new-download`): kalite, ses kaynağı ve playlist satırının her yeri seçer. Toplu Compose smoke listesinde bekliyor: satırın sağ boşluğuna tıklama ve dokunma.
 - **UI-COLUMN-ALIGN** (`ui-new-download`): #37 görsel doğrulaması PASS (kullanıcı): geniş ekran hizası, Vite/Firefox'ta 2,39:1 test kapağı rozeti, yatay tablet ses satırları, telefon listeleri ve Firefox'ta fare hareketiyle seçim. Diğer toplu Compose kontrolleri `UI-VIDEO-SIZE` sonrasına; `v0.2.1` birlikte hazırlanacak.
+- **UI-OUTPUT-NOTE** (`ui-new-download`): Output format notu yalnız dönüştürme seçilince çıkar; `MP4 (compatible)` adı `MP4` oldu. Toplu Compose smoke listesinde bekliyor: `Original`, `MP4` ve `FLAC` seçimi.
 ## Sıradaki iş
 - **UI-VIDEO-SIZE (ilk iş; kullanıcı kararı 2026-12-17):** Tekil kalite satırlarında yaklaşık toplam boyut (`~`, görüntü + seçilen ses). HLS için aynı çözünürlük ve codec'teki doğrudan HTTPS karşılığının boyutunu kullan; eşdeğer karşılık yoksa boş bırak. Premium için normal akışın boyutunu kullanma. `tbr × süre` kullanılmaz, indirilen akış değişmez. Karar uygulama işinde PRODUCT_SPEC §9'a yazılacak.
 - **UI-VIDEO-SIZE ön doğrulama/engel:** Üç Compose format listesinde HLS tahminleri HTTPS görüntü boyutundan belirgin yüksek; Premium VP9 eşdeğeri görünmedi. Gerçek dosya boyutu ölçülmedi. Uygulama Opus kota sınırında durdu; sonraki `/devam` için bekliyor.

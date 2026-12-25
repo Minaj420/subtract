@@ -351,7 +351,7 @@ Source selection and output choice are separate. The source selection picks whic
 
 Each format uses one fixed quality profile; v0.1 has no bitrate slider. The exact fixed encoding parameters of those profiles are recorded only in ARCHITECTURE.md (output profile section, "Fixed conversion encoding profiles"); they apply only when a stream is encoded, not to copied/remuxed streams or `Original`.
 
-Conversion is offered for compatibility, not quality. WAV and FLAC do not improve a lossy source, and a lossless target does not restore quality already lost in the source. By default `Original / Best Available` avoids unnecessary re-encoding; other output choices are not a quality increase. Copy/remux and lossless conversion can also preserve quality, while lossy re-encoding can add further loss, and no conversion restores quality already lost in the source. A different output choice does not by itself imply forced re-encoding or loss; the UI must still describe it as a conversion rather than an improvement.
+Conversion is offered for compatibility, not quality. WAV and FLAC do not improve a lossy source, and a lossless target does not restore quality already lost in the source. By default `Original / Best Available` avoids unnecessary re-encoding; other output choices are not a quality increase. Copy/remux and lossless conversion can also preserve quality, while lossy re-encoding can add further loss, and no conversion restores quality already lost in the source. A different output choice does not by itself imply forced re-encoding or loss; the UI must still describe it as a conversion rather than an improvement. The New Download note (approved user decision) appears only while a conversion output is selected; `Original` shows none, and `MP4` names its codecs instead (`H.264 + AAC. Plays on most devices.`); this compatibility wording satisfies the rule above because it claims no quality gain.
 
 For a playlist/album job, Audio / Video mode and the output format/profile are chosen once at collection level, defaulting to `Original / Best Available`. The backend resolves that preference against each selected child's source. Original / Best Available preserves the most suitable available/native result; final containers and codecs may differ between children.
 
@@ -403,7 +403,7 @@ Collection-level video profiles such as `Best Available` or a 1080p ceiling reso
 Required first video output set for new downloads (approved; implemented):
 
 - `Original` (default): source-aware; merges stay in the existing mp4/mkv-style containers chosen for the source.
-- `MP4 (compatible)`: the result must be a real H.264/AAC MP4. Compatible streams are copied/remuxed where possible and transcoded only when needed. The fixed x264/AAC encode settings used when transcoding are in ARCHITECTURE.md ("Fixed conversion encoding profiles").
+- `MP4`: the result must be a real H.264/AAC MP4. Compatible streams are copied/remuxed where possible and transcoded only when needed. The fixed x264/AAC encode settings used when transcoding are in ARCHITECTURE.md ("Fixed conversion encoding profiles").
 
 Explicit MKV and WebM outputs are outside the first set. Resolution/quality is limited to what the source offers, with no upscaling. For a collection, the one chosen output applies to all selected children, not per child. If an explicit MP4 selection cannot be produced, the job/child fails as described in §8. Transcoding is conversion for compatibility, not quality improvement.
 

@@ -1995,7 +1995,7 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      expect(outputLabels()).toEqual(["Original", "MP4 (compatible)"]);
+      expect(outputLabels()).toEqual(["Original", "MP4"]);
       expect(isSelected(outputRadio("Original"))).toBe(true);
       // Output sits under the variant lists, before the destination.
       expect(
@@ -2015,10 +2015,22 @@ describe("NewDownloadPage", () => {
       ]);
       expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
 
-      // Conversion is framed as compatibility, never as a quality upgrade.
-      expect(within(outputGroup()).getByText(/not a quality upgrade/)).toBeInTheDocument();
-      expect(within(outputGroup()).getByText(/WAV and FLAC do not restore detail/)).toBeInTheDocument();
-      expect(outputGroup().textContent).not.toMatch(/improve|better quality|higher quality|enhance/i);
+      // Original converts nothing, so it has no note; every conversion says it is
+      // not a quality gain.
+      const hint = () => outputGroup().querySelector(".setting-hint")?.textContent;
+      expect(hint()).toBeUndefined();
+      for (const [name, text] of [
+        ["MP3", "For compatibility, not better quality."],
+        ["M4A", "For compatibility, not better quality."],
+        ["Opus", "For compatibility, not better quality."],
+        ["WAV", "Won't restore detail missing from the source."],
+        ["FLAC", "Won't restore detail missing from the source."],
+      ] as const) {
+        await chooseOption(user, outputRadio(name));
+        expect(hint()).toBe(text);
+      }
+      await chooseOption(user, outputRadio("Original / Best Available"));
+      expect(hint()).toBeUndefined();
       expect(screen.queryByText(/come directly from the analyzed source/)).not.toBeInTheDocument();
     });
 
@@ -2047,7 +2059,8 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await chooseOption(user, outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4"));
+      expect(within(outputGroup()).getByText("H.264 + AAC. Plays on most devices.")).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -2066,10 +2079,10 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await chooseOption(user, outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4"));
       // 720p is a muxed variant: still video, so the choice survives.
       await user.click(sourceRadio("Video formats", /^720p/));
-      expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(outputRadio("MP4"))).toBe(true);
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
 
@@ -2106,13 +2119,13 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await chooseOption(user, outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       // The stale MP4 choice is still checked until the new analysis lands.
-      await waitFor(() => expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(false));
+      await waitFor(() => expect(isSelected(outputRadio("MP4"))).toBe(false));
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2);
       expect(isSelected(outputRadio("Original"))).toBe(true);
-      expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(false);
+      expect(isSelected(outputRadio("MP4"))).toBe(false);
 
       await user.click(screen.getByRole("button", { name: "Download" }));
       await screen.findByText("Queued");
@@ -2131,7 +2144,7 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await chooseOption(user, outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(screen.getByRole("button", { name: "Starting…" })).toBeDisabled();
       for (const radio of [
@@ -2177,10 +2190,10 @@ describe("NewDownloadPage", () => {
       const { user } = await renderNewDownload();
       await analyzeSingleResult(user);
 
-      await chooseOption(user, outputRadio("MP4 (compatible)"));
+      await chooseOption(user, outputRadio("MP4"));
       await user.click(screen.getByRole("button", { name: "Download" }));
       expect(await screen.findByText("This output is not available for that source.")).toBeInTheDocument();
-      expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(outputRadio("MP4"))).toBe(true);
       expect(screen.getByRole("button", { name: "Download" })).toBeEnabled();
       expect(createBodies(fetchMock)).toHaveLength(1);
     });
@@ -2245,7 +2258,7 @@ describe("NewDownloadPage", () => {
       flow(singleResult);
       let user = await open();
       await user.click(quality("720p"));
-      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4"));
       expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(
         stored({ videoQuality: "ceiling-720", outputProfile: "mp4" }),
       );
@@ -2258,7 +2271,7 @@ describe("NewDownloadPage", () => {
       const second = flow(singleResult);
       user = await open();
       expect(quality("720p")).toBeChecked();
-      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(output("MP4"))).toBe(true);
       await download(user);
       expect(bodies(second)).toEqual([
         {
@@ -2274,14 +2287,14 @@ describe("NewDownloadPage", () => {
       const fetchMock = flow(singleResult);
       const user = await open();
       await user.click(quality("720p"));
-      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4"));
       await user.click(quality("1080p HD Best"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2));
       await screen.findByRole("group", { name: "Output format" });
       // The latest explicit quality (Best) and profile (MP4) come back.
       expect(quality("1080p HD Best")).toBeChecked();
-      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(output("MP4"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-best", output_profile: "mp4" });
     });
@@ -2318,7 +2331,7 @@ describe("NewDownloadPage", () => {
       const fetchMock = flow(singleResult);
       const user = await open();
       expect(quality("720p")).toBeChecked();
-      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(output("MP4"))).toBe(true);
       await user.click(quality("1080p HD Best"));
       await chooseOption(user, output("Original"));
       expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(
@@ -2380,7 +2393,7 @@ describe("NewDownloadPage", () => {
       const user = await open();
       // Original is already checked (a click would not be a change): make a
       // real explicit Original choice via MP4 first.
-      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4"));
       await chooseOption(user, output("Original"));
       await chooseMode(user, "Audio");
       expect(isSelected(output("Original / Best Available"))).toBe(true);
@@ -2398,13 +2411,13 @@ describe("NewDownloadPage", () => {
       expect(isSelected(output("Original / Best Available"))).toBe(true);
       await chooseMode(user, "Video");
       await user.click(quality("720p"));
-      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(output("MP4"))).toBe(true);
       await chooseMode(user, "Audio");
       expect(isSelected(output("Original / Best Available"))).toBe(true);
       await chooseMode(user, "Video");
       await user.click(quality("720p"));
       expect(isSelected(output("Original"))).toBe(true);
-      expect(isSelected(output("MP4 (compatible)"))).toBe(false);
+      expect(isSelected(output("MP4"))).toBe(false);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-720", output_profile: "original" });
     });
@@ -2466,9 +2479,9 @@ describe("NewDownloadPage", () => {
       const user = await open();
       expect(quality("1080p HD Best")).toBeChecked();
       await user.click(quality("720p"));
-      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4"));
       expect(quality("720p")).toBeChecked();
-      expect(isSelected(output("MP4 (compatible)"))).toBe(true);
+      expect(isSelected(output("MP4"))).toBe(true);
       await download(user);
       expect(bodies(fetchMock)[0]).toMatchObject({ variant_id: "video-720", output_profile: "mp4" });
     });
@@ -2573,7 +2586,7 @@ describe("NewDownloadPage", () => {
       expect(
         within(screen.getByRole("group", { name: "Output format" })).getAllByRole("option"),
       ).toHaveLength(2);
-      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4"));
       await user.click(download());
       await screen.findByText("Queued");
       expect(bodies(fetchMock)).toEqual([
@@ -2696,7 +2709,7 @@ describe("NewDownloadPage", () => {
       await user.click(
         within(screen.getByRole("group", { name: "Video formats" })).getByRole("radio", { name: "720p" }),
       );
-      await chooseOption(user, output("MP4 (compatible)"));
+      await chooseOption(user, output("MP4"));
       await user.click(screen.getByRole("button", { name: "Analyze" }));
       await waitFor(() => expect(modeRadio("Audio")).toBeChecked());
       expect(fetchMock.mock.calls.filter(([url]) => url === "/api/v1/analysis")).toHaveLength(2);
@@ -3194,7 +3207,7 @@ describe("NewDownloadPage", () => {
         await analyzeWindow(user);
         await user.click(screen.getByRole("radio", { name: "Video" }));
         await user.click(qualityRadio("1080p HD"));
-        await chooseOption(user, outputRadio("MP4 (compatible)"));
+        await chooseOption(user, outputRadio("MP4"));
         const raw = window.localStorage.getItem(STORAGE_KEY) ?? "";
         expect(JSON.parse(raw)).toEqual(stored(1080, "mp4"));
         for (const forbidden of [windowResult.analysis_id, "item-a", "soundcloud", "http", "video\""]) {
@@ -3210,7 +3223,7 @@ describe("NewDownloadPage", () => {
         expect(queryQualityGroup()).not.toBeInTheDocument();
         await user.click(screen.getByRole("radio", { name: "Video" }));
         expect(qualityRadio("1080p HD")).toBeChecked();
-        expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
+        expect(isSelected(outputRadio("MP4"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)).toEqual([{
           analysis_id: windowResult.analysis_id,
@@ -3229,7 +3242,7 @@ describe("NewDownloadPage", () => {
         await analyzeWindow(user);
         expect(screen.getByRole("radio", { name: "Video" })).toBeChecked();
         expect(qualityRadio("720p")).toBeChecked();
-        expect(isSelected(outputRadio("MP4 (compatible)"))).toBe(true);
+        expect(isSelected(outputRadio("MP4"))).toBe(true);
         await download(user);
         expect(createBodies(fetchMock)[0]).toMatchObject({
           collection_mode: "video",

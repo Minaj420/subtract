@@ -1098,7 +1098,7 @@ describe("CollectionSelection", () => {
     const outputLabels = () =>
       within(outputGroup()).getAllByRole("option").map((option) => option.textContent);
 
-    it("offers the audio or video set per mode, defaulting to Original, with a compatibility-only note", async () => {
+    it("offers the audio or video set per mode, defaulting to Original, with a note only for conversions", async () => {
       collectionFlowHandler();
       const { user } = await renderNewDownload();
       await analyzeCollection(user);
@@ -1113,13 +1113,14 @@ describe("CollectionSelection", () => {
         "FLAC",
       ]);
       expect(isSelected(outputRadio("Original / Best Available"))).toBe(true);
-      expect(within(outputGroup()).getByText(/not a quality upgrade/)).toBeInTheDocument();
-      expect(within(outputGroup()).getByText(/WAV and FLAC do not restore detail/)).toBeInTheDocument();
+      expect(outputGroup().querySelector(".setting-hint")).toBeNull();
+      await chooseOption(user, outputRadio("FLAC"));
+      expect(within(outputGroup()).getByText("Won't restore detail missing from the source.")).toBeInTheDocument();
       // Only one parent-level group; children have no output control.
       expect(screen.getAllByRole("group", { name: "Output format" })).toHaveLength(1);
 
       await user.click(screen.getByRole("radio", { name: "Video" }));
-      expect(outputLabels()).toEqual(["Original", "MP4 (compatible)"]);
+      expect(outputLabels()).toEqual(["Original", "MP4"]);
       expect(isSelected(outputRadio("Original"))).toBe(true);
       // Source quality / no-upscale information stays alongside the choice.
       expect(screen.getByText(/never upscaled/)).toBeInTheDocument();
@@ -1127,7 +1128,7 @@ describe("CollectionSelection", () => {
 
     it.each([
       ["audio", "Audio", "FLAC", "flac"],
-      ["video", "Video", "MP4 (compatible)", "mp4"],
+      ["video", "Video", "MP4", "mp4"],
     ])("posts %s %s output with the unchanged ids, mode and collection profile", async (mode, modeLabel, label, profile) => {
       const fetchMock = collectionFlowHandler();
       const { user } = await renderNewDownload();
