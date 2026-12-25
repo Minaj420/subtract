@@ -192,7 +192,7 @@ closed on a missing or non-hex token.
   Do not convert them to ARIA tabs — they are navigation, not in-page tabs.
 - **Panels (approved user decision, UI-REFERENCE-III):** cut corners with an even
   1px line, a tinted rail and an inner content frame. The header holds the title
-  and a brighter band that steps down after it at 45 degrees. New Download uses
+  and a brighter full-height band that starts after it at 45 degrees. New Download uses
   this frame, the job panel only its outer cut-corner line; other pages follow.
 - **Numbered section plates (`01`, `02`, `03`)** sit on the panel's top left
   corner with a tail down the frame. They are allowed only where the
@@ -327,8 +327,10 @@ only, approved user decision):
 
 Inputs:
 
-- Raised surface, 1px steel border, `--radius-control`, clear
-  `:focus-visible`.
+- Raised surface, 1px steel border, `--radius-control`. On
+  `:focus-visible` the visible frame itself turns `--color-accent-ui` and
+  thickens to 2px, with no second outline (approved user decision,
+  UI-REFERENCE-III).
 - Quality and audio rows form one ruled table without gaps; the chosen row is
   solid orange. The radio mark is a square with a smaller solid square when
   chosen, never a tick (approved user decision).
@@ -363,8 +365,8 @@ Progress:
   checked against dark ink or white backgrounds before shipping. New or
   changed meaningful colour combinations are verified per the contrast
   rules in §2; `npm run check:contrast` is a small regression guardrail.
-- Visible keyboard focus everywhere (`--focus-ring`); focus order follows
-  DOM order; disclosure panels use `aria-expanded` / `aria-controls`.
+- Visible keyboard focus everywhere (`--focus-ring`; framed inputs and
+  selects per §5); focus order follows DOM order; disclosure panels use `aria-expanded` / `aria-controls`.
 - Live regions: errors `role="alert"`, background completions `role="status"`
   (existing conventions stay).
 - Respect `prefers-reduced-motion`: progress transitions and any future

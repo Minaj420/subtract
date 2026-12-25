@@ -2268,45 +2268,63 @@ button:disabled {
   margin: 0 5px 5px;
 }
 
-/* Header: number plate, title, then a brighter band that steps down from the
-   title and runs to the cut corner. */
+/* Header: number plate, title, then a brighter band as tall as the header. It
+   starts with a 45 degree edge after the title. */
 .analyze-form-header,
 .result-panel-header {
   --plate-width: 4.4rem;
-  --band: 1.15rem;
+  --band: 2.7rem;
   position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
-  min-height: 2.7rem;
+  min-height: var(--band);
   padding-left: calc(var(--plate-width) + var(--space-4));
 }
 
+/* The band ends on the content frame's right edge, so the rail runs on beside it
+   up to the panel's corner. Its lines share the content frame's colour; the
+   half pixel of blur keeps the 45 degree ones smooth. */
 .analyze-form-header::after,
 .result-panel-header::after {
+  --line: var(--color-border);
+  /* Parallel to the panel's 1rem corner, 5px further in. */
+  --corner: calc(1rem + 2.07px);
   content: "";
   flex: 1 1 0;
-  height: var(--band);
+  align-self: stretch;
+  margin-right: 5px;
   background:
     linear-gradient(
       45deg,
-      transparent calc(var(--band) * 0.7071),
-      var(--color-border-strong) 0 calc(var(--band) * 0.7071 + 1px),
-      transparent 0
+      var(--line) calc(var(--band) * 0.7071 + 0.75px),
+      transparent calc(var(--band) * 0.7071 + 1.25px)
     ),
-    linear-gradient(var(--color-border-strong), var(--color-border-strong)) bottom / 100% 1px
-      no-repeat,
+    linear-gradient(
+      225deg,
+      var(--line) calc(var(--corner) * 0.7071 + 0.75px),
+      transparent calc(var(--corner) * 0.7071 + 1.25px)
+    ),
+    linear-gradient(var(--line), var(--line)) right / 1px 100% no-repeat,
     linear-gradient(
       color-mix(in srgb, var(--color-border) 75%, var(--color-surface-tint)),
       color-mix(in srgb, var(--color-border) 35%, var(--color-surface-tint))
     );
   clip-path: polygon(
     0 0,
-    calc(100% - 1rem + 0.59px) 0,
-    100% calc(1rem - 0.59px),
+    calc(100% - var(--corner)) 0,
+    100% var(--corner),
     100% 100%,
-    var(--band) 100%
+    var(--band) 100%,
+    0 calc(100% - var(--band))
   );
+}
+
+/* Phones: too little room beside this longer title for the 45 degree edge. */
+@media (max-width: 24rem) {
+  .result-panel-header::after {
+    display: none;
+  }
 }
 
 .analyze-form-heading {
@@ -2372,6 +2390,19 @@ button:disabled {
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+
+/* Focus colours the visible frame itself, so there is one shape with one corner
+   radius. The field's own outline stays, transparent, because forced colours
+   make it visible again. */
+.control-frame:has(> :focus-visible) {
+  --edge: var(--color-accent-ui);
+  box-shadow: 0 0 0 1px var(--color-accent-ui);
+}
+
+.control-frame > :focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
 }
 
 /* Solid arrow: two gradients meeting at the tip, so it follows the token. */
